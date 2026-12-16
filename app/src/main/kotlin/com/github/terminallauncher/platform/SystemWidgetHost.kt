@@ -20,9 +20,17 @@ class SystemWidgetHost(context: Context) {
     private val host = AppWidgetHost(context.applicationContext, HOST_ID)
     private val manager = AppWidgetManager.getInstance(context.applicationContext)
 
-    fun startListening() = host.startListening()
+    // Shared by every Activity instance: keep listening while at least one is started
+    private var listeners = 0
 
-    fun stopListening() = host.stopListening()
+    fun startListening() {
+        if (listeners++ == 0) host.startListening()
+    }
+
+    fun stopListening() {
+        if (listeners == 0) return
+        if (--listeners == 0) host.stopListening()
+    }
 
     fun providers(): List<AppWidgetProviderInfo> = manager.installedProviders
 

@@ -44,17 +44,27 @@ class AppCatalog(private val context: Context, private val profiles: ProfileMana
         override fun onReceive(context: Context, intent: Intent) = refresh()
     }
 
-    /** Call on the main thread, from Activity.onStart. */
+    // One catalog serves every Activity instance (TerminalLauncherApp): listen while at least one is started
+    private var users = 0
+
+    /** Call on the main thread, from Activity.onStart; pairs with [stop]. */
     fun start() {
-        launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
-        // System broadcasts reach a not-exported receiver; nothing else can send them to us
-        ContextCompat.registerReceiver(context, profileReceiver, profileFilter(), ContextCompat.RECEIVER_NOT_EXPORTED)
+        users++
+        if (users == 1) {
+            launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+            // System broadcasts reach a not-exported receiver; nothing else can send them to us
+            ContextCompat.registerReceiver(context, profileReceiver, profileFilter(), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
         refresh()
     }
 
     fun stop() {
-        launcherApps.unregisterCallback(callback)
-        context.unregisterReceiver(profileReceiver)
+        if (users == 0) return
+        users--
+        if (users == 0) {
+            launcherApps.unregisterCallback(callback)
+            context.unregisterReceiver(profileReceiver)
+        }
     }
 
     fun refresh() {
