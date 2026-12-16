@@ -21,11 +21,18 @@ class ProfileManager(private val context: Context) : ProfileControl {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
 
-    /** Main, work or private. Private space exists only from Android 15; below it every other profile is work. */
+    /**
+     * Main, work, private or clone, from LauncherUserInfo.userType on Android 15+. Below 15 the type is not
+     * public, so every profile other than the main one is treated as work.
+     */
     fun kindOf(user: UserHandle): ProfileKind = when {
         user == Process.myUserHandle() -> ProfileKind.MAIN
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && isPrivate(user) -> ProfileKind.PRIVATE
-        else -> ProfileKind.WORK
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM -> ProfileKind.WORK
+        else -> when (launcherApps.getLauncherUserInfo(user)?.userType) {
+            UserManager.USER_TYPE_PROFILE_MANAGED -> ProfileKind.WORK
+            UserManager.USER_TYPE_PROFILE_PRIVATE -> ProfileKind.PRIVATE
+            else -> ProfileKind.CLONE
+        }
     }
 
     fun isPaused(user: UserHandle): Boolean = user != Process.myUserHandle() && userManager.isQuietModeEnabled(user)
@@ -72,8 +79,4 @@ class ProfileManager(private val context: Context) : ProfileControl {
             ProfileResult.DENIED
         }
     }
-
-    private fun isPrivate(user: UserHandle): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-            launcherApps.getLauncherUserInfo(user)?.userType == UserManager.USER_TYPE_PROFILE_PRIVATE
 }

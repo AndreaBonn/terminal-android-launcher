@@ -1,7 +1,7 @@
 package com.github.terminallauncher.core
 
-/** Profile an app belongs to, as reported by LauncherApps.getProfiles(). */
-enum class ProfileKind { MAIN, WORK, PRIVATE }
+/** Profile an app belongs to, as reported by LauncherApps.getProfiles(); CLONE is Android's app cloning. */
+enum class ProfileKind { MAIN, WORK, PRIVATE, CLONE }
 
 /**
  * A launchable activity, described without Android types so matching and dispatch stay testable on the JVM.

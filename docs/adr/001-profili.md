@@ -25,8 +25,10 @@ Fonte: reference ufficiale Android, consultata via context7 il 2026-12-16.
 - `AppCatalog` legge le app di ogni profilo di `getProfiles()`, escludendo quelli in quiet mode, e marca le
   etichette con `[lavoro]` o `[privato]`: `chrome` apre il Chrome personale (corrispondenza esatta), `chrome
   lavoro` quello di lavoro.
-- Il tipo di profilo viene da `getLauncherUserInfo().userType` su Android 15+; sotto, ogni profilo diverso dal
-  principale è di lavoro e `privato` risponde "non disponibile su questa versione di Android".
+- Il tipo di profilo viene da `getLauncherUserInfo().userType` su Android 15+: `MANAGED` è lavoro, `PRIVATE` è lo
+  Spazio privato, ogni altro tipo (clonazione delle app) è marcato `[clone]` e i comandi `profilo lavoro` non lo
+  toccano. Sotto Android 15 il tipo non è pubblico: ogni profilo diverso dal principale è di lavoro e `privato`
+  risponde "non disponibile su questa versione di Android".
 - `profilo lavoro pausa|riprendi` e `privato apri|chiudi` chiamano `requestQuietModeEnabled`; se il sistema
   rifiuta (`SecurityException`) `privato apri` ripiega su `getPrivateSpaceSettingsIntent()`.
 - L'elenco si aggiorna con i broadcast di disponibilità dei profili, registrati in `onStart` e tolti in `onStop`.

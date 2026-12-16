@@ -78,6 +78,7 @@ class AppCatalog(private val context: Context, private val profiles: ProfileMana
         val marks = listOfNotNull(
             Messages.WORK_MARK.takeIf { profile == ProfileKind.WORK },
             Messages.PRIVATE_MARK.takeIf { profile == ProfileKind.PRIVATE },
+            Messages.CLONE_MARK.takeIf { profile == ProfileKind.CLONE },
             SYNTHETIC_MARK.takeIf { synthetic },
         )
         return AppEntry(

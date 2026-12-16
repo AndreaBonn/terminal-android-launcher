@@ -22,6 +22,7 @@ object Messages {
 
     const val WORK_MARK = "[lavoro]"
     const val PRIVATE_MARK = "[privato]"
+    const val CLONE_MARK = "[clone]"
 
     const val NO_WORK_PROFILE = "nessun profilo di lavoro su questo telefono"
     const val WORK_PAUSED = "profilo di lavoro in pausa"
