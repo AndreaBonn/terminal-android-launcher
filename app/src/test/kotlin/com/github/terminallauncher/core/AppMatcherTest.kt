@@ -111,3 +111,18 @@ class AppMatcherDoneTest {
         assertEquals(emptyList<AppEntry>(), AppMatcher.match("cxl", catalog).map { it.entry })
     }
 }
+
+class ProfileMarkMatchingTest {
+    private val files = AppEntry("Files [lavoro]", "com.google.android.documentsui", "x.Main", 10, ProfileKind.WORK)
+    private val chromeWork = AppEntry("Chrome [lavoro]", "com.android.chrome", "x.Main", 10, ProfileKind.WORK)
+
+    @Test
+    fun marks_doNotFeedSubsequenceMatches() {
+        assertTrue(AppMatcher.match("lsla", listOf(files)).isEmpty())
+    }
+
+    @Test
+    fun marks_stillCountForExactNames() {
+        assertEquals(MatchRank.EXACT, AppMatcher.match("chrome lavoro", listOf(chromeWork)).single().rank)
+    }
+}

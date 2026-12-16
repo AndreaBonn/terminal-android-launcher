@@ -14,6 +14,7 @@ object AppMatcher {
     private const val MAX_EDIT_DISTANCE = 2
     private const val MAX_PREFIX_EDIT_DISTANCE = 1
     private const val MIN_FUZZY_LENGTH = 4
+    private val MARKS = Regex("\\s*[\\[(][^\\])]*[\\])]")
 
     private val tieBreak = compareBy<AppMatch>({ it.rank }, { it.entry.profile }, { it.entry.label.lowercase() })
 
@@ -23,15 +24,24 @@ object AppMatcher {
         return apps.mapNotNull { app -> rankOf(needle, app)?.let { AppMatch(app, it) } }.sortedWith(tieBreak)
     }
 
+    /** The [limit] apps whose normalized label is nearest to [query] by edit distance, for "did you mean". */
+    fun closest(query: String, apps: List<AppEntry>, limit: Int): List<AppEntry> {
+        val needle = AppNames.normalize(query)
+        return apps.sortedBy { AppNames.editDistance(needle, AppNames.normalize(it.label)) }.take(limit)
+    }
+
     private fun rankOf(needle: String, app: AppEntry): MatchRank? {
         val label = AppNames.normalize(app.label)
         val words = AppNames.words(app.label) + AppNames.words(app.packageName)
+        // Marks like [lavoro] or (info) name the profile: they pick an exact app but must not make loose matches
+        val bare = app.label.replace(MARKS, "")
+        val bareLabel = AppNames.normalize(bare)
         return when {
             label == needle -> MatchRank.EXACT
             label.startsWith(needle) -> MatchRank.PREFIX
             words.any { it.startsWith(needle) } -> MatchRank.WORD_PREFIX
-            isSubsequence(needle, label) -> MatchRank.SUBSEQUENCE
-            isNear(needle, listOf(label) + AppNames.words(app.label)) -> MatchRank.FUZZY
+            isSubsequence(needle, bareLabel) -> MatchRank.SUBSEQUENCE
+            isNear(needle, listOf(bareLabel) + AppNames.words(bare)) -> MatchRank.FUZZY
             else -> null
         }
     }
