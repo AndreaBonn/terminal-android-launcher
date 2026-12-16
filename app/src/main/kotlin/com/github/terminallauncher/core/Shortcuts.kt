@@ -40,3 +40,14 @@ object Shortcuts {
     private fun chosen(shortcut: ShortcutEntry) =
         if (shortcut.enabled) ShortcutSelection.One(shortcut) else ShortcutSelection.Disabled(shortcut)
 }
+
+/** Shortcuts of installed apps (platform/LauncherShortcutSource); readable only by the default Home app. */
+interface ShortcutSource {
+    /** False when this launcher is not the Home app: Android then hides every shortcut. */
+    fun isHome(): Boolean
+
+    fun shortcutsOf(app: AppEntry): List<ShortcutEntry>
+
+    /** Opens [shortcut] and returns the line to print. */
+    fun start(shortcut: ShortcutEntry): TerminalLine
+}
