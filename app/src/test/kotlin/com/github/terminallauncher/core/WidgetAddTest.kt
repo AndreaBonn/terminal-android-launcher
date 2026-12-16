@@ -81,6 +81,55 @@ class WidgetAddTest {
         assertTrue(store.board.slots.isEmpty())
     }
 
+    /** Walk M2 trace add -> diskFull -> remove1: the slot still on disk must not come back with a deleted id. */
+    @Test
+    fun remove_whenTheBoardCannotBeSaved_keepsTheIdAndWarns() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        store.writable = false
+        val step = widgets.remove(1)
+        assertEquals(WidgetStep.Done("${Messages.widgetRemoved(1)}; ${Messages.NOT_SAVED}"), step)
+        assertEquals(setOf(1), host.live)
+    }
+
+    /** Walk M2 trace add -> diskFull -> remove1 -> purge: widgets.json still uses the id, so it is no orphan. */
+    @Test
+    fun purge_afterAnUnsavedRemove_keepsTheIdTheFileStillUses() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        store.writable = false
+        widgets.remove(1)
+        assertEquals(emptyList<String>(), widgets.prune())
+        assertEquals(WidgetStep.Done(Messages.widgetsPurged(0)), widgets.purgeOrphans())
+        assertEquals(setOf(1), host.live)
+    }
+
+    /** Walk M2 trace diskFull -> add -> remove1: the slot never reached widgets.json, so its id goes at once. */
+    @Test
+    fun remove_ofASlotNeverSaved_deletesItsIdAtOnce() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        store.writable = false
+        widgets.add("orologio")
+        widgets.remove(1)
+        assertTrue(host.live.isEmpty())
+    }
+
+    @Test
+    fun unsavedRemove_isCompletedByTheNextSave() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        store.writable = false
+        widgets.remove(1)
+        store.writable = true
+        widgets.add("orologio")
+        assertEquals(setOf(2), host.live)
+        assertEquals(listOf(2), store.board.slots.map { it.appWidgetId })
+    }
+
     @Test
     fun prune_dropsWidgetsNoLongerBound_andSaysWhich() {
         val host = FakeHost(allowed = true, configure = false)

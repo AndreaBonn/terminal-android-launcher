@@ -39,6 +39,12 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
     private val pending = mutableMapOf<Int, WidgetProvider>()
     private var reportedOrphans = emptySet<Int>()
 
+    // Ids of removed slots whose board could not be saved: widgets.json still uses them, so they are no orphans
+    private val unsavedRemovals = mutableSetOf<Int>()
+
+    // Ids of the board last written to widgets.json (the board is loaded from it when this controller is built)
+    private var savedIds = store.board.slots.map { it.appWidgetId }.toSet()
+
     fun providerLabels(): List<String> = labelled(host.providers()).map { it.label }.sorted()
 
     /** Providers sharing a label (two "Orologio") get their component appended, so each can be typed. */
@@ -79,7 +85,7 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
     fun prune(): List<String> {
         val slots = store.board.slots
         val gone = slots.filter(host::isGone)
-        val dropped = if (gone.isNotEmpty() && store.save(WidgetBoard(slots - gone.toSet()))) gone else emptyList()
+        val dropped = if (gone.isNotEmpty() && save(WidgetBoard(slots - gone.toSet()))) gone else emptyList()
         dropped.forEach { host.delete(it.appWidgetId) }
         val orphans = orphans(slots - dropped.toSet())
         val report = orphans.takeIf { it.isNotEmpty() && it != reportedOrphans }
@@ -96,14 +102,17 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
     }
 
     private fun orphans(kept: List<WidgetSlot>): Set<Int> =
-        host.hostedIds() - kept.map { it.appWidgetId }.toSet() - pending.keys
+        host.hostedIds() - kept.map { it.appWidgetId }.toSet() - pending.keys - unsavedRemovals
 
     fun remove(number: Int): WidgetStep = when (val removal = store.board.remove(number)) {
         WidgetRemoval.OutOfRange -> WidgetStep.Failed(Messages.widgetOutOfRange(number, store.board.slots.size))
         is WidgetRemoval.Removed -> {
-            host.delete(removal.slot.appWidgetId)
-            store.save(removal.board)
-            WidgetStep.Done(Messages.widgetRemoved(number))
+            // As in prune: the id goes only once the board without it is saved, or the slot comes back dead
+            val saved = save(removal.board)
+            val id = removal.slot.appWidgetId
+            if (saved || id !in savedIds) host.delete(id) else unsavedRemovals += id
+            val line = Messages.widgetRemoved(number)
+            WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
         }
     }
 
@@ -111,9 +120,20 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
 
     private fun commit(id: Int): WidgetStep {
         val provider = pending.remove(id) ?: return abandon(id, Messages.WIDGET_CANCELLED)
-        val saved = store.save(store.board.add(WidgetSlot(id, provider.component, provider.heightDp)))
+        val saved = save(store.board.add(WidgetSlot(id, provider.component, provider.heightDp)))
         val line = Messages.widgetAdded(provider.label)
         return WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
+    }
+
+    /** Saves [board]; once one is written, the removals that could not be saved before are complete. */
+    private fun save(board: WidgetBoard): Boolean {
+        val saved = store.save(board)
+        if (saved) {
+            savedIds = board.slots.map { it.appWidgetId }.toSet()
+            unsavedRemovals.forEach(host::delete)
+            unsavedRemovals.clear()
+        }
+        return saved
     }
 
     private fun abandon(id: Int, reason: String): WidgetStep {
