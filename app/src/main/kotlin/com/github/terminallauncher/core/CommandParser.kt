@@ -30,6 +30,7 @@ object CommandParser {
             CommandNames.ALIAS -> parseAlias(rest) ?: unknown
             CommandNames.UNALIAS -> rest?.let(Command::Unalias) ?: unknown
             CommandNames.SHORTCUT -> Command.Shortcut(args)
+            CommandNames.WIDGET -> parseWidget(args)?.let(Command::Widget) ?: unknown
             else -> Command.Open(tokens.joinToString(" "))
         }
     }
@@ -73,6 +74,16 @@ object CommandParser {
             .removeSurrounding(SINGLE_QUOTE)
         if (name.isEmpty() || destination.isEmpty()) return null
         return Command.Alias(name, destination)
+    }
+
+    private fun parseWidget(args: List<String>): WidgetAction? {
+        if (args.isEmpty()) return WidgetAction.Toggle
+        val rest = args.drop(1).joinToString(" ").ifEmpty { null }
+        return when (args.first().lowercase()) {
+            CommandNames.WIDGET_ADD -> WidgetAction.Add(rest)
+            CommandNames.WIDGET_REMOVE -> rest?.toIntOrNull()?.let(WidgetAction::Remove)
+            else -> null
+        }
     }
 
     private fun parseBoot(word: String?): Command? = when (word) {

@@ -4,6 +4,13 @@ enum class ProfileAction { PAUSE, RESUME }
 
 enum class PrivateAction { OPEN, CLOSE }
 
+/** `widget` shows or hides the panel; `widget aggiungi [nome]`; `widget rimuovi <n>`. */
+sealed interface WidgetAction {
+    data object Toggle : WidgetAction
+    data class Add(val name: String?) : WidgetAction
+    data class Remove(val number: Int) : WidgetAction
+}
+
 /** A parsed input line. User-facing command names live in [CommandNames]. */
 sealed interface Command {
     data class Open(val query: String) : Command
@@ -26,6 +33,7 @@ sealed interface Command {
 
     /** `sc [app] [numero|nome]`; arguments are resolved against the installed shortcuts by ShortcutCommands. */
     data class Shortcut(val args: List<String>) : Command
+    data class Widget(val action: WidgetAction) : Command
     data object Empty : Command
 
     /** A known command used with arguments it does not accept; `line` is what the user typed. */
@@ -50,6 +58,9 @@ object CommandNames {
     const val ALIAS = "alias"
     const val UNALIAS = "togli-alias"
     const val SHORTCUT = "sc"
+    const val WIDGET = "widget"
+    const val WIDGET_ADD = "aggiungi"
+    const val WIDGET_REMOVE = "rimuovi"
     const val YES = "si"
     const val YES_ACCENTED = "sì"
     const val NO = "no"
@@ -60,8 +71,8 @@ object CommandNames {
     const val PRIVATE_OPEN = "apri"
     const val PRIVATE_CLOSE = "chiudi"
 
-    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT)
+    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT, WIDGET)
 
     // Names of commands that later phases add (scorciatoie, widget, vpn): reserved now so no alias takes them
-    val RESERVED: List<String> = listOf("widget", "vpn")
+    val RESERVED: List<String> = listOf("vpn")
 }
