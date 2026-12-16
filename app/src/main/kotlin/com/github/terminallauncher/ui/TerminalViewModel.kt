@@ -14,12 +14,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** `scrollRequest` grows each time the view must jump to the newest line. */
+/**
+ * `scrollRequest` grows each time the view must jump to the newest line; `focusRequest` each time the prompt
+ * must take focus and open the keyboard again (Home pressed while the launcher is in front).
+ */
 data class TerminalUiState(
     val lines: List<TerminalLine> = emptyList(),
     val input: String = "",
     val suggestions: List<String> = emptyList(),
     val scrollRequest: Int = 0,
+    val focusRequest: Int = 0,
 )
 
 class TerminalViewModel(
@@ -64,9 +68,14 @@ class TerminalViewModel(
 
     fun historyDown() = showHistory(history.down())
 
-    /** Home pressed while already home: empty prompt, newest line in view. */
+    /** Home pressed while already home: empty prompt, newest line in view, keyboard open again. */
     fun onHome() = state.update {
-        it.copy(input = "", suggestions = suggestionsFor(""), scrollRequest = it.scrollRequest + 1)
+        it.copy(
+            input = "",
+            suggestions = suggestionsFor(""),
+            scrollRequest = it.scrollRequest + 1,
+            focusRequest = it.focusRequest + 1,
+        )
     }
 
     private fun showHistory(moved: History) {

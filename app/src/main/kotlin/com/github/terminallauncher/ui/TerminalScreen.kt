@@ -45,7 +45,7 @@ fun TerminalScreen(viewModel: TerminalViewModel) {
     Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
         Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
         SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
-        PromptInput(ui.input, viewModel)
+        PromptInput(ui.input, ui.focusRequest, viewModel)
     }
 }
 
@@ -61,11 +61,11 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
 }
 
 @Composable
-private fun PromptInput(text: String, viewModel: TerminalViewModel) {
+private fun PromptInput(text: String, focusRequest: Int, viewModel: TerminalViewModel) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = TerminalPalette.current
-    LaunchedEffect(Unit) {
+    LaunchedEffect(focusRequest) {
         focus.requestFocus()
         keyboard?.show()
     }
