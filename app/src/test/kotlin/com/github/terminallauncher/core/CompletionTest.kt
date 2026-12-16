@@ -95,3 +95,19 @@ class AliasCompletionTest {
         assertEquals("nas", result.text)
     }
 }
+
+class MultiWordCompletionTest {
+    private val maps = AppEntry("Google Maps", "com.google.android.apps.maps", "m.Main", 0)
+
+    @Test
+    fun multiWordAppName_isCompleted() {
+        val result = Completer.complete("google ma", listOf(maps))
+        assertEquals(listOf("Google Maps"), result.candidates)
+        assertEquals("Google Maps", result.text)
+    }
+
+    @Test
+    fun commandWithoutAppArgument_stillGetsNoCandidates() {
+        assertEquals(emptyList<String>(), Completer.complete("tema ma", listOf(maps)).candidates)
+    }
+}

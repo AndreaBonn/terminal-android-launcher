@@ -15,6 +15,8 @@ object Completer {
         val firstSpace = input.indexOf(' ')
         if (firstSpace < 0) return completeWord(input, CommandNames.ALL + aliasNames.sorted(), apps)
         val head = input.substring(0, firstSpace)
+        // Not a command at all: the whole line is an app name with spaces ("google ma")
+        if (head.lowercase() !in CommandNames.ALL) return completeWord(input, emptyList(), apps)
         if (head.lowercase() !in APP_ARGUMENT_COMMANDS) return Completion(input, emptyList())
         val argument = completeWord(input.substring(firstSpace + 1).trimStart(), emptyList(), apps)
         val text = if (argument.candidates.isEmpty()) input else "$head ${argument.text}"
