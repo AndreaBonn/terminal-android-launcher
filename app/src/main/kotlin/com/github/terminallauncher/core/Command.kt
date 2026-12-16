@@ -4,11 +4,12 @@ enum class ProfileAction { PAUSE, RESUME }
 
 enum class PrivateAction { OPEN, CLOSE }
 
-/** `widget` shows or hides the panel; `widget aggiungi [nome]`; `widget rimuovi <n>`. */
+/** `widget` shows or hides the panel; `widget aggiungi [nome]`; `widget rimuovi <n>`; `widget pulisci`. */
 sealed interface WidgetAction {
     data object Toggle : WidgetAction
     data class Add(val name: String?) : WidgetAction
     data class Remove(val number: Int) : WidgetAction
+    data object Purge : WidgetAction
 }
 
 /** A parsed input line. User-facing command names live in [CommandNames]. */
@@ -62,6 +63,7 @@ object CommandNames {
     const val WIDGET = "widget"
     const val WIDGET_ADD = "aggiungi"
     const val WIDGET_REMOVE = "rimuovi"
+    const val WIDGET_PURGE = "pulisci"
     const val VPN = "vpn"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
@@ -78,7 +80,4 @@ object CommandNames {
     const val PRIVATE_CLOSE = "chiudi"
 
     val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT, WIDGET, VPN)
-
-    // Names no alias may take besides the commands above; empty since every planned command exists
-    val RESERVED: List<String> = emptyList()
 }

@@ -65,7 +65,36 @@ class ShortcutCommandTest {
     @Test
     fun missingName_listsTheAvailableOnes() {
         val texts = run("sc whatsapp zzz")
-        assertEquals(Messages.shortcutsOf("WhatsApp"), texts.first())
+        assertEquals(listOf(Messages.shortcutsOf("WhatsApp"), "  1  Gruppo vecchio (disattivata: chat archiviata)", "  2  Kasia"), texts)
         assertTrue(source.started.isEmpty())
+    }
+    @Test
+    fun shortcut_noArguments_showsUsage() {
+        assertEquals(listOf(
+            "sc <app>                 elenca le scorciatoie dell'app, numerate",
+            "sc <app> <numero|nome>   apre una scorciatoia (es. sc whatsapp kasia)",
+        ), run("sc"))
+    }
+
+    @Test
+    fun shortcut_appWithoutShortcuts_reportsEmpty() {
+        val emptySource = FakeSource(byApp = emptyMap())
+        val reply = ShortcutCommands.reply(Command.Shortcut(listOf("chrome")), listOf(chrome), emptySource)
+        assertEquals(listOf("Chrome non pubblica scorciatoie"), reply.lines.map { it.text })
+    }
+
+    @Test
+    fun shortcut_ambiguousSelector_listsMatches() {
+        val reply = ShortcutCommands.reply(Command.Shortcut(listOf("chrome", "scheda")), listOf(chrome), source)
+        assertEquals(listOf("più app corrispondono a \"scheda\":", "  Scheda in incognito", "  Nuova scheda"), reply.lines.map { it.text })
+    }
+
+    @Test
+    fun ambiguousApp_listsTheAppsToChooseFrom() {
+        val maps = AppEntry("Google Maps", "com.google.maps", "m.Main", 0)
+        val photos = AppEntry("Google Foto", "com.google.photos", "p.Main", 0)
+        val lines = ShortcutCommands.reply(CommandParser.parse("sc google 2") as Command.Shortcut, listOf(maps, photos), source)
+            .lines.map { it.text }
+        assertEquals(listOf("più app corrispondono a \"google\":", "  Google Foto", "  Google Maps"), lines)
     }
 }

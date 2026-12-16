@@ -14,12 +14,25 @@ object ShortcutCommands {
             val selector = command.args.drop(split).joinToString(" ")
             return if (selector.isEmpty()) list(app, source) else open(app, selector, source)
         }
-        return Reply.error(Messages.appNotFound(command.args.joinToString(" ")))
+        return ambiguityOrNotFound(command.args, apps)
     }
 
+    private fun strongMatches(name: String, apps: List<AppEntry>): List<AppMatch> =
+        AppMatcher.match(name, apps).filter { it.rank <= MatchRank.WORD_PREFIX }
+
     private fun appNamed(name: String, apps: List<AppEntry>): AppEntry? {
-        val matches = AppMatcher.match(name, apps).filter { it.rank <= MatchRank.WORD_PREFIX }
+        val matches = strongMatches(name, apps)
         return (matches.filter { it.rank == MatchRank.EXACT }.singleOrNull() ?: matches.singleOrNull())?.entry
+    }
+
+    /** No leading run names one app: list the apps of the longest run several match, so the user can pick. */
+    private fun ambiguityOrNotFound(args: List<String>, apps: List<AppEntry>): Reply {
+        for (split in args.size downTo 1) {
+            val name = args.take(split).joinToString(" ")
+            val matches = strongMatches(name, apps)
+            if (matches.size > 1) return Reply.text(Messages.closeMatches(name), *matches.map { "  ${it.entry.label}" }.toTypedArray())
+        }
+        return Reply.error(Messages.appNotFound(args.joinToString(" ")))
     }
 
     private fun list(app: AppEntry, source: ShortcutSource): Reply {

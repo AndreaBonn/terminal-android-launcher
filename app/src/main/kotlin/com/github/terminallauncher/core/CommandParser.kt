@@ -91,6 +91,7 @@ object CommandParser {
         return when (args.first().lowercase()) {
             CommandNames.WIDGET_ADD -> WidgetAction.Add(rest)
             CommandNames.WIDGET_REMOVE -> rest?.toIntOrNull()?.let(WidgetAction::Remove)
+            CommandNames.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
             else -> null
         }
     }

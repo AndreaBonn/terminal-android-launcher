@@ -15,7 +15,7 @@ object HelpTexts {
         "  avvio [si|no]     effetto di avvio",
         "  alias [nome=app|link]  scorciatoie per nome; togli-alias <nome>",
         "  sc <app> [n|nome] scorciatoie dell'app (serve Terminal Launcher come Home)",
-        "  widget [aggiungi <nome>|rimuovi <n>]  pannello dei widget",
+        "  widget [aggiungi <nome>|rimuovi <n>|pulisci]  pannello dei widget",
         "  vpn [su|giu|nord] Tailscale accesa o spenta, NordVPN aperta",
         "  cronologia        ultimi comandi",
         "  pulisci           svuota lo schermo",

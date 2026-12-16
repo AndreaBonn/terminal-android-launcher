@@ -127,6 +127,10 @@ object Messages {
 
     fun widgetOutOfRange(number: Int, count: Int) = "nessun widget numero $number (ce ne sono $count)"
 
+    fun widgetOrphans(count: Int) = "widget fuori dal pannello: $count (scrivi \"widget pulisci\" per eliminarli)"
+
+    fun widgetsPurged(count: Int) = "widget eliminati: $count"
+
     fun widgetGone(provider: String) = "widget tolto: ${provider.substringBefore('/')} non è più installata"
 
     const val VPN_REQUEST_SENT = "richiesta inviata a Tailscale (controlla l'icona della chiave nella barra)"

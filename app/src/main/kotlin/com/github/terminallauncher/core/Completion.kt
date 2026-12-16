@@ -25,9 +25,11 @@ object Completer {
 
     /** Puts [candidate] in place of the word being completed: the argument of an app command, or the line. */
     fun replaceWord(input: String, candidate: String): String {
-        val firstSpace = input.indexOf(' ')
+        // Same reading as complete(): leading spaces are not a word, or " info chr" would lose its command
+        val line = input.trimStart()
+        val firstSpace = line.indexOf(' ')
         if (firstSpace < 0) return candidate
-        val head = input.substring(0, firstSpace)
+        val head = line.substring(0, firstSpace)
         return if (head.lowercase() in APP_ARGUMENT_COMMANDS) "$head $candidate" else candidate
     }
 

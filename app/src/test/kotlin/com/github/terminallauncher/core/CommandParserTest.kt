@@ -74,4 +74,41 @@ class CommandParserTest {
         assertEquals(Command.Unknown("apri"), parse("apri"))
         assertEquals(Command.Unknown("info"), parse("info"))
     }
+    @Test
+    fun parse_invalidProfiles_returnUnknown() {
+        val inputs = listOf("profilo lavoro pausa extra", "profilo casa pausa", "profilo lavoro")
+        assertEquals(inputs.map { Command.Unknown(it) }, inputs.map(::parse))
+    }
+
+    @Test
+    fun parse_accentedArguments_matchUnaccentedForms() {
+        assertEquals(listOf(parse("avvio si"), parse("vpn giu")), listOf(parse("avvio sì"), parse("vpn giù")))
+    }
+
+    @Test
+    fun parse_uppercaseArguments_matchLowercaseForms() {
+        val lower = listOf("aiuto sistema", "tema ambra", "impostazioni wifi", "profilo lavoro pausa")
+        val upper = listOf("aiuto Sistema", "tema AMBRA", "impostazioni WIFI", "profilo LAVORO pausa")
+        assertEquals(lower.map(::parse), upper.map(::parse))
+    }
+
+    @Test
+    fun parse_widgetArguments_preserveNameAndRejectInvalidForms() {
+        assertEquals(
+            listOf(Command.Widget(WidgetAction.Add("a b")), Command.Unknown("widget rimuovi"), Command.Unknown("widget foo")),
+            listOf("widget aggiungi a b", "widget rimuovi", "widget foo").map(::parse),
+        )
+    }
+
+    @Test
+    fun parse_invalidArguments_returnTrimmedUnknown() {
+        val inputs = listOf("  profilo lavoro vola ", "disinstalla", "togli-alias", "alias =x", "alias x=", "privato apri x", "privato foo")
+        assertEquals(inputs.map { Command.Unknown(it.trim()) }, inputs.map(::parse))
+    }
+
+    @Test
+    fun parse_widgetPulisci_isPurge() {
+        assertEquals(Command.Widget(WidgetAction.Purge), parse("widget pulisci"))
+        assertEquals(Command.Unknown("widget pulisci tutto"), parse("widget pulisci tutto"))
+    }
 }

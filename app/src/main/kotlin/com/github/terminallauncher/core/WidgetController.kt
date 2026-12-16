@@ -37,6 +37,7 @@ sealed interface WidgetStep {
  */
 class WidgetController(private val host: WidgetHost, private val store: WidgetStore) {
     private val pending = mutableMapOf<Int, WidgetProvider>()
+    private var reportedOrphans = emptySet<Int>()
 
     fun providerLabels(): List<String> = labelled(host.providers()).map { it.label }.sorted()
 
@@ -68,17 +69,34 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
         if (done) commit(appWidgetId) else abandon(appWidgetId, Messages.WIDGET_CANCELLED)
 
     /**
-     * Drops the widgets whose app is gone and deletes ids no widget uses (left by a crash or a killed process
-     * during the bind or configure screen). Returns one message per widget dropped.
+     * Drops the widgets whose app is gone and reports, once per change, the ids no slot uses. Those are never
+     * deleted here: a damaged widgets.json empties the board, and the system cannot tell a widget whose app is
+     * updating from an id left by an interrupted add, so only purgeOrphans() deletes them, at the user's word.
+     * A gone widget's id is deleted only once the board without it is saved: otherwise it would come back from
+     * disk at the next start with its id already deleted. After a failed save the repository no longer holds the
+     * slot in memory, so its id shows up as one of the reported ids until a restart retries the drop.
      */
     fun prune(): List<String> {
-        val gone = store.board.slots.filter(host::isGone)
-        val kept = store.board.slots - gone.toSet()
-        val used = kept.map { it.appWidgetId }.toSet() + pending.keys
-        (host.hostedIds() - used).forEach(host::delete)
-        if (gone.isNotEmpty()) store.save(WidgetBoard(kept))
-        return gone.map { Messages.widgetGone(it.provider) }
+        val slots = store.board.slots
+        val gone = slots.filter(host::isGone)
+        val dropped = if (gone.isNotEmpty() && store.save(WidgetBoard(slots - gone.toSet()))) gone else emptyList()
+        dropped.forEach { host.delete(it.appWidgetId) }
+        val orphans = orphans(slots - dropped.toSet())
+        val report = orphans.takeIf { it.isNotEmpty() && it != reportedOrphans }
+        reportedOrphans = orphans
+        return dropped.map { Messages.widgetGone(it.provider) } + listOfNotNull(report?.let { Messages.widgetOrphans(it.size) })
     }
+
+    /** `widget pulisci`: deletes the ids that show a widget no slot uses. */
+    fun purgeOrphans(): WidgetStep {
+        val orphans = orphans(store.board.slots)
+        orphans.forEach(host::delete)
+        reportedOrphans = emptySet()
+        return WidgetStep.Done(Messages.widgetsPurged(orphans.size))
+    }
+
+    private fun orphans(kept: List<WidgetSlot>): Set<Int> =
+        host.hostedIds() - kept.map { it.appWidgetId }.toSet() - pending.keys
 
     fun remove(number: Int): WidgetStep = when (val removal = store.board.remove(number)) {
         WidgetRemoval.OutOfRange -> WidgetStep.Failed(Messages.widgetOutOfRange(number, store.board.slots.size))

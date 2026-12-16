@@ -74,6 +74,8 @@ class WidgetAddTest {
         val host = FakeHost(allowed = true, configure = false)
         val widgets = controller(host)
         widgets.add("orologio")
+        assertEquals(1, store.board.slots.size)
+        assertEquals(setOf(1), host.live)
         widgets.remove(1)
         assertTrue(host.live.isEmpty())
         assertTrue(store.board.slots.isEmpty())
@@ -98,21 +100,40 @@ class WidgetAddTest {
     }
 
     @Test
-    fun prune_deletesIdsNoWidgetUses() {
+    fun prune_newOrphanAfterAReport_isReportedWithTheNewCount() {
         val host = FakeHost(allowed = true, configure = false)
         val widgets = controller(host)
-        widgets.add("orologio")
-        val orphan = host.allocate()
+        host.allocate()
         widgets.prune()
-        assertEquals(setOf(store.board.slots.single().appWidgetId), host.live)
-        assertTrue(orphan !in host.live)
+        host.allocate()
+
+        assertEquals(listOf("widget fuori dal pannello: 2 (scrivi \"widget pulisci\" per eliminarli)"), widgets.prune())
     }
 
     @Test
-    fun prune_keepsWidgetWhoseAppIsStillInstalled() {
-        val widgets = controller(FakeHost(allowed = true, configure = false))
+    fun prune_afterPurge_reportsAFreshOrphanAgain() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        host.allocate()
+        widgets.prune()
+        widgets.purgeOrphans()
+        host.allocate()
+
+        assertEquals(listOf("widget fuori dal pannello: 1 (scrivi \"widget pulisci\" per eliminarli)"), widgets.prune())
+    }
+
+    @Test
+    fun prune_goneWidgetAndOrphanTogether_reportsBoth() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
         widgets.add("orologio")
-        assertTrue(widgets.prune().isEmpty())
+        host.uninstalled += "clock/.Digital"
+        host.allocate()
+
+        assertEquals(
+            listOf("widget tolto: clock non è più installata", "widget fuori dal pannello: 1 (scrivi \"widget pulisci\" per eliminarli)"),
+            widgets.prune(),
+        )
     }
 
     @Test
@@ -133,5 +154,80 @@ class WidgetAddTest {
         val step = controller(host).add("orologio (b.clock/.W)")
         assertTrue(step.toString(), step is WidgetStep.Done)
         assertEquals("b.clock/.W", store.board.slots.single().provider)
+    }
+
+    @Test
+    fun prune_whileBindScreenIsOpen_keepsThePendingId() {
+        val host = FakeHost(allowed = false, configure = false)
+        val widgets = controller(host)
+        val step = widgets.add("orologio") as WidgetStep.AskBind
+
+        widgets.prune()
+
+        assertTrue(step.appWidgetId in host.live)
+        assertEquals(WidgetStep.Done("widget aggiunto: Orologio"), widgets.onBindResult(step.appWidgetId, granted = true))
+    }
+
+    @Test
+    fun prune_idStillShowingAWidget_isKeptUntilConfirmed() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        val orphan = host.allocate()
+
+        val lines = widgets.prune()
+
+        assertEquals(listOf("widget fuori dal pannello: 1 (scrivi \"widget pulisci\" per eliminarli)"), lines)
+        assertTrue(orphan in host.live)
+    }
+
+    @Test
+    fun prune_sameOrphansTwice_reportsThemOnce() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        host.allocate()
+        widgets.prune()
+
+        assertEquals(emptyList<String>(), widgets.prune())
+    }
+
+    @Test
+    fun purgeOrphans_deletesTheBoundIdsNoSlotUses() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        val orphan = host.allocate()
+
+        val step = widgets.purgeOrphans()
+
+        assertEquals(WidgetStep.Done("widget eliminati: 1"), step)
+        assertEquals(setOf(store.board.slots.single().appWidgetId), host.live)
+        assertTrue(orphan !in host.live)
+    }
+
+    @Test
+    fun prune_whenTheBoardCannotBeSaved_keepsTheGoneWidgetsId() {
+        val host = FakeHost(allowed = true, configure = false)
+        val readOnly = MemoryWidgets(writable = false)
+        val widgets = WidgetController(host, readOnly)
+        widgets.add("orologio")
+        val id = readOnly.board.slots.single().appWidgetId
+        host.uninstalled += "clock/.Digital"
+
+        val lines = widgets.prune()
+
+        assertEquals(emptyList<String>(), lines)
+        assertTrue(id in host.live)
+    }
+
+    @Test
+    fun purgeOrphans_keepsTheIdOfAnAddInProgress() {
+        val host = FakeHost(allowed = false, configure = false)
+        val widgets = controller(host)
+        val step = widgets.add("orologio") as WidgetStep.AskBind
+
+        widgets.purgeOrphans()
+
+        assertTrue(step.appWidgetId in host.live)
+        assertEquals(WidgetStep.Done("widget aggiunto: Orologio"), widgets.onBindResult(step.appWidgetId, granted = true))
     }
 }

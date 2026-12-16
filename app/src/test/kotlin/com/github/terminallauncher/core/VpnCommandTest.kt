@@ -22,7 +22,7 @@ class VpnCommandTest {
 
     @Test
     fun vpnSu_sendsConnectToTailscale() {
-        assertEquals(listOf(Messages.VPN_REQUEST_SENT), run("vpn su"))
+        assertEquals(listOf("richiesta inviata a Tailscale (controlla l'icona della chiave nella barra)"), run("vpn su"))
         assertEquals(listOf(VpnIntent("com.tailscale.ipn.CONNECT_VPN", "com.tailscale.ipn")), vpn.sent)
     }
 
@@ -57,4 +57,33 @@ class VpnCommandTest {
     fun unknownVpnWord_isUnknown() {
         assertEquals(Command.Unknown("vpn forse"), CommandParser.parse("vpn forse"))
     }
+
+    @Test
+    fun vpnSu_tailscaleOnlyInWorkProfile_isMissingAndSendsNothing() {
+        val workTailscale = tailscale.copy(userSerial = 10, profile = ProfileKind.WORK)
+        assertEquals(listOf("Tailscale non è installata"), run("vpn su", listOf(workTailscale, nord)))
+        assertTrue(vpn.sent.isEmpty())
+    }
+
+    @Test
+    fun vpn_tailscaleOnlyAsAppInfoEntry_isMissing() {
+        val infoEntry = tailscale.copy(isSynthetic = true)
+        assertEquals(listOf("Tailscale non è installata"), run("vpn", listOf(infoEntry, nord)))
+        assertTrue(opened.isEmpty())
+    }
+    @Test
+    fun vpn_missingTailscale_reportsMissing() {
+        assertEquals(listOf("Tailscale non è installata"), run("vpn", listOf(nord)))
+    }
+
+    @Test
+    fun vpnNord_missingNordVpn_reportsMissing() {
+        assertEquals(listOf("NordVPN non è installata"), run("vpn nord", listOf(tailscale)))
+    }
+
+    @Test
+    fun vpnGiu_missingTailscale_reportsMissing() {
+        assertEquals(listOf("Tailscale non è installata"), run("vpn giu", listOf(nord)))
+    }
+
 }

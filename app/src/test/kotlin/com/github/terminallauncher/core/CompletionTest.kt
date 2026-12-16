@@ -58,6 +58,13 @@ class CompletionTest {
     fun complete_blankInput_hasNoCandidates() {
         assertEquals(emptyList<String>(), Completer.complete("", apps).candidates)
     }
+    @Test
+    fun complete_unknownAppArgument_leavesInputUnchanged() {
+        val result = Completer.complete("info zzz", apps)
+        assertEquals("info zzz", result.text)
+        assertEquals(emptyList<String>(), result.candidates)
+    }
+
 }
 
 class ReplaceWordTest {
@@ -109,5 +116,10 @@ class MultiWordCompletionTest {
     @Test
     fun commandWithoutAppArgument_stillGetsNoCandidates() {
         assertEquals(emptyList<String>(), Completer.complete("tema ma", listOf(maps)).candidates)
+    }
+
+    @Test
+    fun replaceWord_leadingSpaces_keepsTheCommand() {
+        assertEquals("info Chrome", Completer.replaceWord("  info chr", "Chrome"))
     }
 }
