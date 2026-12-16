@@ -31,6 +31,7 @@ object CommandParser {
             CommandNames.UNALIAS -> rest?.let(Command::Unalias) ?: unknown
             CommandNames.SHORTCUT -> Command.Shortcut(args)
             CommandNames.WIDGET -> parseWidget(args)?.let(Command::Widget) ?: unknown
+            CommandNames.VPN -> parseVpn(rest?.lowercase())?.let(Command::Vpn) ?: unknown
             else -> Command.Open(tokens.joinToString(" "))
         }
     }
@@ -74,6 +75,14 @@ object CommandParser {
             .removeSurrounding(SINGLE_QUOTE)
         if (name.isEmpty() || destination.isEmpty()) return null
         return Command.Alias(name, destination)
+    }
+
+    private fun parseVpn(word: String?): VpnAction? = when (word) {
+        null -> VpnAction.OPEN
+        CommandNames.VPN_UP -> VpnAction.UP
+        CommandNames.VPN_DOWN, CommandNames.VPN_DOWN_ACCENTED -> VpnAction.DOWN
+        CommandNames.VPN_NORD -> VpnAction.NORD
+        else -> null
     }
 
     private fun parseWidget(args: List<String>): WidgetAction? {

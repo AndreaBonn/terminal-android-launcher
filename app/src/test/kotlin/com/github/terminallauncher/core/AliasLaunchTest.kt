@@ -35,6 +35,7 @@ class AliasLaunchTest {
             aliases = aliases,
             shortcuts = NoShortcuts,
             widgets = NoWidgets.controller(),
+            vpn = { false },
         ),
     )
 

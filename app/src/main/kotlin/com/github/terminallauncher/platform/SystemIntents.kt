@@ -18,6 +18,8 @@ import com.github.terminallauncher.core.LinkIntent
 import com.github.terminallauncher.core.SettingsPage
 import com.github.terminallauncher.core.SystemActions
 import com.github.terminallauncher.core.UninstallResult
+import com.github.terminallauncher.core.VpnControl
+import com.github.terminallauncher.core.VpnIntent
 
 /**
  * The only class that calls startActivity (invariant I4): system pages only, never an app's own activity,
@@ -26,7 +28,7 @@ import com.github.terminallauncher.core.UninstallResult
 class SystemIntents(
     private val context: Context,
     private val resolve: (AppEntry) -> Pair<ComponentName, UserHandle>?,
-) : SystemActions {
+) : SystemActions, VpnControl {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
 
     override fun appInfo(app: AppEntry): Boolean {
@@ -48,6 +50,9 @@ class SystemIntents(
         val intent = Intent(link.action, Uri.parse(link.uri))
         return start(intent)
     }
+
+    /** Explicit intent to the VPN app's automation activity (docs/adr/004-vpn.md); no broadcast, no extras. */
+    override fun send(intent: VpnIntent): Boolean = start(Intent(intent.action).setPackage(intent.packageName))
 
     /** The system dialog that lets the user allow this launcher to show a widget (ACTION_APPWIDGET_BIND). */
     fun widgetBindIntent(appWidgetId: Int, provider: String): Intent =

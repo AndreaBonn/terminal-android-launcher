@@ -14,6 +14,7 @@ data class Services(
     val aliases: AliasStore,
     val shortcuts: ShortcutSource,
     val widgets: WidgetController,
+    val vpn: VpnControl,
 )
 
 /**
@@ -39,6 +40,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Alias, is Command.Unalias -> AliasCommands.reply(command, services.aliases)
         is Command.Shortcut -> ShortcutCommands.reply(command, apps(), services.shortcuts)
         is Command.Widget -> WidgetCommands.reply(command.action, services.widgets)
+        is Command.Vpn -> VpnCommands.reply(command, apps(), opener, services.vpn)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 

@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
             aliases = aliases,
             shortcuts = LauncherShortcutSource(launcherApps, catalog::resolve),
             widgets = widgets,
+            vpn = systemIntents,
         )
         val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
         val extras = TerminalExtras(

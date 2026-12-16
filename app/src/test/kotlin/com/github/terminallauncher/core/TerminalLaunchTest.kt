@@ -21,6 +21,7 @@ class TerminalLaunchTest {
             aliases = MemoryAliasStore(),
             shortcuts = NoShortcuts,
             widgets = NoWidgets.controller(),
+            vpn = { false },
         ),
     )
 

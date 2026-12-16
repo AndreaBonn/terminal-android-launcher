@@ -17,6 +17,7 @@ class StatesTest {
             aliases = MemoryAliasStore(),
             shortcuts = NoShortcuts,
             widgets = NoWidgets.controller(),
+            vpn = { false },
         ),
     )
 

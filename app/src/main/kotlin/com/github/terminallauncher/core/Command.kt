@@ -34,6 +34,7 @@ sealed interface Command {
     /** `sc [app] [numero|nome]`; arguments are resolved against the installed shortcuts by ShortcutCommands. */
     data class Shortcut(val args: List<String>) : Command
     data class Widget(val action: WidgetAction) : Command
+    data class Vpn(val action: VpnAction) : Command
     data object Empty : Command
 
     /** A known command used with arguments it does not accept; `line` is what the user typed. */
@@ -61,6 +62,11 @@ object CommandNames {
     const val WIDGET = "widget"
     const val WIDGET_ADD = "aggiungi"
     const val WIDGET_REMOVE = "rimuovi"
+    const val VPN = "vpn"
+    const val VPN_UP = "su"
+    const val VPN_DOWN = "giu"
+    const val VPN_DOWN_ACCENTED = "giù"
+    const val VPN_NORD = "nord"
     const val YES = "si"
     const val YES_ACCENTED = "sì"
     const val NO = "no"
@@ -71,8 +77,8 @@ object CommandNames {
     const val PRIVATE_OPEN = "apri"
     const val PRIVATE_CLOSE = "chiudi"
 
-    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT, WIDGET)
+    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT, WIDGET, VPN)
 
-    // Names of commands that later phases add (scorciatoie, widget, vpn): reserved now so no alias takes them
-    val RESERVED: List<String> = listOf("vpn")
+    // Names no alias may take besides the commands above; empty since every planned command exists
+    val RESERVED: List<String> = emptyList()
 }

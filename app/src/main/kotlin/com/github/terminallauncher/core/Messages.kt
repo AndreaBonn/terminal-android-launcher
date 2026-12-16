@@ -128,4 +128,9 @@ object Messages {
     fun widgetOutOfRange(number: Int, count: Int) = "nessun widget numero $number (ce ne sono $count)"
 
     fun widgetGone(provider: String) = "widget tolto: ${provider.substringBefore('/')} non è più installata"
+
+    const val VPN_REQUEST_SENT = "richiesta inviata a Tailscale (controlla l'icona della chiave nella barra)"
+    const val VPN_REQUEST_FAILED = "Tailscale non accetta la richiesta: apro l'app"
+
+    fun appMissing(label: String) = "$label non è installata"
 }
