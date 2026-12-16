@@ -7,7 +7,7 @@ enum class VoicePhase { IDLE, ASKING_PERMISSION, STARTING, LISTENING, RECOGNIZIN
 data class VoiceState(val phase: VoicePhase = VoicePhase.IDLE, val warnedSystem: Boolean = false)
 
 /** Why the recognizer stopped without a line; platform maps SpeechRecognizer.ERROR_* codes to these. */
-enum class VoiceError { NOTHING_HEARD, NO_MODEL, NO_PERMISSION, SERVICE }
+enum class VoiceError { NOTHING_HEARD, NO_MODEL, NO_PERMISSION, AUDIO, NETWORK, SERVICE }
 
 sealed interface VoiceEvent {
     /** Finger down on the mic; [permitted] is whether RECORD_AUDIO is granted. */
@@ -108,6 +108,8 @@ object VoiceSession {
         VoiceError.NOTHING_HEARD -> Messages.VOICE_NOTHING_HEARD
         VoiceError.NO_MODEL -> Messages.VOICE_NO_MODEL
         VoiceError.NO_PERMISSION -> Messages.VOICE_PERMISSION_DENIED
+        VoiceError.AUDIO -> Messages.VOICE_AUDIO_BUSY
+        VoiceError.NETWORK -> Messages.VOICE_NO_NETWORK
         VoiceError.SERVICE -> Messages.VOICE_SERVICE_ERROR
     }
 }

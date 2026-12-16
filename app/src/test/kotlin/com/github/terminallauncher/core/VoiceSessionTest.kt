@@ -86,6 +86,8 @@ class VoiceSessionTest {
             VoiceError.NO_MODEL to Messages.VOICE_NO_MODEL,
             VoiceError.NO_PERMISSION to Messages.VOICE_PERMISSION_DENIED,
             VoiceError.SERVICE to Messages.VOICE_SERVICE_ERROR,
+            VoiceError.AUDIO to Messages.VOICE_AUDIO_BUSY,
+            VoiceError.NETWORK to Messages.VOICE_NO_NETWORK,
         )
         for ((error, line) in expected) {
             val steps = run(VoiceEvent.Press(onDevice, permitted = true), VoiceEvent.Ready, VoiceEvent.Failed(error))
