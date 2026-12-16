@@ -14,7 +14,7 @@ object HelpTexts {
         "  pulisci           svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
         "  privato [apri|chiudi]            spazio privato (lo sblocco lo chiede il sistema)",
-        "  aiuto [argomento] questa guida; aiuto sistema: cosa resta del telefono",
+        "  aiuto [argomento] questa guida; aiuto sistema, aiuto licenze",
         "Tab completa, frecce su e giù scorrono la cronologia",
     )
 
@@ -30,11 +30,19 @@ object HelpTexts {
         "  oppure dal PC: make home o make uninstall",
     )
 
+    val LICENSES = listOf(
+        "font: JetBrains Mono 2.304, Copyright 2020 The JetBrains Mono Project Authors",
+        "  distribuito con licenza SIL Open Font License 1.1",
+        "  testo completo nell'APK: assets/licenses/OFL.txt",
+    )
+
     fun page(topic: String?): List<String>? = when (topic) {
         null -> GENERAL
         SYSTEM_TOPIC -> SYSTEM
+        LICENSES_TOPIC -> LICENSES
         else -> null
     }
 
     private const val SYSTEM_TOPIC = "sistema"
+    private const val LICENSES_TOPIC = "licenze"
 }

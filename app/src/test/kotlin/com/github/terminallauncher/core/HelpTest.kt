@@ -21,6 +21,13 @@ class HelpTest {
     }
 
     @Test
+    fun licensesHelp_citesTheFontLicense() {
+        val text = page("licenze")
+        assertTrue(text.contains("JetBrains Mono"))
+        assertTrue(text.contains("SIL Open Font License"))
+    }
+
+    @Test
     fun unknownTopic_hasNoPage() {
         assertNull(HelpTexts.page("cucina"))
     }

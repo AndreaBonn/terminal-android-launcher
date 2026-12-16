@@ -4,7 +4,7 @@ GRADLE := ./gradlew --console=plain
 ADB ?= adb
 PACKAGE := com.github.terminallauncher
 
-.PHONY: setup test lint limits perms crashes install uninstall home home-status
+.PHONY: setup test lint limits perms crashes install uninstall home home-status apk-size
 
 setup:
 	$(GRADLE) assembleDebug
@@ -43,3 +43,7 @@ home:
 # Prints the activity that answers the Home button now
 home-status:
 	@$(ADB) shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1
+
+# Size in bytes of the debug APK, to compare before and after a change that adds assets
+apk-size: setup
+	@stat -c %s $(APK)

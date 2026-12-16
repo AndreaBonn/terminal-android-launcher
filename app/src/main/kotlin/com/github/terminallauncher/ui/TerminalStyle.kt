@@ -4,7 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.github.terminallauncher.R
 import androidx.compose.ui.unit.sp
 import com.github.terminallauncher.core.LineKind
 
@@ -22,8 +25,14 @@ val TerminalPalette = staticCompositionLocalOf { DEFAULT_COLORS }
 
 private val TERMINAL_FONT_SIZE = 15.sp
 
+/** JetBrains Mono 2.304 (SIL OFL 1.1), bundled so the terminal looks the same on every phone. */
+val TerminalFont = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+)
+
 @Composable
-fun inputStyle() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = TERMINAL_FONT_SIZE, color = TerminalPalette.current.text)
+fun inputStyle() = TextStyle(fontFamily = TerminalFont, fontSize = TERMINAL_FONT_SIZE, color = TerminalPalette.current.text)
 
 @Composable
 fun promptStyle() = inputStyle().copy(color = TerminalPalette.current.accent)
