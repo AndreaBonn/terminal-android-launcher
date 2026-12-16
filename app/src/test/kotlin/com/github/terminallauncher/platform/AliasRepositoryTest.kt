@@ -19,4 +19,26 @@ class AliasRepositoryTest {
         val reread = AliasRepository(FileStore(folder.root)).book
         assertEquals(AliasTarget.Link("ssh://bonn@nas.local"), reread.entries["nas"])
     }
+    @Test
+    fun save_newValue_updatesMemory() {
+        val repository = AliasRepository(FileStore(folder.root))
+        val value = com.github.terminallauncher.core.AliasBook(mapOf("nas" to AliasTarget.Link("ssh://bonn@nas.local")))
+        repository.save(value)
+        assertEquals(value, repository.book)
+    }
+
+    @Test
+    fun save_unwritableTemporaryFile_returnsFalse() {
+        java.io.File(folder.root, "aliases.json.tmp").mkdir()
+        val repository = AliasRepository(FileStore(folder.root))
+        assertEquals(false, repository.save(com.github.terminallauncher.core.AliasBook(mapOf("nas" to AliasTarget.Link("ssh://bonn@nas.local")))))
+    }
+
+    @Test
+    fun load_corruptFile_returnsDefaultAndPreservesContent() {
+        java.io.File(folder.root, "aliases.json").writeText("invalid json")
+        val repository = AliasRepository(FileStore(folder.root))
+        assertEquals(com.github.terminallauncher.core.AliasBook() to "invalid json", repository.book to java.io.File(folder.root, "aliases.json.corrupt").readText())
+    }
+
 }

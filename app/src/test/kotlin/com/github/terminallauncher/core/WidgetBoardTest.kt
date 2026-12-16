@@ -38,4 +38,14 @@ class WidgetBoardTest {
         assertEquals(Command.Widget(WidgetAction.Remove(2)), CommandParser.parse("widget rimuovi 2"))
         assertEquals(Command.Unknown("widget rimuovi due"), CommandParser.parse("widget rimuovi due"))
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun decode_malformedJson_isACorruptFile() {
+        WidgetCodec.decode("{ no")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun decode_slotWithoutHeight_isACorruptFile() {
+        WidgetCodec.decode("""{"slots":[{"id":1,"provider":"clock/.Digital"}]}""")
+    }
 }

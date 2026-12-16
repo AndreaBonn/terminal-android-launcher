@@ -50,8 +50,9 @@ class FileStoreTest {
 
     @Test
     fun save_failure_returnsFalseInsteadOfThrowing() {
-        val readOnly = folder.newFolder("ro").apply { setWritable(false) }
-        assertEquals(false, FileStore(readOnly).save("n.json", "1"))
+        File(folder.root, "n.json.tmp").mkdir()
+        assertEquals(false, store.save("n.json", "1"))
+        File(folder.root, "n.json.tmp").delete()
         assertEquals(true, store.save("n.json", "1"))
     }
 
@@ -67,5 +68,16 @@ class FileStoreTest {
         File(folder.root, "n.json/inside").writeText("x")
         assertEquals(false, store.save("n.json", "1"))
         assertFalse(File(folder.root, "n.json.tmp").exists())
+    }
+
+    @Test
+    fun save_whenTheWriteFails_keepsThePreviousContent() {
+        store.save("n.json", "1")
+        File(folder.root, "n.json.tmp").mkdir()
+
+        val saved = store.save("n.json", "2")
+
+        assertFalse(saved)
+        assertEquals(1, store.load("n.json", ::decode, default = 0))
     }
 }

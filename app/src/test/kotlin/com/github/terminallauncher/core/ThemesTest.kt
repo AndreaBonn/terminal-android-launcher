@@ -49,4 +49,28 @@ class ThemesTest {
     private companion object {
         const val PURE_BLACK = 0xFF000000.toInt()
     }
+    @Test
+    fun toArgb_chromaticReferences_matchesSrgbWithinTwoLevelsPerChannel() {
+        val references = listOf(
+            Oklch(0.628, 0.2577, 29.23) to 0xFFFF0000.toInt(),
+            Oklch(0.452, 0.313, 264.05) to 0xFF0000FF.toInt(),
+        )
+        references.forEach { (color, expected) ->
+            val actual = color.toArgb()
+            listOf(0, 8, 16, 24).forEach { shift ->
+                assertTrue("channel $shift of $color", kotlin.math.abs((actual ushr shift and 255) - (expected ushr shift and 255)) <= 2)
+            }
+        }
+    }
+
+    @Test
+    fun contrast_grayOnWhite_matchesWcagReference() {
+        assertEquals(4.54, Contrast.ratio(0xFF767676.toInt(), 0xFFFFFFFF.toInt()), 0.01)
+    }
+
+    @Test
+    fun contrast_redOnWhite_matchesWcagReference() {
+        assertEquals(4.00, Contrast.ratio(0xFFFF0000.toInt(), 0xFFFFFFFF.toInt()), 0.01)
+    }
+
 }

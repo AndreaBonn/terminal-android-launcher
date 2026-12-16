@@ -8,13 +8,14 @@ class ProfileCommandTest {
         var work: ProfileState = ProfileState.RUNNING,
         var private: ProfileState = ProfileState.LOCKED,
         var result: ProfileResult = ProfileResult.DONE,
+        var settingsAvailable: Boolean = true,
     ) : ProfileControl {
         val calls = mutableListOf<String>()
         override fun workState() = work
         override fun privateState() = private
         override fun setWorkPaused(paused: Boolean) = result.also { calls += "work paused=$paused" }
         override fun setPrivateOpen(open: Boolean) = result.also { calls += "private open=$open" }
-        override fun openPrivateSettings() = true.also { calls += "private settings" }
+        override fun openPrivateSettings() = settingsAvailable.also { calls += "private settings" }
     }
 
     private fun text(command: Command, profiles: ProfileControl) =
@@ -76,4 +77,36 @@ class ProfileCommandTest {
     fun private_absent_saysThereIsNone() {
         assertEquals(listOf(Messages.NO_PRIVATE_SPACE), text(Command.Private(null), FakeProfiles(private = ProfileState.ABSENT)))
     }
+    @Test
+    fun workResume_done_reportsActive() {
+        assertEquals(listOf("profilo di lavoro attivo"), text(Command.Profile(ProfileAction.RESUME), FakeProfiles(work = ProfileState.PAUSED)))
+    }
+
+    @Test
+    fun workResume_denied_reportsRejection() {
+        val reply = ProfileCommands.reply(Command.Profile(ProfileAction.RESUME), FakeProfiles(result = ProfileResult.DENIED))
+        assertEquals(listOf(TerminalLine("il sistema non ha accettato la richiesta", LineKind.ERROR)), reply.lines)
+    }
+
+    @Test
+    fun privateStatus_running_reportsOpen() {
+        assertEquals(listOf("spazio privato: aperto"), text(Command.Private(null), FakeProfiles(private = ProfileState.RUNNING)))
+    }
+
+    @Test
+    fun privateStatus_locked_reportsClosed() {
+        assertEquals(listOf("spazio privato: chiuso"), text(Command.Private(null), FakeProfiles(private = ProfileState.LOCKED)))
+    }
+
+    @Test
+    fun privateOpen_done_reportsOpen() {
+        assertEquals(listOf("spazio privato aperto"), text(Command.Private(PrivateAction.OPEN), FakeProfiles()))
+    }
+
+    @Test
+    fun privateOpen_deniedWithoutSettings_reportsRejection() {
+        val profiles = FakeProfiles(result = ProfileResult.DENIED, settingsAvailable = false)
+        assertEquals(listOf("il sistema non ha accettato la richiesta"), text(Command.Private(PrivateAction.OPEN), profiles))
+    }
+
 }

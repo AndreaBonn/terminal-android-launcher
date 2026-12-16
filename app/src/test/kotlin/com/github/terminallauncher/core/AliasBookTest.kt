@@ -1,7 +1,6 @@
 package com.github.terminallauncher.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AliasBookTest {
@@ -50,8 +49,9 @@ class AliasBookTest {
 
     @Test
     fun remove_dropsTheAlias() {
-        val book = (add("wa", "whatsapp") as AliasResult.Added).book
-        assertTrue(book.remove("wa").entries.isEmpty())
+        val first = (add("wa", "whatsapp") as AliasResult.Added).book
+        val book = (first.add("nas", "ssh://nas") as AliasResult.Added).book
+        assertEquals(mapOf("nas" to AliasTarget.Link("ssh://nas")), book.remove("wa").entries)
     }
 
     @Test
@@ -102,4 +102,34 @@ class AliasBookTest {
         // android.net.Uri ends the authority only at / ? #, so it reads userinfo "x\\@u:pw"
         assertEquals(AliasRejection.PASSWORD_IN_URI, reason("x", "https://x\\@u:pw@host"))
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun decode_malformedJson_isACorruptFile() {
+        AliasCodec.decode("{ no")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun decode_missingAliasesList_isACorruptFile() {
+        AliasCodec.decode("{}")
+    }
+    @Test
+    fun add_atDestinationLimit_acceptsAndRejectsBeyond() {
+        val destination = "x".repeat(2048)
+        assertEquals(AliasTarget.App(destination), target("x", destination))
+        assertEquals(AliasRejection.TOO_LONG, reason("x", destination + "x"))
+    }
+
+    @Test
+    fun add_atNameLimit_acceptsAndRejectsBeyond() {
+        val name = "x".repeat(20)
+        assertEquals(AliasTarget.App("app"), target(name, "app"))
+        assertEquals(AliasRejection.INVALID_NAME, reason(name + "x", "app"))
+    }
+
+    @Test
+    fun add_uppercaseName_normalizesIt() {
+        val result = add("WA", "whatsapp") as AliasResult.Added
+        assertEquals(mapOf("wa" to AliasTarget.App("whatsapp")), result.book.entries)
+    }
+
 }

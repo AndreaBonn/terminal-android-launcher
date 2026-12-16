@@ -25,8 +25,7 @@ class BootSequenceTest {
     fun typed_halfway_showsAPartialLastLine() {
         val half = BootSequence.typed(elapsedMs = BootSequence.DURATION_MS / 2)
         val shown = half.sumOf { it.length }
-        val total = BootSequence.LINES.sumOf { it.length }
-        assertTrue("$shown of $total", shown in 1 until total)
+        assertEquals(44, shown)
     }
 
     @Test

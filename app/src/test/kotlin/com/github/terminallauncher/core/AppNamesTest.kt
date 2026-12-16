@@ -20,6 +20,9 @@ class AppNamesTest {
         assertEquals(0, AppNames.editDistance("abc", "abc"))
         assertEquals(2, AppNames.editDistance("chorme", "chrome"))
         assertEquals(3, AppNames.editDistance("", "abc"))
+        assertEquals(1, AppNames.editDistance("chrome", "chrme"))
+        assertEquals(1, AppNames.editDistance("chrme", "chrome"))
+        assertEquals(3, AppNames.editDistance("abc", ""))
     }
 }
 

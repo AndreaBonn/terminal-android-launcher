@@ -5,11 +5,11 @@ import org.junit.Test
 import java.time.LocalTime
 
 class PromptFormatTest {
-    private val time = LocalTime.of(9, 5)
+    private val time = LocalTime.of(21, 5)
 
     @Test
     fun render_replacesUserAndTime() {
-        assertEquals("bonn [09:05] >", PromptFormat.render("{utente} [{ora}] >", time))
+        assertEquals("bonn [21:05] >", PromptFormat.render("{utente} [{ora}] >", time))
     }
 
     @Test
@@ -39,6 +39,13 @@ class PromptCommandTest {
         settings.update(LauncherSettings(prompt = "x>"))
         assertEquals(listOf(Messages.PROMPT_RESET), run("prompt"))
         assertEquals(PromptFormat.DEFAULT, settings.current.prompt)
+    }
+
+    @Test
+    fun prompt_atMaximumLength_isAccepted() {
+        val prompt = "x".repeat(PromptFormat.MAX_LENGTH)
+        assertEquals(listOf("prompt: $prompt"), run("prompt $prompt"))
+        assertEquals(prompt, settings.current.prompt)
     }
 
     @Test

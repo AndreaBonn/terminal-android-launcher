@@ -79,7 +79,7 @@ class AliasLaunchTest {
     @Test
     fun commandWins_overAlias() {
         aliases.book = AliasBook(mapOf("app" to AliasTarget.App("whatsapp")))
-        run("app")
+        assertEquals(listOf("WhatsApp"), run("app"))
         assertTrue(opened.isEmpty())
     }
 

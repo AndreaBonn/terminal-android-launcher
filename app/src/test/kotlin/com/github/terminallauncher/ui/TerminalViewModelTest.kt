@@ -1,5 +1,6 @@
 package com.github.terminallauncher.ui
 
+import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.LauncherSettings
@@ -50,4 +51,72 @@ class TerminalViewModelTest {
         vm.onSystemResult(true)
         assertEquals(listOf("r1=false", "r2=true"), answers)
     }
+    @Test
+    fun systemScreenOpened_clearsTheScreen() {
+        val vm = viewModel { _, _ -> Reply(effect = UiEffect.SystemRequest(SystemScreen.WidgetConfigure(1)) { Reply() }) }
+        vm.submit()
+        assertEquals(SystemScreen.WidgetConfigure(1), vm.ui.value.systemScreen)
+        vm.onSystemScreenOpened()
+        assertEquals(null, vm.ui.value.systemScreen)
+    }
+
+    @Test
+    fun pickAndSubmit_multipleSuggestions_onlyPicks() {
+        val apps = listOf(AppEntry("Calcio", "a", "a.Main", 0), AppEntry("Calcolatrice", "b", "b.Main", 0))
+        val submitted = mutableListOf<String>()
+        val vm = TerminalViewModel({ line, _ -> submitted += line; Reply() }, apps = { apps }, settings = settings)
+        vm.onInputChange("cal")
+        assertEquals(2, vm.ui.value.suggestions.size)
+        vm.pickAndSubmit("Calcio")
+        assertEquals("Calcio", vm.ui.value.input)
+        assertEquals(emptyList<String>(), submitted)
+    }
+
+    @Test
+    fun historyDown_afterGoingUp_showsNewerEntry() {
+        val vm = viewModel { _, _ -> Reply() }
+        vm.onInputChange("first"); vm.submit()
+        vm.onInputChange("second"); vm.submit()
+        vm.historyUp(); vm.historyUp(); vm.historyDown()
+        assertEquals("second", vm.ui.value.input)
+    }
+
+    @Test
+    fun onHome_removedWidgets_reportsThem() {
+        var gone = emptyList<String>()
+        val vm = TerminalViewModel({ _, _ -> Reply() }, apps = { emptyList() }, settings = settings,
+            extras = TerminalExtras(pruneWidgets = { gone }))
+        gone = listOf("widget rimosso")
+        vm.onHome()
+        assertEquals(listOf("widget rimosso"), vm.ui.value.lines.map { it.text })
+    }
+
+    @Test
+    fun submit_clearScreen_removesEarlierLinesAndEcho() {
+        val vm = viewModel { line, _ -> if (line == "clear") Reply(clearScreen = true) else Reply.text("old") }
+        vm.submit()
+        vm.onInputChange("clear"); vm.submit()
+        assertEquals(emptyList<String>(), vm.ui.value.lines.map { it.text })
+    }
+
+    @Test
+    fun systemResult_secondResultForTheSameRequest_isIgnored() {
+        var results = 0
+        val vm = viewModel { _, _ -> Reply(effect = UiEffect.SystemRequest(SystemScreen.WidgetConfigure(1)) { results++; Reply() }) }
+        vm.submit()
+        vm.onSystemResult(true)
+        vm.onSystemResult(true)
+        assertEquals(1, results)
+    }
+
+    @Test
+    fun inputChange_duringBoot_finishesBootAndKeepsInput() {
+        val vm = viewModel { _, _ -> Reply() }
+        vm.startBoot()
+        vm.onInputChange("ciao")
+        assertFalse(vm.ui.value.booting)
+        assertEquals(BootSequence.LINES, vm.ui.value.lines.map { it.text })
+        assertEquals("ciao", vm.ui.value.input)
+    }
+
 }

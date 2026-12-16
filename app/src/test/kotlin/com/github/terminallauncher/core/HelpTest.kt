@@ -10,7 +10,7 @@ class HelpTest {
     @Test
     fun systemHelp_namesWhatStaysWithTheSystem() {
         val text = page("sistema")
-        listOf("tendina", "recenti", "blocco schermo", "impostazioni home").forEach {
+        listOf("tendina", "recenti", "blocco schermo", "impostazioni home", "impostazioni rapide", "gesti").forEach {
             assertTrue("missing $it", text.contains(it))
         }
     }

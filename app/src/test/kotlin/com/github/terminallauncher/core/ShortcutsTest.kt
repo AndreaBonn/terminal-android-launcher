@@ -58,4 +58,17 @@ class ShortcutsTest {
         assertEquals(Command.Shortcut(listOf("nuova scheda")), CommandParser.parse("sc \"nuova scheda\""))
         assertEquals(Command.Shortcut(emptyList()), CommandParser.parse("sc"))
     }
+    @Test
+    fun numbering_equalLabels_ordersByIdIgnoringCase() {
+        val first = sc("a", "kasia")
+        val second = sc("b", "Kasia")
+        assertEquals(listOf(first, second), Shortcuts.numbered(listOf(second, first)))
+    }
+
+    @Test
+    fun select_exactName_winsOverPrefix() {
+        val longer = sc("other", "Kasia 2")
+        assertEquals(ShortcutSelection.One(kasia), Shortcuts.select(listOf(longer, kasia), "kasia"))
+    }
+
 }

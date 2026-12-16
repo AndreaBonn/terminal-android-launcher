@@ -83,6 +83,19 @@ class AppMatcherTest {
     fun match_blankQuery_returnsEmpty() {
         assertTrue(labels("  ").isEmpty())
     }
+    @Test
+    fun match_labelPrefix_precedesWordPrefix() {
+        val mapbox = app("Mapbox", "example.box")
+        val result = AppMatcher.match("map", listOf(maps, mapbox))
+        assertEquals(listOf(AppMatch(mapbox, MatchRank.PREFIX), AppMatch(maps, MatchRank.WORD_PREFIX)), result)
+    }
+
+    @Test
+    fun match_threeEditsFromLabels_returnsNoMatch() {
+        val entries = listOf(app("abcde", "one"), app("abxyz", "two"))
+        assertEquals(emptyList<AppMatch>(), AppMatcher.match("abuvw", entries))
+    }
+
 }
 
 /** The Phase 1 Definition of Done scenario, verbatim: apps Chrome, Calendario, Calcolatrice. */

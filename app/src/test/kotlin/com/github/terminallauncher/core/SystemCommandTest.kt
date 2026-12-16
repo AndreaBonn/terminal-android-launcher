@@ -98,4 +98,31 @@ class SystemCommandTest {
         system.result = false
         assertEquals(listOf(Messages.SETTINGS_UNAVAILABLE), run("impostazioni home"))
     }
+    @Test
+    fun info_unavailableApp_reportsFailure() {
+        system.result = false
+        assertEquals(listOf("impossibile aprire Chrome: l'app non è più disponibile"), run("info chrome"))
+    }
+
+    @Test
+    fun uninstall_failed_reportsFailure() {
+        system.uninstall = UninstallResult.FAILED
+        assertEquals(listOf("impossibile aprire Chrome: l'app non è più disponibile"), run("disinstalla chrome"))
+    }
+
+    @Test
+    fun settings_eachSpecifiedWord_opensItsPage() {
+        val pages = listOf("wifi" to "WIFI", "bluetooth" to "BLUETOOTH", "schermo" to "DISPLAY", "suoni" to "SOUND", "batteria" to "BATTERY", "app" to "APPS", "home" to "HOME")
+        pages.forEach { (word, page) ->
+            system.calls.clear()
+            run("impostazioni $word")
+            assertEquals(listOf("settings $page"), system.calls)
+        }
+    }
+
+    @Test
+    fun settings_unknownWord_reportsKnownPages() {
+        assertEquals(listOf("pagina sconosciuta: cucina (wifi, bluetooth, schermo, suoni, batteria, app, home)"), run("impostazioni cucina"))
+    }
+
 }

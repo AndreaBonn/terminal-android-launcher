@@ -49,4 +49,14 @@ class HistoryTest {
         assertNull(history.current)
         assertEquals("b", history.up().current)
     }
+    @Test
+    fun down_withoutNavigation_hasNoCurrent() {
+        assertNull(History().add("a").down().current)
+    }
+
+    @Test
+    fun add_blankAfterNavigation_resetsCursor() {
+        assertNull(History().add("a").up().add("").current)
+    }
+
 }
