@@ -15,6 +15,7 @@ class TerminalLaunchTest {
         apps = { listOf(calculator, calcio, chrome) },
         opener = { app -> opened += app; TerminalLine(Messages.launched(app.label)) },
         profiles = NoProfiles,
+        system = NoSystem,
     )
 
     private fun run(line: String, history: List<String> = listOf(line)) = dispatcher.handle(line, history)
@@ -96,4 +97,11 @@ object NoProfiles : ProfileControl {
     override fun setWorkPaused(paused: Boolean) = ProfileResult.DENIED
     override fun setPrivateOpen(open: Boolean) = ProfileResult.DENIED
     override fun openPrivateSettings() = false
+}
+
+/** System pages that are never there. */
+object NoSystem : SystemActions {
+    override fun appInfo(app: AppEntry) = false
+    override fun uninstall(app: AppEntry) = UninstallResult.FAILED
+    override fun openSettings(page: SettingsPage) = false
 }

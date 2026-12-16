@@ -6,13 +6,14 @@ fun interface AppOpener {
 }
 
 /**
- * Runs a line: parse, then either a command or an app by name. An app opens only on an exact match or when
- * a single candidate is left; several candidates are listed, so a fuzzy match never opens the wrong app.
+ * Runs a line: parse, then either a command or an app by name. An app is picked only on an exact match or when
+ * a single candidate is left; several candidates are listed, so a fuzzy match never acts on the wrong app.
  */
 class Dispatcher(
     private val apps: () -> List<AppEntry>,
     private val opener: AppOpener,
     private val profiles: ProfileControl,
+    private val system: SystemActions,
 ) : CommandHandler {
 
     override fun handle(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
@@ -21,18 +22,20 @@ class Dispatcher(
         Command.ListApps -> Reply.text(*apps().map { it.label }.sortedBy { it.lowercase() }.toTypedArray())
         Command.History -> historyReply(history)
         is Command.Help -> helpReply(command.topic)
-        is Command.Open -> openByName(command.query)
+        is Command.Open -> withApp(command.query) { Reply(listOf(opener.open(it))) }
+        is Command.Info -> withApp(command.app) { SystemCommands.info(it, system) }
+        is Command.Uninstall -> withApp(command.app) { SystemCommands.uninstall(it, system) }
+        is Command.Settings -> SystemCommands.settings(command.page, system)
         is Command.Profile, is Command.Private -> ProfileCommands.reply(command, profiles)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
-        else -> Reply.error(Messages.NOT_YET_AVAILABLE)
     }
 
-    private fun openByName(query: String): Reply {
+    private fun withApp(query: String, action: (AppEntry) -> Reply): Reply {
         val matches = AppMatcher.match(query, apps())
         val exact = matches.filter { it.rank == MatchRank.EXACT }
         val target = exact.singleOrNull() ?: matches.singleOrNull()
         return when {
-            target != null -> Reply(listOf(opener.open(target.entry)))
+            target != null -> action(target.entry)
             matches.isEmpty() -> Reply.error(Messages.appNotFound(query))
             else -> Reply.text(Messages.closeMatches(query), *matches.map { "  ${it.entry.label}" }.toTypedArray())
         }

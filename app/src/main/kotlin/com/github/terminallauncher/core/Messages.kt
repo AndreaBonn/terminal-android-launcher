@@ -18,8 +18,6 @@ object Messages {
 
     fun noHelp(topic: String) = "nessun aiuto su \"$topic\" (aiuto)"
 
-    const val NOT_YET_AVAILABLE = "comando non ancora disponibile"
-
     const val NO_HISTORY = "cronologia vuota"
 
     const val WORK_MARK = "[lavoro]"
@@ -43,4 +41,17 @@ object Messages {
 
     fun privateStatus(state: ProfileState) =
         "spazio privato: " + if (state == ProfileState.RUNNING) "aperto" else "chiuso"
+
+    fun appInfoOpened(label: String) = "informazioni su $label"
+
+    fun uninstallConfirm(label: String) = "conferma la disinstallazione di $label nella richiesta del sistema"
+
+    fun uninstallSystemApp(label: String) = "$label è un'app di sistema: non si può disinstallare"
+
+    fun settingsOpened(word: String?) = "impostazioni" + (word?.let { " $it" } ?: "")
+
+    fun unknownSettingsPage(word: String) =
+        "pagina sconosciuta: $word (" + SettingsPage.WORDS.joinToString(", ") + ")"
+
+    const val SETTINGS_UNAVAILABLE = "questa pagina di impostazioni non c'è su questo telefono"
 }

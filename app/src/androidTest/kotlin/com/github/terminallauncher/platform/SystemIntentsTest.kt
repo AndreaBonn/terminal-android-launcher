@@ -1,0 +1,72 @@
+package com.github.terminallauncher.platform
+
+import android.content.ComponentName
+import android.os.Process
+import androidx.test.platform.app.InstrumentationRegistry
+import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.SettingsPage
+import com.github.terminallauncher.core.UninstallResult
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class SystemIntentsTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val system = SystemIntents(context) { entry ->
+        ComponentName(entry.packageName, entry.activityName) to Process.myUserHandle()
+    }
+
+    // A Settings task left by the previous test would only be brought to front, hiding the page asked for
+    @Before
+    fun closeSettings() {
+        shell("am force-stop com.android.settings")
+    }
+
+    @After
+    fun backHome() {
+        shell("input keyevent KEYCODE_HOME")
+    }
+
+    private fun topActivity(): String =
+        shell("dumpsys activity activities").lineSequence().firstOrNull { it.contains("topResumedActivity") }.orEmpty()
+
+    private fun awaitTop(fragment: String) = waitFor(TIMEOUT_MS) { topActivity().contains(fragment) }
+
+    @Test
+    fun settingsWifi_bringsTheWifiPageToFront() {
+        assertTrue(system.openSettings(SettingsPage.WIFI))
+        assertTrue(topActivity(), awaitTop("com.android.settings") && awaitTop("Wifi"))
+    }
+
+    @Test
+    fun appInfo_chrome_opensItsDetailsPage() {
+        val chrome = AppEntry("Chrome", "com.android.chrome", "com.google.android.apps.chrome.Main", 0)
+        assertTrue(system.appInfo(chrome))
+        assertTrue(topActivity(), awaitTop("com.android.settings"))
+        // Android 15 shows App info in SpaActivity; the task's root intent names the package
+        val dump = shell("dumpsys activity activities")
+        assertTrue("no App info intent for Chrome", dump.contains("dat=package:com.android.chrome"))
+    }
+
+    @Test
+    fun uninstall_testApk_showsConfirmation_andCancelKeepsIt() {
+        val testApk = AppEntry("Test", TEST_PACKAGE, "$TEST_PACKAGE.None", 0)
+        assertEquals(UninstallResult.CONFIRMING, system.uninstall(testApk))
+        assertTrue(topActivity(), awaitTop("packageinstaller") && awaitTop("Uninstall"))
+        shell("input keyevent KEYCODE_BACK")
+        assertTrue(shell("pm list packages $TEST_PACKAGE").contains("package:$TEST_PACKAGE"))
+    }
+
+    @Test
+    fun uninstall_systemApp_isRefused() {
+        val settings = AppEntry("Settings", "com.android.settings", "com.android.settings.Settings", 0)
+        assertEquals(UninstallResult.SYSTEM_APP, system.uninstall(settings))
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 5_000L
+        const val TEST_PACKAGE = "com.github.terminallauncher.test"
+    }
+}

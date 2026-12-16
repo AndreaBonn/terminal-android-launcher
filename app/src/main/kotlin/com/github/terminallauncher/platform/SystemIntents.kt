@@ -1,0 +1,76 @@
+package com.github.terminallauncher.platform
+
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.UserHandle
+import android.provider.Settings
+import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.SettingsPage
+import com.github.terminallauncher.core.SystemActions
+import com.github.terminallauncher.core.UninstallResult
+
+/**
+ * The only class that calls startActivity (invariant I4): system pages only, never an app's own activity,
+ * which opens through AppLauncher. Every intent is the system's public action with no extras of our own.
+ */
+class SystemIntents(
+    private val context: Context,
+    private val resolve: (AppEntry) -> Pair<ComponentName, UserHandle>?,
+) : SystemActions {
+    private val launcherApps = context.getSystemService(LauncherApps::class.java)
+
+    override fun appInfo(app: AppEntry): Boolean {
+        val (component, user) = resolve(app) ?: return false
+        return attempt { launcherApps.startAppDetailsActivity(component, user, null, null) }
+    }
+
+    override fun uninstall(app: AppEntry): UninstallResult {
+        val (_, user) = resolve(app) ?: return UninstallResult.FAILED
+        if (isSystemApp(app.packageName, user)) return UninstallResult.SYSTEM_APP
+        val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts(PACKAGE_SCHEME, app.packageName, null))
+            .putExtra(Intent.EXTRA_USER, user)
+        return if (start(intent)) UninstallResult.CONFIRMING else UninstallResult.FAILED
+    }
+
+    override fun openSettings(page: SettingsPage): Boolean = start(Intent(settingsAction(page)))
+
+    private fun settingsAction(page: SettingsPage): String = when (page) {
+        SettingsPage.MAIN -> Settings.ACTION_SETTINGS
+        SettingsPage.WIFI -> Settings.ACTION_WIFI_SETTINGS
+        SettingsPage.BLUETOOTH -> Settings.ACTION_BLUETOOTH_SETTINGS
+        SettingsPage.DISPLAY -> Settings.ACTION_DISPLAY_SETTINGS
+        SettingsPage.SOUND -> Settings.ACTION_SOUND_SETTINGS
+        SettingsPage.BATTERY -> Intent.ACTION_POWER_USAGE_SUMMARY
+        SettingsPage.APPS -> Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS
+        SettingsPage.HOME -> Settings.ACTION_HOME_SETTINGS
+    }
+
+    private fun isSystemApp(packageName: String, user: UserHandle): Boolean = try {
+        val info = launcherApps.getApplicationInfo(packageName, 0, user)
+        info.flags and ApplicationInfo.FLAG_SYSTEM != 0 && info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP == 0
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    private fun start(intent: Intent): Boolean =
+        attempt { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    private fun attempt(action: () -> Unit): Boolean = try {
+        action()
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    private companion object {
+        const val PACKAGE_SCHEME = "package"
+    }
+}
