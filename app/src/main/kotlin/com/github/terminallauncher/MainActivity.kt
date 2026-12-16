@@ -17,6 +17,7 @@ import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.SystemLauncherGateway
+import com.github.terminallauncher.platform.areSystemAnimationsEnabled
 import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.TerminalViewModel
 
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        setContent { TerminalScreen(viewModel) }
+        setContent { TerminalScreen(viewModel, areSystemAnimationsEnabled(this)) }
     }
 
     override fun onStart() {

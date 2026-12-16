@@ -21,6 +21,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -39,16 +44,18 @@ const val INPUT_TAG = "terminal-input"
 const val SCROLLBACK_TAG = "terminal-scrollback"
 
 @Composable
-fun TerminalScreen(viewModel: TerminalViewModel) {
+fun TerminalScreen(viewModel: TerminalViewModel, animationsEnabled: Boolean = true) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val theme = Themes.byName(settings.theme) ?: Themes.DEFAULT
     // Read here so a `prompt` change recomposes the input line even when nothing else changed
     val prompt = viewModel.promptText()
-    CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) { TerminalContent(viewModel, prompt) }
+    CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) {
+        TerminalContent(viewModel, prompt, animationsEnabled)
+    }
 }
 
 @Composable
-private fun TerminalContent(viewModel: TerminalViewModel, prompt: String) {
+private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animationsEnabled: Boolean) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val colors = TerminalPalette.current
     // Home screen: Back has nowhere to go, so it is consumed instead of closing the launcher
@@ -56,7 +63,7 @@ private fun TerminalContent(viewModel: TerminalViewModel, prompt: String) {
     Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
         Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
         SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
-        PromptInput(prompt, ui.input, ui.focusRequest, viewModel)
+        PromptInput(PromptLine(prompt, ui.input, ui.focusRequest, animationsEnabled), viewModel)
     }
 }
 
@@ -71,23 +78,31 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
     }
 }
 
+/** What the input line shows: prompt, typed text, focus request counter, whether the cursor may blink. */
+private data class PromptLine(val prompt: String, val text: String, val focusRequest: Int, val blinking: Boolean)
+
 @Composable
-private fun PromptInput(prompt: String, text: String, focusRequest: Int, viewModel: TerminalViewModel) {
+private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = TerminalPalette.current
-    LaunchedEffect(focusRequest) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val charWidth = rememberTextMeasurer().measure("M", inputStyle()).size.width.toFloat()
+    val cursorVisible = rememberCursorVisible(line.blinking, restartKey = line.text)
+    LaunchedEffect(line.focusRequest) {
         focus.requestFocus()
         keyboard?.show()
     }
     Row(Modifier.fillMaxWidth()) {
-        Text("$prompt ", style = promptStyle())
+        Text("${line.prompt} ", style = promptStyle())
         BasicTextField(
-            value = text,
+            value = line.text,
             onValueChange = viewModel::onInputChange,
             singleLine = true,
             textStyle = inputStyle(),
-            cursorBrush = SolidColor(colors.accent),
+            // The thin system caret is hidden; blockCursor draws the terminal block instead
+            cursorBrush = SolidColor(Color.Transparent),
+            onTextLayout = { layout = it },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
@@ -96,6 +111,7 @@ private fun PromptInput(prompt: String, text: String, focusRequest: Int, viewMod
             ),
             keyboardActions = KeyboardActions(onGo = { viewModel.submit() }),
             modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
+                .blockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible)
                 .testTag(INPUT_TAG),
         )
     }

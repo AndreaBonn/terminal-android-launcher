@@ -1,0 +1,48 @@
+package com.github.terminallauncher.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import kotlinx.coroutines.delay
+
+/** Classic terminal blink: 530 ms on, 530 ms off. */
+const val CURSOR_BLINK_MS = 530
+
+/** Exposed to tests: whether the block cursor is drawn right now. */
+val CursorVisible = SemanticsPropertyKey<Boolean>("CursorVisible")
+
+/** Blinks while [blinking]; always visible when system animations are off. Restarts on every key press. */
+@Composable
+fun rememberCursorVisible(blinking: Boolean, restartKey: Any? = null): Boolean {
+    var visible by remember { mutableStateOf(true) }
+    LaunchedEffect(blinking, restartKey) {
+        visible = true
+        while (blinking) {
+            delay(CURSOR_BLINK_MS.toLong())
+            visible = !visible
+        }
+    }
+    return visible
+}
+
+fun Modifier.cursorVisibility(visible: Boolean): Modifier = semantics { this[CursorVisible] = visible }
+
+/** Draws a block one character wide at [caret], behind the text, when [visible]. */
+fun Modifier.blockCursor(layout: TextLayoutResult?, caret: Int, charWidth: Float, color: Color, visible: Boolean) =
+    cursorVisibility(visible).drawBehind {
+        if (visible && layout != null) {
+            val rect = layout.getCursorRect(caret.coerceIn(0, layout.layoutInput.text.length))
+            drawRect(color, topLeft = Offset(rect.left, rect.top), size = Size(charWidth, rect.height))
+        }
+    }
