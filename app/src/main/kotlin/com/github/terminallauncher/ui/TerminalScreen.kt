@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -37,6 +38,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import java.time.LocalTime
+import com.github.terminallauncher.core.PromptFormat
 import com.github.terminallauncher.core.TerminalLine
 import com.github.terminallauncher.core.Themes
 
@@ -44,11 +48,21 @@ const val INPUT_TAG = "terminal-input"
 const val SCROLLBACK_TAG = "terminal-scrollback"
 
 @Composable
-fun TerminalScreen(viewModel: TerminalViewModel, animationsEnabled: Boolean = true) {
+fun TerminalScreen(
+    viewModel: TerminalViewModel,
+    animationsEnabled: Boolean = true,
+    clock: () -> LocalTime = LocalTime::now,
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val theme = Themes.byName(settings.theme) ?: Themes.DEFAULT
-    // Read here so a `prompt` change recomposes the input line even when nothing else changed
-    val prompt = viewModel.promptText()
+    // A tick at each minute boundary keeps {ora} current while nothing else recomposes the screen
+    val now by produceState(clock()) {
+        while (true) {
+            delay(millisToNextMinute(value))
+            value = clock()
+        }
+    }
+    val prompt = PromptFormat.render(settings.prompt, now)
     CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) {
         TerminalContent(viewModel, prompt, animationsEnabled)
     }
@@ -119,4 +133,14 @@ private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
                 .testTag(INPUT_TAG),
         )
     }
+}
+
+private const val MILLIS_PER_MINUTE = 60_000L
+private const val NANOS_PER_MILLI = 1_000_000L
+private const val MILLIS_PER_SECOND = 1_000L
+
+/** Milliseconds from [time] to the next minute boundary, at least 1. */
+private fun millisToNextMinute(time: LocalTime): Long {
+    val intoMinute = time.second * MILLIS_PER_SECOND + time.nano / NANOS_PER_MILLI
+    return (MILLIS_PER_MINUTE - intoMinute).coerceAtLeast(1)
 }
