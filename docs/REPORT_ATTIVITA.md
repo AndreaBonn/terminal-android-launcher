@@ -1,5 +1,32 @@
 # Report attività
 
+## 2026-12-16 - Audit dei test e rimedio completo (O3)
+
+Branch `chore/test-audit`, non committato. Report dell'audit in `assets/test-audit-2026-12-16.md` (fuori da git).
+
+**Fatto**
+- Audit: 24 finding sulla qualità dei test, 10 mutanti iniziali (7 sopravvissuti), 9 domande su possibili
+  difetti e divergenze dalla specifica.
+- Rimedio su tutti i finding: test nuovi e più stretti in JVM e su emulatore, ogni finding verificato con un
+  mutante eseguito in una copia del repo (31 mutanti su 31 uccisi, uno dopo aver stretto il test).
+- Codice morto rimosso: `WidgetBoard.keepOnly`, `CommandNames.RESERVED`, il secondo controllo password
+  ridondante in `AliasBook.hasPassword`.
+- Copertura dei test strumentati abilitata (`enableAndroidTestCoverage`); test strumentati resi indipendenti
+  dal dispositivo e con ripristino di ruolo HOME, utenti, batteria e tema; causa del test instabile di
+  `StatusSourceTest` trovata nel test (collector registrato durante il broadcast).
+- `scripts/check_invariants.sh` più rigoroso (I1 esatto, `startShortcut`, `startIntentSender`) con un test.
+
+**Verifica**: 294 test JVM e 58 test strumentati verdi, 0 saltati; copertura combinata righe 90,7% -> 94,9%,
+rami (stima per difetto) 78,3% -> 87,4%; `core/` 98,7% righe e 96,2% rami. Review del diff con `code-reviewer`,
+finding medi e bassi corretti.
+
+**Correzioni decise dall'utente**
+- Q1: il tocco su un suggerimento con spazi iniziali (` info chr`) non perde più il comando.
+- Q3: gli id di widget che il pannello non usa non vengono più cancellati da soli (con widgets.json danneggiato
+  si perdevano tutti i widget): il terminale li segnala una volta e `widget pulisci` li elimina.
+- Q9: `sc` con un nome che corrisponde a più app elenca le app fra cui scegliere.
+- Q2 e Q10: tenuti i testi del codice, più informativi; `assets/plan.md` allineato e testi fissati nei test.
+
 ## 2026-12-16 - Notte: implementazione del piano v1 (fasi 1-7)
 
 Branch `plan-development`, commit atomici, prove sull'emulatore `terminal-launcher` (Android 15) al posto del
