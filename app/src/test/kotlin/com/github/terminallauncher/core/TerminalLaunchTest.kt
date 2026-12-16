@@ -16,6 +16,7 @@ class TerminalLaunchTest {
         opener = { app -> opened += app; TerminalLine(Messages.launched(app.label)) },
         profiles = NoProfiles,
         system = NoSystem,
+        settings = MemorySettings(),
     )
 
     private fun run(line: String, history: List<String> = listOf(line)) = dispatcher.handle(line, history)
@@ -104,4 +105,11 @@ object NoSystem : SystemActions {
     override fun appInfo(app: AppEntry) = false
     override fun uninstall(app: AppEntry) = UninstallResult.FAILED
     override fun openSettings(page: SettingsPage) = false
+}
+
+/** Settings kept in memory only. */
+class MemorySettings(override var current: LauncherSettings = LauncherSettings()) : SettingsControl {
+    override fun update(settings: LauncherSettings) {
+        current = settings
+    }
 }

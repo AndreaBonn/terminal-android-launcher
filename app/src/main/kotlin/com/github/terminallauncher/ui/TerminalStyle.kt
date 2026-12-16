@@ -10,18 +10,21 @@ import androidx.compose.ui.text.font.FontWeight
 import com.github.terminallauncher.R
 import androidx.compose.ui.unit.sp
 import com.github.terminallauncher.core.LineKind
+import com.github.terminallauncher.core.Theme
+import com.github.terminallauncher.core.Themes
 
-/** Colors of the terminal; phase 2 replaces the default with the selectable themes. */
+/** Colors of the terminal, provided by TerminalScreen from the `tema` setting. */
 data class TerminalColors(val background: Color, val text: Color, val accent: Color, val error: Color)
 
-private val DEFAULT_COLORS = TerminalColors(
-    background = Color(0xFF0F1411),
-    text = Color(0xFFB8F5C8),
-    accent = Color(0xFF4ADE80),
-    error = Color(0xFFFF8A80),
+/** Compose colors of a core theme (ARGB ints computed from OKLCH in core/Themes.kt). */
+fun colorsOf(theme: Theme) = TerminalColors(
+    background = Color(theme.background),
+    text = Color(theme.text),
+    accent = Color(theme.accent),
+    error = Color(theme.error),
 )
 
-val TerminalPalette = staticCompositionLocalOf { DEFAULT_COLORS }
+val TerminalPalette = staticCompositionLocalOf { colorsOf(Themes.DEFAULT) }
 
 private val TERMINAL_FONT_SIZE = 15.sp
 

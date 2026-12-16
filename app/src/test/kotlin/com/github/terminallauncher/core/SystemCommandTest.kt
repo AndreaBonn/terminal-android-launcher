@@ -22,6 +22,7 @@ class SystemCommandTest {
         opener = { TerminalLine("opened") },
         profiles = NoProfiles,
         system = system,
+        settings = MemorySettings(),
     )
 
     private fun run(line: String) = dispatcher.handle(line, listOf(line)).lines.map { it.text }

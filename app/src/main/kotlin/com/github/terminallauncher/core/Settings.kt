@@ -37,3 +37,25 @@ object SettingsCodec {
         )
     }
 }
+
+/** Current settings and how to change them; platform/SettingsRepository persists every update. */
+interface SettingsControl {
+    val current: LauncherSettings
+    fun update(settings: LauncherSettings)
+}
+
+/** `tema`, and in later tasks `prompt` and `avvio`. */
+object SettingsCommands {
+    fun reply(command: Command, settings: SettingsControl): Reply = when (command) {
+        is Command.Theme -> theme(command.name, settings)
+        else -> Reply()
+    }
+
+    private fun theme(name: String?, settings: SettingsControl): Reply {
+        val names = Themes.ALL.map { it.name }
+        if (name == null) return Reply.text(Messages.themeList(names, settings.current.theme))
+        val theme = Themes.byName(name) ?: return Reply.error(Messages.unknownTheme(name, names))
+        settings.update(settings.current.copy(theme = theme.name))
+        return Reply.text(Messages.themeSet(theme.name))
+    }
+}

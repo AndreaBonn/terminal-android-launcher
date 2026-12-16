@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,12 +33,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.terminallauncher.core.TerminalLine
+import com.github.terminallauncher.core.Themes
 
 const val INPUT_TAG = "terminal-input"
 const val SCROLLBACK_TAG = "terminal-scrollback"
 
 @Composable
 fun TerminalScreen(viewModel: TerminalViewModel) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val theme = Themes.byName(settings.theme) ?: Themes.DEFAULT
+    CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) { TerminalContent(viewModel) }
+}
+
+@Composable
+private fun TerminalContent(viewModel: TerminalViewModel) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val colors = TerminalPalette.current
     // Home screen: Back has nowhere to go, so it is consumed instead of closing the launcher

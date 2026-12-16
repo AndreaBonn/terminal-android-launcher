@@ -6,6 +6,7 @@ import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.Completer
 import com.github.terminallauncher.core.History
+import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.Scrollback
 import com.github.terminallauncher.core.TerminalLine
@@ -29,6 +30,7 @@ data class TerminalUiState(
 class TerminalViewModel(
     private val handler: CommandHandler,
     private val apps: () -> List<AppEntry>,
+    val settings: StateFlow<LauncherSettings> = MutableStateFlow(LauncherSettings()),
 ) : ViewModel() {
     private val state = MutableStateFlow(TerminalUiState())
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
@@ -94,9 +96,10 @@ class TerminalViewModel(
     class Factory(
         private val handler: CommandHandler,
         private val apps: () -> List<AppEntry>,
+        private val settings: StateFlow<LauncherSettings>,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = TerminalViewModel(handler, apps) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = TerminalViewModel(handler, apps, settings) as T
     }
 
     companion object {

@@ -16,6 +16,7 @@ sealed interface Command {
     data class Settings(val page: String?) : Command
     data class Profile(val action: ProfileAction?) : Command
     data class Private(val action: PrivateAction?) : Command
+    data class Theme(val name: String?) : Command
     data object Empty : Command
 
     /** A known command used with arguments it does not accept; `line` is what the user typed. */
@@ -34,6 +35,7 @@ object CommandNames {
     const val SETTINGS = "impostazioni"
     const val PROFILE = "profilo"
     const val PRIVATE = "privato"
+    const val THEME = "tema"
 
     const val PROFILE_WORK = "lavoro"
     const val PAUSE = "pausa"
@@ -41,5 +43,5 @@ object CommandNames {
     const val PRIVATE_OPEN = "apri"
     const val PRIVATE_CLOSE = "chiudi"
 
-    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE)
+    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME)
 }

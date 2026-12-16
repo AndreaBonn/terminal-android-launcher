@@ -14,6 +14,7 @@ class Dispatcher(
     private val opener: AppOpener,
     private val profiles: ProfileControl,
     private val system: SystemActions,
+    private val settings: SettingsControl,
 ) : CommandHandler {
 
     override fun handle(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
@@ -27,6 +28,7 @@ class Dispatcher(
         is Command.Uninstall -> withApp(command.app, MatchRank.WORD_PREFIX) { SystemCommands.uninstall(it, system) }
         is Command.Settings -> SystemCommands.settings(command.page, system)
         is Command.Profile, is Command.Private -> ProfileCommands.reply(command, profiles)
+        is Command.Theme -> SettingsCommands.reply(command, settings)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 

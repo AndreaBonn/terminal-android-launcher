@@ -55,4 +55,10 @@ object Messages {
         "pagina sconosciuta: $word (" + SettingsPage.WORDS.joinToString(", ") + ")"
 
     const val SETTINGS_UNAVAILABLE = "questa pagina di impostazioni non c'è su questo telefono"
+
+    fun themeList(names: List<String>, current: String) = "temi: ${names.joinToString(", ")} (attuale: $current)"
+
+    fun themeSet(name: String) = "tema $name"
+
+    fun unknownTheme(name: String, names: List<String>) = "tema sconosciuto: $name (${names.joinToString(", ")})"
 }

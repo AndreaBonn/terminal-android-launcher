@@ -12,6 +12,8 @@ import androidx.activity.viewModels
 import com.github.terminallauncher.core.Dispatcher
 import com.github.terminallauncher.platform.AppCatalog
 import com.github.terminallauncher.platform.AppLauncher
+import com.github.terminallauncher.platform.FileStore
+import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.SystemLauncherGateway
@@ -24,12 +26,15 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: TerminalViewModel by viewModels {
         val launcher = AppLauncher(SystemLauncherGateway(getSystemService(LauncherApps::class.java)), catalog::resolve)
-        TerminalViewModel.Factory(Dispatcher(
+        val settings = SettingsRepository(FileStore(applicationContext.filesDir))
+        val dispatcher = Dispatcher(
             apps = { catalog.apps.value },
             opener = launcher,
             profiles = profiles,
             system = SystemIntents(applicationContext, catalog::resolve),
-        )) { catalog.apps.value }
+            settings = settings,
+        )
+        TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
