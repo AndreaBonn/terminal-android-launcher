@@ -42,7 +42,8 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
 
         private val NAME = Regex("[a-z0-9_-]{1,20}")
         private val WHITESPACE = Regex("\\s")
-        private val AUTHORITY_END = charArrayOf('/', '\\', '?', '#')
+        private val BROWSER_AUTHORITY_END = charArrayOf('/', '\\', '?', '#')
+        private val URI_AUTHORITY_END = charArrayOf('/', '?', '#')
         private val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):(.+)$")
         private val REJECTED = mapOf(
             "javascript" to AliasRejection.SCRIPT_SCHEME,
@@ -73,9 +74,14 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
          */
         private fun hasPassword(rest: String): Boolean {
             val afterSlashes = rest.trimStart('/', '\\')
-            val end = afterSlashes.indexOfAny(AUTHORITY_END).takeIf { it >= 0 } ?: afterSlashes.length
-            val userInfo = afterSlashes.substring(0, end).substringBeforeLast('@', missingDelimiterValue = "")
-            return userInfo.contains(':')
+            // Browsers end the authority at '\\' too, android.net.Uri does not: refuse if either reading has one
+            return userInfoHasPassword(afterSlashes, BROWSER_AUTHORITY_END) ||
+                userInfoHasPassword(afterSlashes, URI_AUTHORITY_END)
+        }
+
+        private fun userInfoHasPassword(text: String, ends: CharArray): Boolean {
+            val end = text.indexOfAny(ends).takeIf { it >= 0 } ?: text.length
+            return text.substring(0, end).substringBeforeLast('@', missingDelimiterValue = "").contains(':')
         }
     }
 }

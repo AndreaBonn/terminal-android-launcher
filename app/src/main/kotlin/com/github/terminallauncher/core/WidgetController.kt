@@ -38,13 +38,19 @@ sealed interface WidgetStep {
 class WidgetController(private val host: WidgetHost, private val store: WidgetStore) {
     private val pending = mutableMapOf<Int, WidgetProvider>()
 
-    fun providerLabels(): List<String> = host.providers().map { it.label }.sorted()
+    fun providerLabels(): List<String> = labelled(host.providers()).map { it.label }.sorted()
+
+    /** Providers sharing a label (two "Orologio") get their component appended, so each can be typed. */
+    private fun labelled(providers: List<WidgetProvider>): List<WidgetProvider> {
+        val duplicated = providers.groupingBy { it.label.lowercase() }.eachCount().filterValues { it > 1 }.keys
+        return providers.map { if (it.label.lowercase() in duplicated) it.copy(label = "${it.label} (${it.component})") else it }
+    }
 
     val board: WidgetBoard
         get() = store.board
 
     fun add(name: String): WidgetStep {
-        val providers = host.providers()
+        val providers = labelled(host.providers())
         val asApps = providers.map { AppEntry(it.label, it.component, it.component, 0) }
         val matches = AppMatcher.match(name, asApps)
         val chosen = (matches.filter { it.rank == MatchRank.EXACT }.singleOrNull() ?: matches.singleOrNull())

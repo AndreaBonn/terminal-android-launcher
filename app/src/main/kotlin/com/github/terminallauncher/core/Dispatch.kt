@@ -50,11 +50,18 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
             ?: return withApp(query) { Reply(listOf(opener.open(it))) }
         return when (target) {
             is AliasTarget.Link -> openLink(target)
-            is AliasTarget.App -> {
-                val matches = AppMatcher.match(target.query, apps()).filter { it.rank <= MatchRank.WORD_PREFIX }
-                if (matches.isEmpty()) return Reply.error(Messages.aliasAppMissing(query.trim()))
-                withApp(target.query, MatchRank.WORD_PREFIX) { Reply(listOf(opener.open(it))) }
-            }
+            is AliasTarget.App -> openAliasApp(query.trim(), target.query)
+        }
+    }
+
+    /** Only strong matches (exact, prefix, word prefix) count; one strong match opens even beside weak ones. */
+    private fun openAliasApp(alias: String, appQuery: String): Reply {
+        val strong = AppMatcher.match(appQuery, apps()).filter { it.rank <= MatchRank.WORD_PREFIX }
+        val target = strong.filter { it.rank == MatchRank.EXACT }.singleOrNull() ?: strong.singleOrNull()
+        return when {
+            target != null -> Reply(listOf(opener.open(target.entry)))
+            strong.isEmpty() -> Reply.error(Messages.aliasAppMissing(alias))
+            else -> Reply.text(Messages.closeMatches(appQuery), *strong.map { "  ${it.entry.label}" }.toTypedArray())
         }
     }
 

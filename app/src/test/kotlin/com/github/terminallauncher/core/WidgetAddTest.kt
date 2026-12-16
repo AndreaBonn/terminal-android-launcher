@@ -121,4 +121,17 @@ class WidgetAddTest {
         val step = controller(FakeHost(allowed = true, configure = false)).add("orologio") as WidgetStep.Done
         assertTrue(step.line, step.line.contains(Messages.NOT_SAVED))
     }
+
+    @Test
+    fun providersWithTheSameLabel_areTellApartByPackage() {
+        val host = object : WidgetHost by FakeHost(allowed = true, configure = false) {
+            override fun providers() = listOf(
+                WidgetProvider("Orologio", "a.clock/.W", 100),
+                WidgetProvider("Orologio", "b.clock/.W", 100),
+            )
+        }
+        val step = controller(host).add("orologio (b.clock/.W)")
+        assertTrue(step.toString(), step is WidgetStep.Done)
+        assertEquals("b.clock/.W", store.board.slots.single().provider)
+    }
 }

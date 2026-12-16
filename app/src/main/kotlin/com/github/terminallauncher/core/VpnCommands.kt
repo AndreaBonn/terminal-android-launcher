@@ -2,7 +2,7 @@ package com.github.terminallauncher.core
 
 enum class VpnAction { OPEN, UP, DOWN, NORD }
 
-/** An explicit intent to the VPN app's automation activity (docs/adr/004-vpn.md). */
+/** The VPN app's automation action, limited to its package (docs/adr/004-vpn.md). */
 data class VpnIntent(val action: String, val packageName: String)
 
 /** Starts a VpnIntent (platform/SystemIntents); false when the activity is missing or protected. */

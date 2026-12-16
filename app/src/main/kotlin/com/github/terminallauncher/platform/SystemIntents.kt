@@ -23,7 +23,8 @@ import com.github.terminallauncher.core.VpnIntent
 
 /**
  * The only class that calls startActivity (invariant I4): system pages only, never an app's own activity,
- * which opens through AppLauncher. Every intent is the system's public action with no extras of our own.
+ * which opens through AppLauncher. Every intent is a public system or app action carrying only the extras
+ * that action requires (the widget bind dialog needs the id and the provider).
  */
 class SystemIntents(
     private val context: Context,
@@ -51,7 +52,10 @@ class SystemIntents(
         return start(intent)
     }
 
-    /** Explicit intent to the VPN app's automation activity (docs/adr/004-vpn.md); no broadcast, no extras. */
+    /**
+     * The VPN app's automation action, restricted to its package with setPackage (docs/adr/004-vpn.md): only an
+     * activity of that package can answer. No broadcast, no extras.
+     */
     override fun send(intent: VpnIntent): Boolean = start(Intent(intent.action).setPackage(intent.packageName))
 
     /** The system dialog that lets the user allow this launcher to show a widget (ACTION_APPWIDGET_BIND). */

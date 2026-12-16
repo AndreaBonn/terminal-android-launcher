@@ -104,4 +104,14 @@ class AliasLaunchTest {
         assertEquals(Messages.closeMatches("sig"), run("s").first())
         assertTrue(opened.isEmpty())
     }
+
+    @Test
+    fun appAlias_oneStrongMatchAmongWeakOnes_opens() {
+        val signal = AppEntry("Signal", "org.signal", "s.Main", 0)
+        // "sig" is a prefix of Signal (strong) and only a subsequence of Settings (weak)
+        installed = listOf(signal, AppEntry("Settings", "com.android.settings", "x.Main", 0))
+        run("alias s=sig")
+        run("s")
+        assertEquals(listOf(signal), opened)
+    }
 }

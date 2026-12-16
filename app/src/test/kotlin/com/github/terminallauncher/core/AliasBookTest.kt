@@ -96,4 +96,10 @@ class AliasBookTest {
     fun decode_nullTarget_isACorruptFile() {
         AliasCodec.decode("""{"aliases":[{"name":"x","type":"app","target":null}]}""")
     }
+
+    @Test
+    fun backslashBeforeTheRealUserInfo_isStillAPassword() {
+        // android.net.Uri ends the authority only at / ? #, so it reads userinfo "x\\@u:pw"
+        assertEquals(AliasRejection.PASSWORD_IN_URI, reason("x", "https://x\\@u:pw@host"))
+    }
 }
