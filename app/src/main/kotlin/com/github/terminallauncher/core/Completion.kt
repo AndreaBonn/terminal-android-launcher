@@ -1,0 +1,37 @@
+package com.github.terminallauncher.core
+
+/** Result of a Tab press: the rewritten input and up to [Completer.MAX_CANDIDATES] names to show as chips. */
+data class Completion(val text: String, val candidates: List<String>)
+
+/** Completes the first word against commands and apps, or the argument of a command that takes an app. */
+object Completer {
+    const val MAX_CANDIDATES = 5
+    private val APP_ARGUMENT_COMMANDS = setOf(CommandNames.OPEN, CommandNames.INFO, CommandNames.UNINSTALL)
+
+    fun complete(input: String, apps: List<AppEntry>): Completion {
+        val firstSpace = input.indexOf(' ')
+        if (firstSpace < 0) return completeWord(input, CommandNames.ALL, apps)
+        val head = input.substring(0, firstSpace)
+        if (head.lowercase() !in APP_ARGUMENT_COMMANDS) return Completion(input, emptyList())
+        val argument = completeWord(input.substring(firstSpace + 1).trimStart(), emptyList(), apps)
+        val text = if (argument.candidates.isEmpty()) input else "$head ${argument.text}"
+        return Completion(text, argument.candidates)
+    }
+
+    private fun completeWord(typed: String, commands: List<String>, apps: List<AppEntry>): Completion {
+        if (typed.isBlank()) return Completion(typed, emptyList())
+        val matchingCommands = commands.filter { it.startsWith(typed.lowercase()) }
+        val matchingApps = AppMatcher.match(typed, apps).map { it.entry.label }
+        val candidates = (matchingCommands + matchingApps).distinct().take(MAX_CANDIDATES)
+        val literal = candidates.filter { it.lowercase().startsWith(typed.lowercase()) }
+        val text = when (literal.size) {
+            0 -> typed
+            1 -> literal.single()
+            else -> longestCommonPrefix(literal.map(String::lowercase))
+        }
+        return Completion(text, candidates)
+    }
+
+    private fun longestCommonPrefix(words: List<String>): String =
+        words.reduce { prefix, word -> prefix.commonPrefixWith(word) }
+}

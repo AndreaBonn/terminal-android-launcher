@@ -1,0 +1,61 @@
+package com.github.terminallauncher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CompletionTest {
+    private fun app(label: String, pkg: String) = AppEntry(label, pkg, "$pkg.Main", 0)
+
+    private val apps = listOf(
+        app("Calcolatrice", "com.google.android.calculator"),
+        app("Calcio Live", "it.calcio.live"),
+        app("Chrome", "com.android.chrome"),
+        app("Fotocamera", "com.android.camera"),
+        app("Google Maps", "com.google.android.apps.maps"),
+    )
+
+    @Test
+    fun complete_sharedPrefix_extendsToLongestCommonPrefix() {
+        val result = Completer.complete("cal", apps)
+        assertEquals("calc", result.text)
+        assertEquals(listOf("Calcio Live", "Calcolatrice"), result.candidates)
+    }
+
+    @Test
+    fun complete_singleApp_completesTheFullLabel() {
+        assertEquals("Fotocamera", Completer.complete("fotoc", apps).text)
+    }
+
+    @Test
+    fun complete_commandPrefix_listsCommandsBeforeApps() {
+        val result = Completer.complete("c", apps)
+        assertEquals("cronologia", result.candidates.first())
+        assertEquals(5, result.candidates.size)
+    }
+
+    @Test
+    fun complete_argumentOfAppCommand_completesTheAppName() {
+        val result = Completer.complete("info chr", apps)
+        assertEquals("info Chrome", result.text)
+        assertEquals(listOf("Chrome"), result.candidates)
+    }
+
+    @Test
+    fun complete_noCandidates_leavesInputUnchanged() {
+        val result = Completer.complete("zzz", apps)
+        assertEquals("zzz", result.text)
+        assertEquals(emptyList<String>(), result.candidates)
+    }
+
+    @Test
+    fun complete_fuzzyCandidate_isListedButDoesNotRewriteInput() {
+        val result = Completer.complete("chorme", apps)
+        assertEquals("chorme", result.text)
+        assertEquals(listOf("Chrome"), result.candidates)
+    }
+
+    @Test
+    fun complete_blankInput_hasNoCandidates() {
+        assertEquals(emptyList<String>(), Completer.complete("", apps).candidates)
+    }
+}
