@@ -14,12 +14,27 @@ object HelpTexts {
         "  pulisci           svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
         "  privato [apri|chiudi]            spazio privato (lo sblocco lo chiede il sistema)",
-        "  aiuto [argomento] questa guida",
+        "  aiuto [argomento] questa guida; aiuto sistema: cosa resta del telefono",
         "Tab completa, frecce su e giù scorrono la cronologia",
+    )
+
+    val SYSTEM = listOf(
+        "il launcher sostituisce solo la schermata Home; il resto è del sistema e non lo tocca:",
+        "  tendina delle notifiche e impostazioni rapide: scorri dal bordo superiore",
+        "  app recenti: scorri dal basso e tieni premuto, oppure il tasto recenti",
+        "  gesti di navigazione, Indietro e Home: come prima",
+        "  blocco schermo, impronta, volto e PIN: li gestisce il sistema",
+        "  le app che chiedono la loro impronta o il loro PIN lo fanno come dall'icona",
+        "tornare al launcher di prima:",
+        "  impostazioni home, poi scegli il launcher del telefono",
+        "  oppure dal PC: make home o make uninstall",
     )
 
     fun page(topic: String?): List<String>? = when (topic) {
         null -> GENERAL
+        SYSTEM_TOPIC -> SYSTEM
         else -> null
     }
+
+    private const val SYSTEM_TOPIC = "sistema"
 }
