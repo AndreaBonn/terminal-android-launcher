@@ -61,6 +61,13 @@ class AliasLaunchTest {
     }
 
     @Test
+    fun linkAlias_noAppForScheme_printsTheError() {
+        run("alias pc=rdp://pc.local")
+        system.handles = false
+        assertEquals(listOf(Messages.noAppForLink("rdp://pc.local")), run("pc"))
+    }
+
+    @Test
     fun linkAlias_singleQuotes_areStripped() {
         run("alias pc='ssh://bonn@pc.local'")
         assertEquals(AliasTarget.Link("ssh://bonn@pc.local"), aliases.book.entries["pc"])
