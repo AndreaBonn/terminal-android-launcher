@@ -1,0 +1,47 @@
+package com.github.terminallauncher.core
+
+/** How a query matched an app, best first: the enum order is the ranking. */
+enum class MatchRank { EXACT, PREFIX, WORD_PREFIX, SUBSEQUENCE, FUZZY }
+
+data class AppMatch(val entry: AppEntry, val rank: MatchRank)
+
+/**
+ * Ranks apps against a typed name: exact > prefix > word prefix > subsequence > edit distance <= 2.
+ * Label and package name are both searched; ties go to the main profile, then alphabetical order.
+ */
+object AppMatcher {
+    private const val MAX_EDIT_DISTANCE = 2
+    private const val MIN_FUZZY_LENGTH = 4
+
+    private val tieBreak = compareBy<AppMatch>({ it.rank }, { it.entry.profile }, { it.entry.label.lowercase() })
+
+    fun match(query: String, apps: List<AppEntry>): List<AppMatch> {
+        val needle = AppNames.normalize(query)
+        if (needle.isEmpty()) return emptyList()
+        return apps.mapNotNull { app -> rankOf(needle, app)?.let { AppMatch(app, it) } }.sortedWith(tieBreak)
+    }
+
+    private fun rankOf(needle: String, app: AppEntry): MatchRank? {
+        val label = AppNames.normalize(app.label)
+        val words = AppNames.words(app.label) + AppNames.words(app.packageName)
+        return when {
+            label == needle -> MatchRank.EXACT
+            label.startsWith(needle) -> MatchRank.PREFIX
+            words.any { it.startsWith(needle) } -> MatchRank.WORD_PREFIX
+            isSubsequence(needle, label) -> MatchRank.SUBSEQUENCE
+            isNear(needle, listOf(label) + AppNames.words(app.label)) -> MatchRank.FUZZY
+            else -> null
+        }
+    }
+
+    private fun isSubsequence(needle: String, text: String): Boolean {
+        var next = 0
+        for (char in text) {
+            if (next < needle.length && char == needle[next]) next++
+        }
+        return next == needle.length
+    }
+
+    private fun isNear(needle: String, candidates: List<String>): Boolean =
+        needle.length >= MIN_FUZZY_LENGTH && candidates.any { AppNames.editDistance(needle, it) <= MAX_EDIT_DISTANCE }
+}
