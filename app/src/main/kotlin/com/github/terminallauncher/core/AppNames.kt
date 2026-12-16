@@ -5,7 +5,7 @@ import java.text.Normalizer
 /** Text normalization shared by matching and completion. */
 object AppNames {
     private val COMBINING_MARKS = Regex("\\p{Mn}+")
-    private val NON_ALPHANUMERIC = Regex("[^a-z0-9]+")
+    private val NON_ALPHANUMERIC = Regex("[^\\p{L}\\p{N}]+")
 
     /** Lowercase, accents removed, everything that is not a letter or digit dropped: "Caffè Latte" -> "caffelatte". */
     fun normalize(text: String): String = fold(text).replace(NON_ALPHANUMERIC, "")

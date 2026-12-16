@@ -22,3 +22,17 @@ class AppNamesTest {
         assertEquals(3, AppNames.editDistance("", "abc"))
     }
 }
+
+class NonLatinNamesTest {
+    @Test
+    fun normalize_keepsLettersOfEveryScript() {
+        assertEquals("微信", AppNames.normalize("微 信"))
+        assertEquals("كاميرا", AppNames.normalize("كاميرا"))
+    }
+
+    @Test
+    fun match_nonLatinLabel_isFoundExactly() {
+        val wechat = AppEntry("微信", "com.tencent.mm", "com.tencent.mm.Main", 0)
+        assertEquals(MatchRank.EXACT, AppMatcher.match("微信", listOf(wechat)).single().rank)
+    }
+}
