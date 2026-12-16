@@ -95,4 +95,12 @@ class AliasLaunchTest {
     fun rejectedAlias_printsTheReason() {
         assertEquals(listOf(Messages.aliasRejected(AliasRejection.COMMAND_NAME)), run("alias aiuto=x"))
     }
+
+    @Test
+    fun appAlias_ambiguous_listsWithoutOpening() {
+        installed = listOf(AppEntry("Signal", "org.signal", "s.Main", 0), AppEntry("Signature", "x.sig", "x.Main", 0))
+        run("alias s=sig")
+        assertEquals(Messages.closeMatches("sig"), run("s").first())
+        assertTrue(opened.isEmpty())
+    }
 }

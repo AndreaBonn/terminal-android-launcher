@@ -29,7 +29,8 @@ object Shortcuts {
         val asApps = ordered.map { AppEntry(it.label, it.id, it.id, it.app.userSerial) }
         val matches = AppMatcher.match(selector, asApps)
         val exact = matches.filter { it.rank == MatchRank.EXACT }
-        val single = exact.singleOrNull() ?: matches.singleOrNull()
+        // A shortcut can act ("Esci", "Cancella"): a lone fuzzy match is listed, never started
+        val single = exact.singleOrNull() ?: matches.singleOrNull()?.takeIf { it.rank <= MatchRank.WORD_PREFIX }
         return when {
             single != null -> chosen(ordered[asApps.indexOf(single.entry)])
             matches.isEmpty() -> ShortcutSelection.None

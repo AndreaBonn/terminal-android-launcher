@@ -27,7 +27,13 @@ class ShortcutsTest {
     @Test
     fun selectByName_fuzzy() {
         assertEquals(ShortcutSelection.One(kasia), Shortcuts.select(list, "kasia"))
-        assertEquals(ShortcutSelection.One(kasia), Shortcuts.select(list, "kasa"))
+        assertEquals(ShortcutSelection.One(kasia), Shortcuts.select(list, "kas"))
+    }
+
+    @Test
+    fun selectOnlyFuzzyCandidate_listsInsteadOfOpening() {
+        val list = listOf(sc("x", "Esci"))
+        assertEquals(ShortcutSelection.Many(list), Shortcuts.select(list, "esco"))
     }
 
     @Test

@@ -5,10 +5,6 @@ fun interface AppOpener {
     fun open(app: AppEntry): TerminalLine
 }
 
-/**
- * Runs a line: parse, then either a command or an app by name. An app is picked only on an exact match or when
- * a single candidate is left; several candidates are listed, so a fuzzy match never acts on the wrong app.
- */
 /** Everything the dispatcher acts through, grouped so its constructor stays small. */
 data class Services(
     val opener: AppOpener,
@@ -20,6 +16,10 @@ data class Services(
     val widgets: WidgetController,
 )
 
+/**
+ * Runs a line: parse, then either a command or an app by name. An app is picked only on an exact match or when
+ * a single candidate is left; several candidates are listed, so a fuzzy match never acts on the wrong app.
+ */
 class Dispatcher(private val apps: () -> List<AppEntry>, private val services: Services) : CommandHandler {
     private val opener get() = services.opener
     private val system get() = services.system
@@ -49,8 +49,9 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         return when (target) {
             is AliasTarget.Link -> openLink(target)
             is AliasTarget.App -> {
-                val match = AppMatcher.match(target.query, apps()).firstOrNull { it.rank <= MatchRank.WORD_PREFIX }
-                match?.let { Reply(listOf(opener.open(it.entry))) } ?: Reply.error(Messages.aliasAppMissing(query.trim()))
+                val matches = AppMatcher.match(target.query, apps()).filter { it.rank <= MatchRank.WORD_PREFIX }
+                if (matches.isEmpty()) return Reply.error(Messages.aliasAppMissing(query.trim()))
+                withApp(target.query, MatchRank.WORD_PREFIX) { Reply(listOf(opener.open(it))) }
             }
         }
     }
