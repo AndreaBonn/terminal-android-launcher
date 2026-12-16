@@ -4,6 +4,8 @@ import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.Reply
+import com.github.terminallauncher.core.SystemScreen
+import com.github.terminallauncher.core.UiEffect
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,5 +33,21 @@ class TerminalViewModelTest {
         assertFalse(vm.ui.value.booting)
         assertEquals(BootSequence.LINES, texts.take(BootSequence.LINES.size))
         assertEquals("risposta", texts.last())
+    }
+
+    @Test
+    fun newSystemRequest_cancelsThePendingOne() {
+        val answers = mutableListOf<String>()
+        var count = 0
+        val vm = viewModel { _, _ ->
+            count++
+            val name = "r$count"
+            Reply(effect = UiEffect.SystemRequest(SystemScreen.WidgetConfigure(count)) { ok -> answers += "$name=$ok"; Reply() })
+        }
+        vm.submit()
+        vm.submit()
+        assertEquals(listOf("r1=false"), answers)
+        vm.onSystemResult(true)
+        assertEquals(listOf("r1=false", "r2=true"), answers)
     }
 }

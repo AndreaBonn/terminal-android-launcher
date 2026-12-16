@@ -1,5 +1,6 @@
 package com.github.terminallauncher
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Color
@@ -102,11 +103,19 @@ class MainActivity : ComponentActivity() {
 
     private fun openSystemScreen(screen: SystemScreen) {
         viewModel.onSystemScreenOpened()
-        when (screen) {
-            is SystemScreen.WidgetBind -> bindWidget.launch(systemIntents.widgetBindIntent(screen.appWidgetId, screen.provider))
-            is SystemScreen.WidgetConfigure ->
-                if (!widgetHost.startConfigure(this, screen.appWidgetId, REQUEST_CONFIGURE)) viewModel.onSystemResult(false)
+        val opened = when (screen) {
+            is SystemScreen.WidgetBind -> launchBind(screen)
+            is SystemScreen.WidgetConfigure -> widgetHost.startConfigure(this, screen.appWidgetId, REQUEST_CONFIGURE)
         }
+        // A screen that cannot open counts as a refusal: the flow frees its widget id instead of waiting forever
+        if (!opened) viewModel.onSystemResult(false)
+    }
+
+    private fun launchBind(screen: SystemScreen.WidgetBind): Boolean = try {
+        bindWidget.launch(systemIntents.widgetBindIntent(screen.appWidgetId, screen.provider))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 
     // AppWidgetHost only offers the request-code API for the configuration screen

@@ -42,6 +42,8 @@ class SystemWidgetHost(context: Context) {
         true
     } catch (_: ActivityNotFoundException) {
         false
+    } catch (_: SecurityException) {
+        false
     }
 
     /**

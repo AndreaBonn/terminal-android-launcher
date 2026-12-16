@@ -110,6 +110,8 @@ class TerminalViewModel(
         when (val effect = reply.effect) {
             UiEffect.ToggleWidgets -> state.update { it.copy(widgetsVisible = !it.widgetsVisible) }
             is UiEffect.SystemRequest -> {
+                // A request still waiting for its screen is cancelled, so its widget id is freed, not leaked
+                pendingRequest?.let { stale -> pendingRequest = null; show(stale.onResult(false)) }
                 pendingRequest = effect
                 state.update { it.copy(systemScreen = effect.screen) }
             }
