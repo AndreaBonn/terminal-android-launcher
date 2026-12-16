@@ -1,0 +1,16 @@
+package com.github.terminallauncher
+
+import android.app.Application
+import com.github.terminallauncher.platform.AppCatalog
+import com.github.terminallauncher.platform.ProfileManager
+import com.github.terminallauncher.platform.SystemWidgetHost
+
+/**
+ * Owns the objects the ViewModel keeps across configuration changes. Held by a single MainActivity they went
+ * stale: after a rotation the ViewModel still read the first Activity's catalog, stopped in its onStop.
+ */
+class TerminalLauncherApp : Application() {
+    val profiles: ProfileManager by lazy { ProfileManager(this) }
+    val catalog: AppCatalog by lazy { AppCatalog(this, profiles) }
+    val widgetHost: SystemWidgetHost by lazy { SystemWidgetHost(this) }
+}

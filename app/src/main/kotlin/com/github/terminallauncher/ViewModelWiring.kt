@@ -1,0 +1,44 @@
+package com.github.terminallauncher
+
+import android.content.pm.LauncherApps
+import com.github.terminallauncher.core.Dispatcher
+import com.github.terminallauncher.core.Services
+import com.github.terminallauncher.core.WidgetController
+import com.github.terminallauncher.platform.AliasRepository
+import com.github.terminallauncher.platform.AndroidWidgetHost
+import com.github.terminallauncher.platform.AppLauncher
+import com.github.terminallauncher.platform.FileStore
+import com.github.terminallauncher.platform.LauncherShortcutSource
+import com.github.terminallauncher.platform.SettingsRepository
+import com.github.terminallauncher.platform.SystemIntents
+import com.github.terminallauncher.platform.SystemLauncherGateway
+import com.github.terminallauncher.platform.WidgetRepository
+import com.github.terminallauncher.ui.TerminalExtras
+import com.github.terminallauncher.ui.TerminalViewModel
+
+/** Builds the ViewModel's collaborators from app-scoped objects only, so no Activity is captured. */
+fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): TerminalViewModel.Factory {
+    val catalog = app.catalog
+    val launcherApps = app.getSystemService(LauncherApps::class.java)
+    val store = FileStore(app.filesDir)
+    val settings = SettingsRepository(store)
+    val aliases = AliasRepository(store)
+    val widgets = WidgetController(AndroidWidgetHost(app, app.widgetHost), WidgetRepository(store))
+    val services = Services(
+        opener = AppLauncher(SystemLauncherGateway(launcherApps), catalog::resolve),
+        profiles = app.profiles,
+        system = systemIntents,
+        settings = settings,
+        aliases = aliases,
+        shortcuts = LauncherShortcutSource(launcherApps, catalog::resolve),
+        widgets = widgets,
+        vpn = systemIntents,
+    )
+    val extras = TerminalExtras(
+        aliasNames = { aliases.book.entries.keys.toList() },
+        widgetSlots = { widgets.board.slots },
+        pruneWidgets = widgets::prune,
+    )
+    val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
+    return TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow, extras)
+}

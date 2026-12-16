@@ -15,6 +15,7 @@
 
     <!-- Below Android 12 allowBackup="false" already excludes every backup: fullBackupContent is not needed -->
     <application
+        android:name=".TerminalLauncherApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
