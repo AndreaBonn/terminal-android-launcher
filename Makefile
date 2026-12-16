@@ -4,7 +4,7 @@ GRADLE := ./gradlew --console=plain
 ADB ?= adb
 PACKAGE := com.github.terminallauncher
 
-.PHONY: setup test lint limits perms crashes
+.PHONY: setup test lint limits perms crashes install uninstall home home-status
 
 setup:
 	$(GRADLE) assembleDebug
@@ -26,3 +26,20 @@ perms: setup
 # "Process:" header per crash entry, so stack-trace lines naming the package are not counted twice.
 crashes:
 	@$(ADB) shell dumpsys dropbox --print data_app_crash | grep -c '^Process: $(PACKAGE)$$' || true
+
+APK := app/build/outputs/apk/debug/app-debug.apk
+
+install: setup
+	$(ADB) install -r $(APK)
+
+# Uninstalling the Home app makes Android fall back to the manufacturer launcher, which stays enabled
+uninstall:
+	$(ADB) uninstall $(PACKAGE)
+
+# Opens the system "Default home app" page to choose or restore the Home
+home:
+	$(ADB) shell am start -a android.settings.HOME_SETTINGS
+
+# Prints the activity that answers the Home button now
+home-status:
+	@$(ADB) shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1
