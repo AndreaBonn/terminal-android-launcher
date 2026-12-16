@@ -59,3 +59,20 @@ class CompletionTest {
         assertEquals(emptyList<String>(), Completer.complete("", apps).candidates)
     }
 }
+
+class ReplaceWordTest {
+    @Test
+    fun replaceWord_firstWord_isReplacedByCandidate() {
+        assertEquals("Fotocamera", Completer.replaceWord("fot", "Fotocamera"))
+    }
+
+    @Test
+    fun replaceWord_argumentOfAppCommand_keepsTheCommand() {
+        assertEquals("info Chrome", Completer.replaceWord("info chr", "Chrome"))
+    }
+
+    @Test
+    fun replaceWord_otherCommandWithArgument_replacesTheLine() {
+        assertEquals("cronologia", Completer.replaceWord("pulisci x", "cronologia"))
+    }
+}

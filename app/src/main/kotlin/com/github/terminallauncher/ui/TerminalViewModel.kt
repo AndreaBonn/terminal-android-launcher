@@ -2,7 +2,10 @@ package com.github.terminallauncher.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.CommandHandler
+import com.github.terminallauncher.core.Completer
+import com.github.terminallauncher.core.History
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.Scrollback
 import com.github.terminallauncher.core.TerminalLine
@@ -15,31 +18,70 @@ import kotlinx.coroutines.flow.update
 data class TerminalUiState(
     val lines: List<TerminalLine> = emptyList(),
     val input: String = "",
+    val suggestions: List<String> = emptyList(),
     val scrollRequest: Int = 0,
 )
 
-class TerminalViewModel(private val handler: CommandHandler) : ViewModel() {
+class TerminalViewModel(
+    private val handler: CommandHandler,
+    private val apps: () -> List<AppEntry>,
+) : ViewModel() {
     private val state = MutableStateFlow(TerminalUiState())
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
+    private var history = History()
 
-    fun onInputChange(text: String) = state.update { it.copy(input = text) }
+    fun onInputChange(text: String) = state.update { it.copy(input = text, suggestions = suggestionsFor(text)) }
 
     fun submit() {
         val line = state.value.input
+        history = history.add(line)
         val reply = handler.handle(line)
         val echo = TerminalLine("$PROMPT $line", LineKind.ECHO)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
-            it.copy(lines = Scrollback.append(base, reply.lines), input = "", scrollRequest = it.scrollRequest + 1)
+            it.copy(
+                lines = Scrollback.append(base, reply.lines),
+                input = "",
+                suggestions = emptyList(),
+                scrollRequest = it.scrollRequest + 1,
+            )
         }
     }
 
-    /** Home pressed while already home: empty prompt, newest line in view. */
-    fun onHome() = state.update { it.copy(input = "", scrollRequest = it.scrollRequest + 1) }
+    fun complete() = onInputChange(Completer.complete(state.value.input, apps()).text)
 
-    class Factory(private val handler: CommandHandler) : ViewModelProvider.Factory {
+    /** Chip tapped: the candidate replaces the word being typed. */
+    fun pick(candidate: String) = onInputChange(Completer.replaceWord(state.value.input, candidate))
+
+    /** Chip double-tapped while it is the only match: pick it and run the line. */
+    fun pickAndSubmit(candidate: String) {
+        if (state.value.suggestions.size != 1) return pick(candidate)
+        pick(candidate)
+        submit()
+    }
+
+    fun historyUp() = showHistory(history.up())
+
+    fun historyDown() = showHistory(history.down())
+
+    /** Home pressed while already home: empty prompt, newest line in view. */
+    fun onHome() = state.update {
+        it.copy(input = "", suggestions = emptyList(), scrollRequest = it.scrollRequest + 1)
+    }
+
+    private fun showHistory(moved: History) {
+        history = moved
+        moved.current?.let(::onInputChange)
+    }
+
+    private fun suggestionsFor(text: String) = Completer.complete(text, apps()).candidates
+
+    class Factory(
+        private val handler: CommandHandler,
+        private val apps: () -> List<AppEntry>,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = TerminalViewModel(handler) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = TerminalViewModel(handler, apps) as T
     }
 
     companion object {

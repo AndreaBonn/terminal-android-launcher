@@ -23,9 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,7 +44,8 @@ fun TerminalScreen(viewModel: TerminalViewModel) {
     BackHandler(enabled = true) {}
     Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
         Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
-        PromptInput(ui.input, viewModel::onInputChange, viewModel::submit)
+        SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
+        PromptInput(ui.input, viewModel)
     }
 }
 
@@ -60,7 +61,7 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
 }
 
 @Composable
-private fun PromptInput(text: String, onChange: (String) -> Unit, onSubmit: () -> Unit) {
+private fun PromptInput(text: String, viewModel: TerminalViewModel) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = TerminalPalette.current
@@ -72,7 +73,7 @@ private fun PromptInput(text: String, onChange: (String) -> Unit, onSubmit: () -
         Text("${TerminalViewModel.PROMPT} ", style = promptStyle())
         BasicTextField(
             value = text,
-            onValueChange = onChange,
+            onValueChange = viewModel::onInputChange,
             singleLine = true,
             textStyle = inputStyle(),
             cursorBrush = SolidColor(colors.accent),
@@ -82,8 +83,9 @@ private fun PromptInput(text: String, onChange: (String) -> Unit, onSubmit: () -
                 keyboardType = KeyboardType.Ascii,
                 imeAction = ImeAction.Go,
             ),
-            keyboardActions = KeyboardActions(onGo = { onSubmit() }),
-            modifier = Modifier.weight(1f).focusRequester(focus).testTag(INPUT_TAG),
+            keyboardActions = KeyboardActions(onGo = { viewModel.submit() }),
+            modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
+                .testTag(INPUT_TAG),
         )
     }
 }

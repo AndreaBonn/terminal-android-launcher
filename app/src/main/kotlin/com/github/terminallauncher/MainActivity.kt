@@ -15,7 +15,7 @@ import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.TerminalViewModel
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: TerminalViewModel by viewModels { TerminalViewModel.Factory(handler) }
+    private val viewModel: TerminalViewModel by viewModels { TerminalViewModel.Factory(handler) { emptyList() } }
 
     private val handler = CommandHandler { line ->
         when (val command = CommandParser.parse(line)) {
