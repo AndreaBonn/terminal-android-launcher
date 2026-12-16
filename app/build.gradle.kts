@@ -24,6 +24,7 @@ android {
         debug {
             // https://developer.android.com/studio/test/coverage-report
             enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
         }
     }
 
