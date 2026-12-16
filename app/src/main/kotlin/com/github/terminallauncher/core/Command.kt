@@ -40,6 +40,8 @@ object CommandNames {
     const val THEME = "tema"
     const val PROMPT = "prompt"
     const val BOOT = "avvio"
+    const val ALIAS = "alias"
+    const val UNALIAS = "togli-alias"
     const val YES = "si"
     const val NO = "no"
 
@@ -49,5 +51,8 @@ object CommandNames {
     const val PRIVATE_OPEN = "apri"
     const val PRIVATE_CLOSE = "chiudi"
 
-    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT)
+    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS)
+
+    // Names of commands that later phases add (scorciatoie, widget, vpn): reserved now so no alias takes them
+    val RESERVED: List<String> = listOf("sc", "widget", "vpn")
 }
