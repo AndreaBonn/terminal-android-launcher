@@ -6,11 +6,13 @@ enum class MatchRank { EXACT, PREFIX, WORD_PREFIX, SUBSEQUENCE, FUZZY }
 data class AppMatch(val entry: AppEntry, val rank: MatchRank)
 
 /**
- * Ranks apps against a typed name: exact > prefix > word prefix > subsequence > edit distance <= 2.
+ * Ranks apps against a typed name: exact > prefix > word prefix > subsequence > fuzzy, where fuzzy is an edit
+ * distance <= 2 from the label or one of its words, or <= 1 from the label's start ("calc" finds "Calendario").
  * Label and package name are both searched; ties go to the main profile, then alphabetical order.
  */
 object AppMatcher {
     private const val MAX_EDIT_DISTANCE = 2
+    private const val MAX_PREFIX_EDIT_DISTANCE = 1
     private const val MIN_FUZZY_LENGTH = 4
 
     private val tieBreak = compareBy<AppMatch>({ it.rank }, { it.entry.profile }, { it.entry.label.lowercase() })
@@ -42,6 +44,10 @@ object AppMatcher {
         return next == needle.length
     }
 
-    private fun isNear(needle: String, candidates: List<String>): Boolean =
-        needle.length >= MIN_FUZZY_LENGTH && candidates.any { AppNames.editDistance(needle, it) <= MAX_EDIT_DISTANCE }
+    private fun isNear(needle: String, candidates: List<String>): Boolean {
+        if (needle.length < MIN_FUZZY_LENGTH) return false
+        val label = candidates.first()
+        return candidates.any { AppNames.editDistance(needle, it) <= MAX_EDIT_DISTANCE } ||
+            AppNames.editDistance(needle, label.take(needle.length)) <= MAX_PREFIX_EDIT_DISTANCE
+    }
 }

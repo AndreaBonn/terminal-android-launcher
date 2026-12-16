@@ -84,3 +84,30 @@ class AppMatcherTest {
         assertTrue(labels("  ").isEmpty())
     }
 }
+
+/** The Phase 1 Definition of Done scenario, verbatim: apps Chrome, Calendario, Calcolatrice. */
+class AppMatcherDoneTest {
+    private fun app(label: String, pkg: String) = AppEntry(label, pkg, "$pkg.Main", 0)
+
+    private val chrome = app("Chrome", "com.android.chrome")
+    private val calendar = app("Calendario", "com.google.android.calendar")
+    private val calculator = app("Calcolatrice", "com.google.android.calculator")
+    private val catalog = listOf(chrome, calendar, calculator)
+
+    @Test
+    fun calc_listsCalcolatriceAndCalendario() {
+        assertEquals(listOf(calculator, calendar), AppMatcher.match("calc", catalog).map { it.entry })
+    }
+
+    @Test
+    fun calcolatrice_isTheOnlyExactMatch() {
+        val result = AppMatcher.match("calcolatrice", catalog)
+        assertEquals(calculator, result.first().entry)
+        assertEquals(MatchRank.EXACT, result.first().rank)
+    }
+
+    @Test
+    fun shortQuery_hasNoPrefixTypoTolerance() {
+        assertEquals(emptyList<AppEntry>(), AppMatcher.match("cxl", catalog).map { it.entry })
+    }
+}
