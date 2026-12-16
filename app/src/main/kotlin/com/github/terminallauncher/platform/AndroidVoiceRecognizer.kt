@@ -1,12 +1,14 @@
 package com.github.terminallauncher.platform
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.ModelDownloadListener
 import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Log
 import com.github.terminallauncher.core.Recognizer
@@ -19,7 +21,8 @@ import com.github.terminallauncher.core.VoiceRecognizer
  * otherwise. Main thread only, as SpeechRecognizer requires. The recognizer is destroyed after its last callback,
  * on cancel and before a new start, so the mic is never left open.
  */
-class AndroidVoiceRecognizer(private val context: Context) : VoiceRecognizer {
+/** [hints]: words to favour, the app names first (core/VoiceHints); used from Android 13. */
+class AndroidVoiceRecognizer(private val context: Context, private val hints: () -> List<String> = { emptyList() }) : VoiceRecognizer {
     private var current: SpeechRecognizer? = null
     private var currentEmit: ((VoiceEvent) -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
@@ -33,7 +36,7 @@ class AndroidVoiceRecognizer(private val context: Context) : VoiceRecognizer {
         current = speech
         currentEmit = onEvent
         speech.setRecognitionListener(Listener(speech, onEvent))
-        speech.startListening(AndroidVoiceProbe.italianIntent())
+        speech.startListening(listeningIntent())
     }
 
     /** A service that never answers after stop would leave the mic busy: the watchdog ends the session. */
@@ -88,6 +91,14 @@ class AndroidVoiceRecognizer(private val context: Context) : VoiceRecognizer {
                 speech.destroy()
             }
         })
+    }
+
+    private fun listeningIntent(): Intent {
+        val intent = AndroidVoiceProbe.italianIntent()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints()))
+        }
+        return intent
     }
 
     private fun create(recognizer: Recognizer): SpeechRecognizer? = when {

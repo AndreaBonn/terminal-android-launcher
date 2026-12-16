@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.github.terminallauncher.core.Dispatcher
 import com.github.terminallauncher.core.Services
+import com.github.terminallauncher.core.VoiceHints
 import com.github.terminallauncher.core.WidgetController
 import com.github.terminallauncher.platform.AliasRepository
 import com.github.terminallauncher.platform.AndroidVoiceRecognizer
@@ -45,7 +46,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         widgetSlots = { widgets.board.slots },
         pruneWidgets = widgets::prune,
         voice = VoiceDeps(
-            recognizer = AndroidVoiceRecognizer(app),
+            recognizer = AndroidVoiceRecognizer(app) { VoiceHints.of(catalog.apps.value, aliases.book.entries.keys.toList()) },
             probe = app.voice,
             permitted = { ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
         ),
