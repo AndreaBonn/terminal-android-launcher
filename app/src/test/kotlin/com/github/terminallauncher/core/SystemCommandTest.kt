@@ -20,10 +20,13 @@ class SystemCommandTest {
     private val system = FakeSystem()
     private val dispatcher = Dispatcher(
         apps = { listOf(chrome, calendar, camera) },
-        opener = { TerminalLine("opened") },
-        profiles = NoProfiles,
-        system = system,
-        settings = MemorySettings(),
+        services = Services(
+            opener = { TerminalLine("opened") },
+            profiles = NoProfiles,
+            system = system,
+            settings = MemorySettings(),
+            aliases = MemoryAliasStore(),
+        ),
     )
 
     private fun run(line: String) = dispatcher.handle(line, listOf(line)).lines.map { it.text }

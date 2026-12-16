@@ -9,10 +9,13 @@ class StatesTest {
 
     private val dispatcher = Dispatcher(
         apps = { listOf(app("Chrome"), app("Calendar"), app("Camera"), app("Clock"), app("Maps")) },
-        opener = { TerminalLine("opened") },
-        profiles = NoProfiles,
-        system = NoSystem,
-        settings = MemorySettings(),
+        services = Services(
+            opener = { TerminalLine("opened") },
+            profiles = NoProfiles,
+            system = NoSystem,
+            settings = MemorySettings(),
+            aliases = MemoryAliasStore(),
+        ),
     )
 
     private fun run(line: String) = dispatcher.handle(line, listOf(line))

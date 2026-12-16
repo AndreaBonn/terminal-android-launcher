@@ -86,3 +86,12 @@ class LeadingSpaceCompletionTest {
         assertEquals(listOf("Chrome"), result.candidates)
     }
 }
+
+class AliasCompletionTest {
+    @Test
+    fun aliasNames_areCandidates() {
+        val result = Completer.complete("na", emptyList(), aliasNames = listOf("nas", "meteo"))
+        assertEquals(listOf("nas"), result.candidates)
+        assertEquals("nas", result.text)
+    }
+}

@@ -35,6 +35,7 @@ class TerminalViewModel(
     private val handler: CommandHandler,
     private val apps: () -> List<AppEntry>,
     val settings: StateFlow<LauncherSettings> = MutableStateFlow(LauncherSettings()),
+    private val aliasNames: () -> List<String> = { emptyList() },
 ) : ViewModel() {
     private val state = MutableStateFlow(TerminalUiState())
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
@@ -76,7 +77,7 @@ class TerminalViewModel(
         }
     }
 
-    fun complete() = onInputChange(Completer.complete(state.value.input, apps()).text)
+    fun complete() = onInputChange(Completer.complete(state.value.input, apps(), aliasNames()).text)
 
     /** Chip tapped: the candidate replaces the word being typed. */
     fun pick(candidate: String) = onInputChange(Completer.replaceWord(state.value.input, candidate))
@@ -115,16 +116,18 @@ class TerminalViewModel(
         if (text.isBlank()) {
             history.entries.asReversed().distinct().take(Completer.MAX_CANDIDATES)
         } else {
-            Completer.complete(text, apps()).candidates
+            Completer.complete(text, apps(), aliasNames()).candidates
         }
 
     class Factory(
         private val handler: CommandHandler,
         private val apps: () -> List<AppEntry>,
         private val settings: StateFlow<LauncherSettings>,
+        private val aliasNames: () -> List<String>,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = TerminalViewModel(handler, apps, settings) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            TerminalViewModel(handler, apps, settings, aliasNames) as T
     }
 
 }

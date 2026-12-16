@@ -9,13 +9,18 @@ fun interface AppOpener {
  * Runs a line: parse, then either a command or an app by name. An app is picked only on an exact match or when
  * a single candidate is left; several candidates are listed, so a fuzzy match never acts on the wrong app.
  */
-class Dispatcher(
-    private val apps: () -> List<AppEntry>,
-    private val opener: AppOpener,
-    private val profiles: ProfileControl,
-    private val system: SystemActions,
-    private val settings: SettingsControl,
-) : CommandHandler {
+/** Everything the dispatcher acts through, grouped so its constructor stays small. */
+data class Services(
+    val opener: AppOpener,
+    val profiles: ProfileControl,
+    val system: SystemActions,
+    val settings: SettingsControl,
+    val aliases: AliasStore,
+)
+
+class Dispatcher(private val apps: () -> List<AppEntry>, private val services: Services) : CommandHandler {
+    private val opener get() = services.opener
+    private val system get() = services.system
 
     override fun handle(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
         Command.Empty -> Reply()
@@ -23,14 +28,31 @@ class Dispatcher(
         Command.ListApps -> Reply.text(*apps().map { it.label }.sortedBy { it.lowercase() }.toTypedArray())
         Command.History -> historyReply(history)
         is Command.Help -> helpReply(command.topic)
-        is Command.Open -> withApp(command.query) { Reply(listOf(opener.open(it))) }
+        is Command.Open -> openAliasOrApp(command.query)
         is Command.Info -> withApp(command.app) { SystemCommands.info(it, system) }
         is Command.Uninstall -> withApp(command.app, MatchRank.WORD_PREFIX) { SystemCommands.uninstall(it, system) }
         is Command.Settings -> SystemCommands.settings(command.page, system)
-        is Command.Profile, is Command.Private -> ProfileCommands.reply(command, profiles)
-        is Command.Theme, is Command.Prompt, is Command.Boot -> SettingsCommands.reply(command, settings)
+        is Command.Profile, is Command.Private -> ProfileCommands.reply(command, services.profiles)
+        is Command.Theme, is Command.Prompt, is Command.Boot -> SettingsCommands.reply(command, services.settings)
+        is Command.Alias, is Command.Unalias -> AliasCommands.reply(command, services.aliases)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
+
+    /** Commands are matched first by the parser; then an alias with this exact name; then an app. */
+    private fun openAliasOrApp(query: String): Reply {
+        val target = services.aliases.book.entries[query.trim().lowercase()]
+            ?: return withApp(query) { Reply(listOf(opener.open(it))) }
+        return when (target) {
+            is AliasTarget.Link -> openLink(target)
+            is AliasTarget.App -> {
+                val match = AppMatcher.match(target.query, apps()).firstOrNull { it.rank <= MatchRank.WORD_PREFIX }
+                match?.let { Reply(listOf(opener.open(it.entry))) } ?: Reply.error(Messages.aliasAppMissing(query.trim()))
+            }
+        }
+    }
+
+    private fun openLink(link: AliasTarget.Link): Reply =
+        if (system.view(LinkIntent.of(link))) Reply.text(Messages.linkOpened(link.uri)) else Reply.error(Messages.noAppForLink(link.uri))
 
     /**
      * Acts on the single exact match, or on the only candidate if its rank is at least [weakest]; otherwise

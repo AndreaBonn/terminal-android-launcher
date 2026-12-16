@@ -76,4 +76,27 @@ object Messages {
     fun suggestions(labels: List<String>) = SUGGESTIONS_PREFIX + labels.joinToString(", ")
 
     const val NOT_SAVED = "attenzione: memoria non scrivibile, la modifica vale fino al riavvio"
+
+    const val NO_ALIASES = "nessun alias (alias nome=app oppure alias nome=link)"
+
+    fun aliasAdded(name: String, destination: String) = "alias $name = $destination"
+
+    fun aliasRemoved(name: String) = "alias $name tolto"
+
+    fun aliasUnknown(name: String) = "nessun alias $name"
+
+    fun aliasAppMissing(name: String) = "alias $name: app non installata"
+
+    fun linkOpened(uri: String) = "$LAUNCH_ARROW $uri"
+
+    fun noAppForLink(uri: String) = "nessuna app apre questo link: $uri"
+
+    fun aliasRejected(reason: AliasRejection) = "alias rifiutato: " + when (reason) {
+        AliasRejection.INVALID_NAME -> "il nome usa solo a-z, 0-9, _ e -, massimo 20 caratteri"
+        AliasRejection.COMMAND_NAME -> "il nome è già un comando"
+        AliasRejection.SCRIPT_SCHEME -> "javascript: eseguirebbe codice nel browser"
+        AliasRejection.LOCAL_DATA_SCHEME -> "file: e content: esporrebbero file locali o dati di altre app"
+        AliasRejection.INTENT_SCHEME -> "intent: aprirebbe componenti arbitrari"
+        AliasRejection.PASSWORD_IN_URI -> "niente password nel link: la chiede l'app che lo apre"
+    }
 }

@@ -13,10 +13,13 @@ class TerminalLaunchTest {
     private val opened = mutableListOf<AppEntry>()
     private val dispatcher = Dispatcher(
         apps = { listOf(calculator, calcio, chrome) },
-        opener = { app -> opened += app; TerminalLine(Messages.launched(app.label)) },
-        profiles = NoProfiles,
-        system = NoSystem,
-        settings = MemorySettings(),
+        services = Services(
+            opener = { app -> opened += app; TerminalLine(Messages.launched(app.label)) },
+            profiles = NoProfiles,
+            system = NoSystem,
+            settings = MemorySettings(),
+            aliases = MemoryAliasStore(),
+        ),
     )
 
     private fun run(line: String, history: List<String> = listOf(line)) = dispatcher.handle(line, history)
@@ -112,6 +115,14 @@ object NoSystem : SystemActions {
 class MemorySettings(override var current: LauncherSettings = LauncherSettings()) : SettingsControl {
     override fun update(settings: LauncherSettings): Boolean {
         current = settings
+        return true
+    }
+}
+
+/** Aliases kept in memory only. */
+class MemoryAliasStore(override var book: AliasBook = AliasBook()) : AliasStore {
+    override fun save(book: AliasBook): Boolean {
+        this.book = book
         return true
     }
 }

@@ -3,6 +3,8 @@ package com.github.terminallauncher.core
 /** Turns an input line into a [Command]. A first word that is not a command opens the app named by the line. */
 object CommandParser {
     private const val QUOTE = '"'
+    private const val SINGLE_QUOTE = "'"
+    private const val ALIAS_SEPARATOR = '='
 
     fun parse(line: String): Command {
         val tokens = tokenize(line)
@@ -25,6 +27,8 @@ object CommandParser {
             CommandNames.THEME -> Command.Theme(rest?.lowercase())
             CommandNames.PROMPT -> Command.Prompt(rest)
             CommandNames.BOOT -> parseBoot(rest?.lowercase()) ?: unknown
+            CommandNames.ALIAS -> parseAlias(rest) ?: unknown
+            CommandNames.UNALIAS -> rest?.let(Command::Unalias) ?: unknown
             else -> Command.Open(tokens.joinToString(" "))
         }
     }
@@ -58,6 +62,16 @@ object CommandParser {
             CommandNames.RESUME -> Command.Profile(ProfileAction.RESUME)
             else -> null
         }
+    }
+
+    /** "nome=destinazione"; single quotes around the destination, as in a shell, are dropped. */
+    private fun parseAlias(definition: String?): Command? {
+        definition ?: return Command.Alias(null, null)
+        val name = definition.substringBefore(ALIAS_SEPARATOR, missingDelimiterValue = "").trim()
+        val destination = definition.substringAfter(ALIAS_SEPARATOR, missingDelimiterValue = "").trim()
+            .removeSurrounding(SINGLE_QUOTE)
+        if (name.isEmpty() || destination.isEmpty()) return null
+        return Command.Alias(name, destination)
     }
 
     private fun parseBoot(word: String?): Command? = when (word) {

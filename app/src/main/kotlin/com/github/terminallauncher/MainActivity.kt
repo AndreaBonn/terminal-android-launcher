@@ -10,7 +10,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.github.terminallauncher.core.Dispatcher
+import com.github.terminallauncher.core.Services
 import com.github.terminallauncher.platform.AppCatalog
+import com.github.terminallauncher.platform.AliasRepository
 import com.github.terminallauncher.platform.AppLauncher
 import com.github.terminallauncher.platform.FileStore
 import com.github.terminallauncher.platform.SettingsRepository
@@ -27,15 +29,18 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: TerminalViewModel by viewModels {
         val launcher = AppLauncher(SystemLauncherGateway(getSystemService(LauncherApps::class.java)), catalog::resolve)
-        val settings = SettingsRepository(FileStore(applicationContext.filesDir))
-        val dispatcher = Dispatcher(
-            apps = { catalog.apps.value },
+        val store = FileStore(applicationContext.filesDir)
+        val settings = SettingsRepository(store)
+        val aliases = AliasRepository(store)
+        val services = Services(
             opener = launcher,
             profiles = profiles,
             system = SystemIntents(applicationContext, catalog::resolve),
             settings = settings,
+            aliases = aliases,
         )
-        TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow)
+        val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
+        TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow) { aliases.book.entries.keys.toList() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

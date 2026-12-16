@@ -19,6 +19,10 @@ sealed interface Command {
     data class Theme(val name: String?) : Command
     data class Prompt(val template: String?) : Command
     data class Boot(val enabled: Boolean?) : Command
+
+    /** `alias` lists; `alias nome=destinazione` defines (both null when listing). */
+    data class Alias(val name: String?, val destination: String?) : Command
+    data class Unalias(val name: String) : Command
     data object Empty : Command
 
     /** A known command used with arguments it does not accept; `line` is what the user typed. */

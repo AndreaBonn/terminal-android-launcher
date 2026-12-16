@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.github.terminallauncher.MainActivity
 import org.junit.Assert.assertFalse
@@ -24,6 +25,8 @@ class TerminalScreenTest {
         compose.onNodeWithTag(INPUT_TAG).performTextInput("aiuto")
         compose.onNodeWithTag(INPUT_TAG).performImeAction()
         compose.waitForIdle()
+        // The help is taller than the screen and the list composes only visible lines: scroll to the one sought
+        compose.onNodeWithTag(SCROLLBACK_TAG).performScrollToNode(hasText("  app ", substring = true))
         assertTrue(printed("  app "))
     }
 
