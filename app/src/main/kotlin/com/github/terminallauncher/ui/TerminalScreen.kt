@@ -58,9 +58,13 @@ fun TerminalScreen(viewModel: TerminalViewModel, animationsEnabled: Boolean = tr
 private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animationsEnabled: Boolean) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val colors = TerminalPalette.current
+    LaunchedEffect(Unit) {
+        if (animationsEnabled && BootGate.claim()) viewModel.startBoot()
+    }
     // Home screen: Back has nowhere to go, so it is consumed instead of closing the launcher
     BackHandler(enabled = true) {}
     Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
+        if (ui.booting) BootTyping(viewModel::finishBoot)
         Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
         SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
         PromptInput(PromptLine(prompt, ui.input, ui.focusRequest, animationsEnabled), viewModel)

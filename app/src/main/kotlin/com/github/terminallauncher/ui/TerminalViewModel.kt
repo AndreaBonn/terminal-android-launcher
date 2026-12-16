@@ -3,6 +3,7 @@ package com.github.terminallauncher.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.Completer
 import com.github.terminallauncher.core.History
@@ -27,6 +28,7 @@ data class TerminalUiState(
     val suggestions: List<String> = emptyList(),
     val scrollRequest: Int = 0,
     val focusRequest: Int = 0,
+    val booting: Boolean = false,
 )
 
 class TerminalViewModel(
@@ -38,7 +40,22 @@ class TerminalViewModel(
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
     private var history = History()
 
-    fun onInputChange(text: String) = state.update { it.copy(input = text, suggestions = suggestionsFor(text)) }
+    fun onInputChange(text: String) {
+        if (state.value.booting) finishBoot()
+        state.update { it.copy(input = text, suggestions = suggestionsFor(text)) }
+    }
+
+    /** Starts the boot effect if `avvio si`; the screen calls it once per process, with animations on. */
+    fun startBoot() {
+        if (settings.value.bootEffect) state.update { it.copy(booting = true) }
+    }
+
+    /** Boot effect over (or skipped by a key press): its lines stay in the scrollback. */
+    fun finishBoot() {
+        if (!state.value.booting) return
+        val lines = BootSequence.LINES.map { TerminalLine(it) }
+        state.update { it.copy(booting = false, lines = Scrollback.append(lines, it.lines)) }
+    }
 
     fun submit() {
         val line = state.value.input

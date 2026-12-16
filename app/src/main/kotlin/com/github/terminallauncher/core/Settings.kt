@@ -44,12 +44,19 @@ interface SettingsControl {
     fun update(settings: LauncherSettings)
 }
 
-/** `tema` and `prompt`. */
+/** `tema`, `prompt` and `avvio`. */
 object SettingsCommands {
     fun reply(command: Command, settings: SettingsControl): Reply = when (command) {
         is Command.Theme -> theme(command.name, settings)
         is Command.Prompt -> prompt(command.template, settings)
+        is Command.Boot -> boot(command.enabled, settings)
         else -> Reply()
+    }
+
+    private fun boot(enabled: Boolean?, settings: SettingsControl): Reply {
+        if (enabled == null) return Reply.text(Messages.bootStatus(settings.current.bootEffect))
+        settings.update(settings.current.copy(bootEffect = enabled))
+        return Reply.text(Messages.bootSet(enabled))
     }
 
     private fun prompt(template: String?, settings: SettingsControl): Reply {

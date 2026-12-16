@@ -66,4 +66,8 @@ object Messages {
 
     const val PROMPT_RESET = "prompt ripristinato: ${PromptFormat.DEFAULT}"
     const val PROMPT_TOO_LONG = "prompt troppo lungo: al massimo ${PromptFormat.MAX_LENGTH} caratteri"
+
+    fun bootSet(enabled: Boolean) = "effetto di avvio " + if (enabled) "attivo" else "spento"
+
+    fun bootStatus(enabled: Boolean) = "effetto di avvio: " + (if (enabled) "si" else "no") + " (avvio si|no)"
 }

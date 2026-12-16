@@ -24,6 +24,7 @@ object CommandParser {
             CommandNames.PRIVATE -> parsePrivate(args) ?: unknown
             CommandNames.THEME -> Command.Theme(rest?.lowercase())
             CommandNames.PROMPT -> Command.Prompt(rest)
+            CommandNames.BOOT -> parseBoot(rest?.lowercase()) ?: unknown
             else -> Command.Open(tokens.joinToString(" "))
         }
     }
@@ -57,6 +58,13 @@ object CommandParser {
             CommandNames.RESUME -> Command.Profile(ProfileAction.RESUME)
             else -> null
         }
+    }
+
+    private fun parseBoot(word: String?): Command? = when (word) {
+        null -> Command.Boot(null)
+        CommandNames.YES, "sì" -> Command.Boot(true)
+        CommandNames.NO -> Command.Boot(false)
+        else -> null
     }
 
     private fun parsePrivate(args: List<String>): Command? = when {
