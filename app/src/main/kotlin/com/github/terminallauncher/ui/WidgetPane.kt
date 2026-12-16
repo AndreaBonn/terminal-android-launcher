@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,10 +38,13 @@ fun WidgetPane(visible: Boolean, slots: List<WidgetSlot>, maxHeight: Dp) {
             .verticalScroll(rememberScrollState()).padding(4.dp).testTag(WIDGET_PANE_TAG),
     ) {
         slots.forEach { slot ->
-            AndroidView(
-                factory = { context -> createView(context, slot.appWidgetId) ?: View(context) },
-                modifier = Modifier.fillMaxWidth().height(slot.heightDp.dp),
-            )
+            // Keyed by id: removing a widget must not hand its view to the one that moves into its place
+            key(slot.appWidgetId) {
+                AndroidView(
+                    factory = { context -> createView(context, slot.appWidgetId) ?: View(context) },
+                    modifier = Modifier.fillMaxWidth().height(slot.heightDp.dp),
+                )
+            }
         }
     }
 }

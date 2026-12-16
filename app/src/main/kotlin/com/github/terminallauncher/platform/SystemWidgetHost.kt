@@ -55,7 +55,9 @@ class SystemWidgetHost(context: Context) {
         val info = info(appWidgetId) ?: return null
         return host.createView(context, appWidgetId, info).apply {
             addOnLayoutChangeListener { view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                val changed = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop
+                // A collapsed or not yet measured view has no size to report; 0 would pick the wrong layout
+                if (changed && right > left && bottom > top) {
                     reportSize(view as AppWidgetHostView, right - left, bottom - top)
                 }
             }

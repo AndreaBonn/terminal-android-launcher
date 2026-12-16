@@ -24,17 +24,20 @@ class WidgetPaneTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val slots = (1..6).map { WidgetSlot(appWidgetId = it, provider = "p/.W$it", heightDp = 200) }
+    private val created = mutableMapOf<Int, TextView>()
+    private val slots = (1..6).map { WidgetSlot(appWidgetId = it, provider = "p/.W$it", heightDp = 200) }.toMutableList()
 
     private fun show() {
         val viewModel = TerminalViewModel(
-            CommandHandler { _, _ -> Reply(effect = UiEffect.ToggleWidgets) },
+            CommandHandler { line, _ -> if (line == "widget") Reply(effect = UiEffect.ToggleWidgets) else Reply() },
             apps = { emptyList() },
             settings = MutableStateFlow(LauncherSettings()),
-            extras = TerminalExtras(widgetSlots = { slots }),
+            extras = TerminalExtras(widgetSlots = { slots.toList() }),
         )
         compose.setContent {
-            CompositionLocalProvider(LocalWidgetViews provides { context, id -> TextView(context).apply { text = "w$id" } }) {
+            CompositionLocalProvider(
+                LocalWidgetViews provides { context, id -> TextView(context).apply { text = "w$id" }.also { created[id] = it } },
+            ) {
                 TerminalScreen(viewModel, animationsEnabled = false)
             }
         }
@@ -67,5 +70,18 @@ class WidgetPaneTest {
         val root = compose.onRoot().getBoundsInRoot()
         assertTrue("pane ${pane.height} root ${root.height}", pane.height <= root.height / 2)
         compose.onNodeWithTag(INPUT_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun removingTheFirstWidget_detachesItsViewAndKeepsTheSecond() {
+        show()
+        run("widget")
+        slots.removeAt(0)
+        // Any other line refreshes the slots without hiding the panel
+        run("aiuto")
+        compose.runOnUiThread {
+            assertTrue("removed widget still shown", created.getValue(1).isAttachedToWindow.not())
+            assertTrue("second widget not shown", created.getValue(2).isAttachedToWindow)
+        }
     }
 }
