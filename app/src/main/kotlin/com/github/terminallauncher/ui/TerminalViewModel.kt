@@ -58,10 +58,13 @@ class TerminalViewModel(
     }
 
     fun submit() {
+        // Enter during the boot effect ends it first, so its lines stay above the reply
+        finishBoot()
         val line = state.value.input
+        // The echo shows the prompt the user saw while typing, even if this line changes it
+        val echo = TerminalLine("${promptText()} $line", LineKind.ECHO)
         history = history.add(line)
         val reply = handler.handle(line, history.entries)
-        val echo = TerminalLine("${promptText()} $line", LineKind.ECHO)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
             it.copy(
