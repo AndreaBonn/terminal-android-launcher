@@ -1,5 +1,7 @@
 # One permission per line; make perms fails on any uses-permission of the merged manifest not listed here.
 android.permission.ACCESS_HIDDEN_PROFILES
 android.permission.REQUEST_DELETE_PACKAGES
+# Voice input: the hold-to-talk mic, runtime permission asked at the first press (decided 2026-12-16)
+android.permission.RECORD_AUDIO
 # Added by androidx.core for ContextCompat.registerReceiver(RECEIVER_NOT_EXPORTED); signature-level, own package
 com.github.terminallauncher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

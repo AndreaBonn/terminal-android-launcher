@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- Lets `disinstalla` open the system uninstall confirmation; nothing is removed silently -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Hold-to-talk mic: asked at the first press, never in the background -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <queries>
         <intent>
