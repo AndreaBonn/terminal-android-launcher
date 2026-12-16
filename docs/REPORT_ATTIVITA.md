@@ -19,10 +19,18 @@ telefono per scelta dell'utente.
 - Quattro review di fine fase con `code-reviewer`: i finding sono stati corretti come voci B del piano, con
   test che falliscono prima della correzione.
 
-**Verifica**: 202 test JVM e 43 test strumentati verdi sull'AVD; `make lint`, `limits`, `perms` verdi.
+**Verifica**: 204 test JVM e 44 test strumentati verdi sull'AVD; `make lint`, `limits`, `perms` verdi;
+`scripts/check_rotation_catalog.sh` verde (controllo di regressione di B5 su dispositivo).
 
 **Aperto**
-- B5: fix pronto in `.pilota/B5-application-owner.patch` (catalogo che si ferma dopo una ricreazione
-  dell'Activity), test di ricreazione senza verdetto stabile.
 - T701b e T703: prova di Tailscale e NordVPN, assenti sull'emulatore.
 - Voci verificabili solo sul telefono, elencate nei verbali `docs/dod-fase*-emulatore.md`.
+
+## 2026-12-16 - Dopo la risposta del mattino
+
+- B5 (risposta Q1 A): il catalogo delle app ora appartiene all'Application; riprodotto il difetto con una
+  rotazione sull'emulatore, corretto, e lasciato come controllo `scripts/check_rotation_catalog.sh`.
+- Trovati e corretti durante la verifica: istanze multiple dell'Activity che si fermavano a vicenda il catalogo
+  (conteggio degli utenti) e nessun suggerimento per nomi di app con spazi.
+- T701b e T703 restano all'utente, per la prova sul telefono più avanti.
+
