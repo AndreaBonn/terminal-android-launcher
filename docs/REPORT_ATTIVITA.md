@@ -83,3 +83,26 @@ toccati). Prova a mano sull'AVD: messaggio a pannello vuoto, pannello aperto dop
 seguono disinstallazione e reinstallazione entro 2 s, ultima riga in vista al ritorno da `impostazioni`.
 
 **Aperto**: decisioni D1-D3 riportate all'utente a fine giro.
+
+## 2026-12-16 - Notte: input vocale (branch `feature/voice-input`)
+
+- `fix/state-machines` portato su `main` in fast-forward (locale, nessun push), con la decisione D2: un widget
+  che sparisce a disco pieno ora viene annunciato e il suo id resta finché widgets.json lo usa.
+- Nuovo comando `voce`: dice quale riconoscimento userebbe il microfono (sul telefono, con o senza il modello
+  italiano, oppure il servizio di sistema con l'avviso che l'audio può uscire dal telefono).
+- Nuovo bottone `[mic]` in fondo al prompt: si tiene premuto e si parla. Un nome di app o un comando che mostra
+  qualcosa parte subito; un comando che cambia qualcosa (`disinstalla`, `widget rimuovi`, `alias`...) resta nel
+  prompt e aspetta Invio. Riconoscimento sul telefono per primo, servizio di sistema solo se manca.
+- Permesso nuovo `RECORD_AUDIO`, chiesto al primo tocco del microfono e aggiunto all'elenco dei permessi ammessi.
+- La sessione di ascolto è una macchina a stati pura con il suo walk: ogni uscita stampa un motivo, il
+  microfono non resta mai aperto (rilascio, gesto annullato, uscita dal launcher, servizio che non risponde).
+- La review ha trovato 9 difetti prima del commit, tutti corretti con un test rosso prima del fix (tra cui: il
+  testo già scritto veniva cancellato da una riga detta a voce, un secondo dialog del permesso sopra il primo,
+  la frase tagliata se il dito usciva dal bottone).
+
+**Verifica**: 376 test JVM verdi, `make lint` e `make perms` verdi, 65 test strumentati verdi sull'AVD. Prova a
+mano sull'AVD con il riconoscitore vero: dialog del permesso, download del modello italiano (56 MB), ascolto per
+tutta la pressione anche con il dito fuori dal bottone, risultato vuoto annunciato.
+
+**Aperto**: nessuna frase è stata riconosciuta davvero (l'emulatore non ha una voce da sentire); `voce` e le
+prove a voce vanno fatte sul telefono (T2, T10).
