@@ -1,46 +1,77 @@
 #!/usr/bin/env bash
-# Fails when the source tree breaks an invariant of assets/plan.md (I1, I4, I5).
-# Usage: scripts/check_invariants.sh [source_root]
+# Checks launcher invariants on Kotlin source, ignoring comments and string literals.
 set -euo pipefail
 
-ROOT="${1:-app/src/main/kotlin}"
-ALLOWED_START_ACTIVITY="platform/SystemIntents.kt"
-MAX_START_MAIN_ACTIVITY=1
-FORBIDDEN_SYMBOLS=(
-  androidx.biometric VpnService RUN_COMMAND BiometricPrompt KeyguardManager setShowWhenLocked
-  FLAG_SHOW_WHEN_LOCKED requestDismissKeyguard AccessibilityService TYPE_APPLICATION_OVERLAY
-)
-failed=0
+python3 - "${1:-app/src/main/kotlin}" <<'PY'
+import re
+import sys
+from pathlib import Path
 
-fail() {
-  echo "invariant: $1" >&2
-  failed=1
+root = Path(sys.argv[1])
+if not root.is_dir():
+    sys.exit(f"invariant: source root does not exist: {root}")
+
+# Preserve line breaks while ignoring nested Kotlin comments and literals.
+def code_only(text):
+    out = []
+    i = 0
+    depth = 0
+    state = "code"
+    while i < len(text):
+        pair = text[i:i + 2]
+        if state == "code":
+            if pair == "//":
+                state = "line"; out.extend("  "); i += 2; continue
+            if pair == "/*":
+                state = "block"; depth = 1; out.extend("  "); i += 2; continue
+            if text[i:i + 3] == '"""':
+                state = "raw"; out.extend("   "); i += 3; continue
+            if text[i] in ('"', "'"):
+                state = text[i]; out.append(" "); i += 1; continue
+            out.append(text[i]); i += 1; continue
+        if state == "block" and pair in ("/*", "*/"):
+            depth += 1 if pair == "/*" else -1
+            if depth == 0: state = "code"
+            out.extend("  "); i += 2; continue
+        if state == "raw" and text[i:i + 3] == '"""':
+            state = "code"; out.extend("   "); i += 3; continue
+        if state in ('"', "'") and text[i] == "\\":
+            out.extend("  "); i += 2; continue
+        if state == "line" and text[i] == "\n": state = "code"
+        elif state in ('"', "'") and text[i] == state: state = "code"
+        out.append("\n" if text[i] == "\n" else " "); i += 1
+    return "".join(out)
+
+allowed = {
+    "startMainActivity": "platform/AppLauncher.kt",
+    "startShortcut": "platform/LauncherShortcutSource.kt",
+    "startIntentSender": "platform/ProfileManager.kt",
+    "startActivity": "platform/SystemIntents.kt",
+    "startActivities": None,
+    "startActivityForResult": None,
+    "sendBroadcast": None,
 }
-
-kotlin_files() {
-  find "$ROOT" -name '*.kt' -print0
-}
-
-count_main=$( (kotlin_files | xargs -0 -r grep -o 'startMainActivity' || true) | wc -l)
-if (( count_main > MAX_START_MAIN_ACTIVITY )); then
-  fail "I1 startMainActivity appears $count_main times (max $MAX_START_MAIN_ACTIVITY)"
-fi
-
-while IFS= read -r hit; do
-  case "$hit" in
-    *"$ALLOWED_START_ACTIVITY":*) ;;
-    *) fail "I4 startActivity( outside $ALLOWED_START_ACTIVITY: $hit" ;;
-  esac
-done < <(kotlin_files | xargs -0 -r grep -n 'startActivity(' || true)
-
-while IFS= read -r hit; do
-  fail "I4 sendBroadcast( is forbidden: $hit"
-done < <(kotlin_files | xargs -0 -r grep -n 'sendBroadcast(' || true)
-
-for symbol in "${FORBIDDEN_SYMBOLS[@]}"; do
-  while IFS= read -r hit; do
-    fail "I4/I5 forbidden symbol $symbol: $hit"
-  done < <(kotlin_files | xargs -0 -r grep -nF "$symbol" || true)
-done
-
-exit "$failed"
+forbidden = ("androidx.biometric", "VpnService", "RUN_COMMAND", "BiometricPrompt", "KeyguardManager",
+             "setShowWhenLocked", "FLAG_SHOW_WHEN_LOCKED", "requestDismissKeyguard", "AccessibilityService",
+             "TYPE_APPLICATION_OVERLAY")
+failed = False
+main_count = 0
+for path in root.rglob("*.kt"):
+    code = code_only(path.read_text())
+    relative = path.relative_to(root).as_posix()
+    for name, permitted in allowed.items():
+        pattern = r"\b" + name + (r"\b" if name == "startMainActivity" else r"\s*\(")
+        for match in re.finditer(pattern, code):
+            if name == "startMainActivity": main_count += 1
+            if permitted is None or relative != permitted and not relative.endswith("/" + permitted):
+                print(f"invariant: {name} outside permitted file: {relative}:{code.count(chr(10), 0, match.start()) + 1}", file=sys.stderr)
+                failed = True
+    for symbol in forbidden:
+        if re.search(r"(?<!\w)" + re.escape(symbol) + r"(?!\w)", code):
+            print(f"invariant: forbidden {symbol}: {relative}", file=sys.stderr)
+            failed = True
+if main_count != 1:
+    print(f"invariant: expected exactly one startMainActivity, found {main_count}", file=sys.stderr)
+    failed = True
+sys.exit(int(failed))
+PY

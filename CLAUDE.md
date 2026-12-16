@@ -20,6 +20,8 @@ Launcher Home Android a riga di comando, solo testo, senza permesso INTERNET.
 - I1 un solo `startMainActivity`, in `platform/AppLauncher.kt`
 - I2 niente INTERNET, `allowBackup=false`
 - I4 `startActivity(` solo in `platform/SystemIntents.kt`, mai `sendBroadcast(`
+  (anche `startShortcut` solo in `platform/LauncherShortcutSource.kt`, `startIntentSender` solo in
+  `platform/ProfileManager.kt`; controllati da `scripts/check_invariants.sh`, testato da `scripts/test_check_invariants.sh`)
 - I5 niente keyguard, biometria, accessibilità, overlay
 
 ## Convenzioni
