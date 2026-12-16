@@ -16,8 +16,18 @@ class LinkErrorTest {
     }
 
     @Test
+    fun oversizedUri_returnsFalseWithoutCrashing() {
+        val huge = "https://example.org/?q=" + "x".repeat(HUGE_URI_CHARS)
+        assertFalse(system.view(LinkIntent.of(AliasTarget.Link(huge))))
+    }
+
+    @Test
     fun schemeWithApp_returnsTrue() {
         assertTrue(system.view(LinkIntent.of(AliasTarget.Link("https://example.org"))))
         shell("input keyevent KEYCODE_HOME")
+    }
+
+    private companion object {
+        const val HUGE_URI_CHARS = 2_000_000
     }
 }

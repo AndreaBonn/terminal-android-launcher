@@ -12,6 +12,8 @@ import android.net.Uri
 import android.os.UserHandle
 import android.provider.Settings
 import com.github.terminallauncher.core.AppEntry
+import java.util.logging.Level
+import java.util.logging.Logger
 import com.github.terminallauncher.core.LinkIntent
 import com.github.terminallauncher.core.SettingsPage
 import com.github.terminallauncher.core.SystemActions
@@ -79,11 +81,15 @@ class SystemIntents(
         true
     } catch (_: ActivityNotFoundException) {
         false
-    } catch (_: SecurityException) {
+    } catch (error: RuntimeException) {
+        // SecurityException, an oversized URI (TransactionTooLargeException wrapped by the system) or any other
+        // refusal of startActivity: a failed system page must never close the Home screen
+        LOG.log(Level.WARNING, "system page refused", error)
         false
     }
 
     private companion object {
         const val PACKAGE_SCHEME = "package"
+        val LOG: Logger = Logger.getLogger("SystemIntents")
     }
 }

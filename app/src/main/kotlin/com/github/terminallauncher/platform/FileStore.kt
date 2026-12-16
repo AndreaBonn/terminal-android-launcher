@@ -15,14 +15,17 @@ import java.util.logging.Logger
 class FileStore(private val directory: File) {
 
     /** False when the file could not be written (storage full, no permission): the caller keeps going. */
-    fun save(name: String, text: String): Boolean = try {
+    fun save(name: String, text: String): Boolean {
         val temporary = File(directory, "$name$TEMP_SUFFIX")
-        temporary.writeText(text)
-        Files.move(temporary.toPath(), File(directory, name).toPath(), StandardCopyOption.ATOMIC_MOVE)
-        true
-    } catch (error: IOException) {
-        LOG.log(Level.WARNING, "cannot write $name", error)
-        false
+        return try {
+            temporary.writeText(text)
+            Files.move(temporary.toPath(), File(directory, name).toPath(), StandardCopyOption.ATOMIC_MOVE)
+            true
+        } catch (error: IOException) {
+            LOG.log(Level.WARNING, "cannot write $name", error)
+            temporary.delete()
+            false
+        }
     }
 
     fun <T> load(name: String, decode: (String) -> T, default: T): T {
@@ -30,15 +33,19 @@ class FileStore(private val directory: File) {
         if (!file.exists()) return default
         return try {
             decode(file.readText())
-        } catch (_: IllegalArgumentException) {
-            file.renameTo(File(directory, "$name$CORRUPT_SUFFIX"))
-            default
         } catch (error: IOException) {
-            // An unreadable file must not take the Home screen down at every start
-            LOG.log(Level.WARNING, "cannot read $name", error)
-            file.renameTo(File(directory, "$name$CORRUPT_SUFFIX"))
+            setAside(file, error)
+            default
+        } catch (error: RuntimeException) {
+            // Whatever a decoder throws on a damaged file, it must not take the Home screen down at every start
+            setAside(file, error)
             default
         }
+    }
+
+    private fun setAside(file: File, error: Exception) {
+        LOG.log(Level.WARNING, "cannot read ${file.name}, kept as ${file.name}$CORRUPT_SUFFIX", error)
+        file.renameTo(File(directory, "${file.name}$CORRUPT_SUFFIX"))
     }
 
     private companion object {

@@ -54,4 +54,18 @@ class FileStoreTest {
         assertEquals(false, FileStore(readOnly).save("n.json", "1"))
         assertEquals(true, store.save("n.json", "1"))
     }
+
+    @Test
+    fun load_decoderThrowingAnythingElse_returnsDefault() {
+        store.save("n.json", "1")
+        assertEquals(3, store.load("n.json", { throw ClassCastException("boom") }, default = 3))
+    }
+
+    @Test
+    fun save_failedMove_leavesNoTemporaryFile() {
+        File(folder.root, "n.json").mkdirs()
+        File(folder.root, "n.json/inside").writeText("x")
+        assertEquals(false, store.save("n.json", "1"))
+        assertFalse(File(folder.root, "n.json.tmp").exists())
+    }
 }
