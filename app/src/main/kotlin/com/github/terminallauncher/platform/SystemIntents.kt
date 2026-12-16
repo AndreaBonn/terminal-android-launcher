@@ -1,5 +1,6 @@
 package com.github.terminallauncher.platform
 
+import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -45,6 +46,12 @@ class SystemIntents(
         val intent = Intent(link.action, Uri.parse(link.uri))
         return start(intent)
     }
+
+    /** The system dialog that lets the user allow this launcher to show a widget (ACTION_APPWIDGET_BIND). */
+    fun widgetBindIntent(appWidgetId: Int, provider: String): Intent =
+        Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, ComponentName.unflattenFromString(provider))
 
     private fun settingsAction(page: SettingsPage): String = when (page) {
         SettingsPage.MAIN -> Settings.ACTION_SETTINGS

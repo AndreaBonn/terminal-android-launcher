@@ -1,0 +1,79 @@
+package com.github.terminallauncher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WidgetAddTest {
+    private class FakeHost(var allowed: Boolean, var configure: Boolean) : WidgetHost {
+        val live = mutableSetOf<Int>()
+        private var next = 1
+        override fun providers() = listOf(WidgetProvider("Orologio", "clock/.Digital", 120))
+        override fun allocate() = next++.also { live += it }
+        override fun bindIfAllowed(id: Int, provider: String) = allowed
+        override fun needsConfigure(id: Int) = configure
+        override fun delete(id: Int) {
+            live -= id
+        }
+        override fun boundIds() = live.toSet()
+    }
+
+    private class MemoryWidgets(override var board: WidgetBoard = WidgetBoard()) : WidgetStore {
+        override fun save(board: WidgetBoard): Boolean {
+            this.board = board
+            return true
+        }
+    }
+
+    private val store = MemoryWidgets()
+
+    private fun controller(host: WidgetHost) = WidgetController(host, store)
+
+    @Test
+    fun bindRefused_leavesNoAllocatedId() {
+        val host = FakeHost(allowed = false, configure = false)
+        val widgets = controller(host)
+        val step = widgets.add("orologio") as WidgetStep.AskBind
+        val done = widgets.onBindResult(step.appWidgetId, granted = false)
+        assertEquals(WidgetStep.Failed(Messages.WIDGET_DENIED), done)
+        assertTrue(host.live.isEmpty())
+        assertTrue(store.board.slots.isEmpty())
+    }
+
+    @Test
+    fun configureCancelled_freesTheId() {
+        val host = FakeHost(allowed = true, configure = true)
+        val widgets = controller(host)
+        val step = widgets.add("orologio") as WidgetStep.AskConfigure
+        assertEquals(WidgetStep.Failed(Messages.WIDGET_CANCELLED), widgets.onConfigureResult(step.appWidgetId, done = false))
+        assertTrue(host.live.isEmpty())
+        assertTrue(store.board.slots.isEmpty())
+    }
+
+    @Test
+    fun success_addsTheSlot() {
+        val host = FakeHost(allowed = false, configure = true)
+        val widgets = controller(host)
+        val bind = widgets.add("orologio") as WidgetStep.AskBind
+        val configure = widgets.onBindResult(bind.appWidgetId, granted = true) as WidgetStep.AskConfigure
+        val done = widgets.onConfigureResult(configure.appWidgetId, done = true)
+        assertTrue(done is WidgetStep.Done)
+        assertEquals(listOf(WidgetSlot(bind.appWidgetId, "clock/.Digital", 120)), store.board.slots)
+    }
+
+    @Test
+    fun unknownProvider_listsTheAvailableOnes() {
+        val step = controller(FakeHost(allowed = true, configure = false)).add("meteo") as WidgetStep.Failed
+        assertTrue(step.line.startsWith(Messages.widgetNotFound("meteo")))
+    }
+
+    @Test
+    fun remove_deletesTheHostId() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        widgets.remove(1)
+        assertTrue(host.live.isEmpty())
+        assertTrue(store.board.slots.isEmpty())
+    }
+}

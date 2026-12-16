@@ -27,6 +27,7 @@ class SystemCommandTest {
             settings = MemorySettings(),
             aliases = MemoryAliasStore(),
             shortcuts = NoShortcuts,
+            widgets = NoWidgets.controller(),
         ),
     )
 

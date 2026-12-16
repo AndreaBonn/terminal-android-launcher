@@ -20,6 +20,7 @@ class TerminalLaunchTest {
             settings = MemorySettings(),
             aliases = MemoryAliasStore(),
             shortcuts = NoShortcuts,
+            widgets = NoWidgets.controller(),
         ),
     )
 
@@ -133,4 +134,18 @@ object NoShortcuts : ShortcutSource {
     override fun isHome() = false
     override fun shortcutsOf(app: AppEntry) = emptyList<ShortcutEntry>()
     override fun start(shortcut: ShortcutEntry) = TerminalLine("")
+}
+
+/** No widget provider installed. */
+object NoWidgets : WidgetHost, WidgetStore {
+    override val board = WidgetBoard()
+    override fun save(board: WidgetBoard) = true
+    override fun providers() = emptyList<WidgetProvider>()
+    override fun allocate() = 0
+    override fun bindIfAllowed(id: Int, provider: String) = false
+    override fun needsConfigure(id: Int) = false
+    override fun delete(id: Int) = Unit
+    override fun boundIds() = emptySet<Int>()
+
+    fun controller() = WidgetController(this, this)
 }

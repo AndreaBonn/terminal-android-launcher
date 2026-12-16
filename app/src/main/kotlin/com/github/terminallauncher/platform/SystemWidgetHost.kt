@@ -1,9 +1,11 @@
 package com.github.terminallauncher.platform
 
+import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 
@@ -30,6 +32,14 @@ class SystemWidgetHost(context: Context) {
         manager.bindAppWidgetIdIfAllowed(appWidgetId, provider)
 
     fun info(appWidgetId: Int): AppWidgetProviderInfo? = manager.getAppWidgetInfo(appWidgetId)
+
+    /** Opens the provider's configuration screen; false if it cannot be opened. */
+    fun startConfigure(activity: Activity, appWidgetId: Int, requestCode: Int): Boolean = try {
+        host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, requestCode, null)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
 
     /** The live view of a bound widget, or null if the id is no longer bound to a provider. */
     fun createView(context: Context, appWidgetId: Int): AppWidgetHostView? {

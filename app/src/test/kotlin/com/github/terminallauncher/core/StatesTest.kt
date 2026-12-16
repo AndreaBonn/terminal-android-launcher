@@ -16,6 +16,7 @@ class StatesTest {
             settings = MemorySettings(),
             aliases = MemoryAliasStore(),
             shortcuts = NoShortcuts,
+            widgets = NoWidgets.controller(),
         ),
     )
 

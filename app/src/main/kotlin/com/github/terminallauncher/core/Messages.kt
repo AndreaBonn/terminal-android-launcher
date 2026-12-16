@@ -112,4 +112,17 @@ object Messages {
     fun noShortcuts(label: String) = "$label non pubblica scorciatoie"
 
     fun shortcutDisabled(label: String, reason: String?) = "$label (disattivata" + (reason?.let { ": $it" } ?: "") + ")"
+
+    const val WIDGET_DENIED = "widget non aggiunto: permesso negato"
+    const val WIDGET_CANCELLED = "widget non aggiunto: configurazione annullata"
+
+    fun widgetNotFound(name: String) = "nessun widget si chiama \"$name\"."
+
+    fun widgetChoices(labels: List<String>) = "disponibili: " + labels.joinToString(", ")
+
+    fun widgetAdded(label: String) = "widget aggiunto: $label"
+
+    fun widgetRemoved(number: Int) = "widget $number tolto"
+
+    fun widgetOutOfRange(number: Int, count: Int) = "nessun widget numero $number (ce ne sono $count)"
 }

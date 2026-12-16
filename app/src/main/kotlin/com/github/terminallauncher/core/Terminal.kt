@@ -5,8 +5,26 @@ enum class LineKind { ECHO, OUTPUT, ERROR }
 /** One line of the scrollback. ECHO is the prompt plus what the user typed. */
 data class TerminalLine(val text: String, val kind: LineKind = LineKind.OUTPUT)
 
-/** What a submitted line produces: lines to print, and whether to clear the screen first. */
-data class Reply(val lines: List<TerminalLine> = emptyList(), val clearScreen: Boolean = false) {
+/** A system screen the Activity must open for a command to go on (widget bind permission, configuration). */
+sealed interface SystemScreen {
+    data class WidgetBind(val appWidgetId: Int, val provider: String) : SystemScreen
+    data class WidgetConfigure(val appWidgetId: Int) : SystemScreen
+}
+
+/** Something a reply asks the screen to do besides printing. */
+sealed interface UiEffect {
+    data object ToggleWidgets : UiEffect
+
+    /** Open [screen]; [onResult] continues the command with whether the user accepted. */
+    data class SystemRequest(val screen: SystemScreen, val onResult: (Boolean) -> Reply) : UiEffect
+}
+
+/** What a submitted line produces: lines to print, whether to clear the screen first, and an optional effect. */
+data class Reply(
+    val lines: List<TerminalLine> = emptyList(),
+    val clearScreen: Boolean = false,
+    val effect: UiEffect? = null,
+) {
     companion object {
         fun text(vararg lines: String) = Reply(lines.map { TerminalLine(it) })
         fun error(line: String) = Reply(listOf(TerminalLine(line, LineKind.ERROR)))

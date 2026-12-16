@@ -17,6 +17,7 @@ data class Services(
     val settings: SettingsControl,
     val aliases: AliasStore,
     val shortcuts: ShortcutSource,
+    val widgets: WidgetController,
 )
 
 class Dispatcher(private val apps: () -> List<AppEntry>, private val services: Services) : CommandHandler {
@@ -37,8 +38,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Theme, is Command.Prompt, is Command.Boot -> SettingsCommands.reply(command, services.settings)
         is Command.Alias, is Command.Unalias -> AliasCommands.reply(command, services.aliases)
         is Command.Shortcut -> ShortcutCommands.reply(command, apps(), services.shortcuts)
-        // Wired to the widget host in T603
-        is Command.Widget -> Reply.error(Messages.commandNotFound(CommandNames.WIDGET))
+        is Command.Widget -> WidgetCommands.reply(command.action, services.widgets)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 

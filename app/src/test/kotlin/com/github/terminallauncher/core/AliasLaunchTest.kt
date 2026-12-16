@@ -34,6 +34,7 @@ class AliasLaunchTest {
             settings = MemorySettings(),
             aliases = aliases,
             shortcuts = NoShortcuts,
+            widgets = NoWidgets.controller(),
         ),
     )
 

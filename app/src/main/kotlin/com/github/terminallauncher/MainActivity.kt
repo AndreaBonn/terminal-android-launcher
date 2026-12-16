@@ -1,49 +1,68 @@
 package com.github.terminallauncher
 
 import android.content.Intent
-import android.graphics.Color
 import android.content.pm.LauncherApps
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.github.terminallauncher.core.Dispatcher
-import com.github.terminallauncher.core.StatusFormat
 import com.github.terminallauncher.core.Services
-import com.github.terminallauncher.platform.AppCatalog
+import com.github.terminallauncher.core.StatusFormat
+import com.github.terminallauncher.core.SystemScreen
+import com.github.terminallauncher.core.WidgetController
 import com.github.terminallauncher.platform.AliasRepository
+import com.github.terminallauncher.platform.AndroidWidgetHost
+import com.github.terminallauncher.platform.AppCatalog
 import com.github.terminallauncher.platform.AppLauncher
 import com.github.terminallauncher.platform.FileStore
 import com.github.terminallauncher.platform.LauncherShortcutSource
-import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.ProfileManager
+import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.SystemLauncherGateway
+import com.github.terminallauncher.platform.SystemWidgetHost
+import com.github.terminallauncher.platform.WidgetRepository
 import com.github.terminallauncher.platform.areSystemAnimationsEnabled
 import com.github.terminallauncher.platform.statusFlow
 import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.TerminalViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val profiles by lazy { ProfileManager(applicationContext) }
     private val catalog by lazy { AppCatalog(applicationContext, profiles) }
+    private val systemIntents by lazy { SystemIntents(applicationContext, catalog::resolve) }
+    private val widgetHost by lazy { SystemWidgetHost(applicationContext) }
+
+    private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.onSystemResult(it.resultCode == RESULT_OK)
+    }
 
     private val viewModel: TerminalViewModel by viewModels {
-        val launcher = AppLauncher(SystemLauncherGateway(getSystemService(LauncherApps::class.java)), catalog::resolve)
+        val launcherApps = getSystemService(LauncherApps::class.java)
         val store = FileStore(applicationContext.filesDir)
         val settings = SettingsRepository(store)
         val aliases = AliasRepository(store)
         val services = Services(
-            opener = launcher,
+            opener = AppLauncher(SystemLauncherGateway(launcherApps), catalog::resolve),
             profiles = profiles,
-            system = SystemIntents(applicationContext, catalog::resolve),
+            system = systemIntents,
             settings = settings,
             aliases = aliases,
-            shortcuts = LauncherShortcutSource(getSystemService(LauncherApps::class.java), catalog::resolve),
+            shortcuts = LauncherShortcutSource(launcherApps, catalog::resolve),
+            widgets = WidgetController(AndroidWidgetHost(applicationContext, widgetHost), WidgetRepository(store)),
         )
         val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
         TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow) { aliases.book.entries.keys.toList() }
@@ -62,14 +81,37 @@ class MainActivity : ComponentActivity() {
             val line = snapshot?.let { StatusFormat.format(it.now, it.battery) }
             TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line)
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.ui.map { it.systemScreen }.distinctUntilChanged().collect { it?.let(::openSystemScreen) }
+            }
+        }
+    }
+
+    private fun openSystemScreen(screen: SystemScreen) {
+        viewModel.onSystemScreenOpened()
+        when (screen) {
+            is SystemScreen.WidgetBind -> bindWidget.launch(systemIntents.widgetBindIntent(screen.appWidgetId, screen.provider))
+            is SystemScreen.WidgetConfigure ->
+                if (!widgetHost.startConfigure(this, screen.appWidgetId, REQUEST_CONFIGURE)) viewModel.onSystemResult(false)
+        }
+    }
+
+    // AppWidgetHost only offers the request-code API for the configuration screen
+    @Deprecated("AppWidgetHost.startAppWidgetConfigureActivityForResult reports here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CONFIGURE) viewModel.onSystemResult(resultCode == RESULT_OK)
     }
 
     override fun onStart() {
         super.onStart()
         catalog.start()
+        widgetHost.startListening()
     }
 
     override fun onStop() {
+        widgetHost.stopListening()
         catalog.stop()
         super.onStop()
     }
@@ -78,5 +120,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         viewModel.onHome()
+    }
+
+    private companion object {
+        const val REQUEST_CONFIGURE = 0x7E58
     }
 }

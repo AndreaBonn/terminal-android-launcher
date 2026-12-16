@@ -10,7 +10,10 @@ import com.github.terminallauncher.core.History
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.PromptFormat
+import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.Scrollback
+import com.github.terminallauncher.core.SystemScreen
+import com.github.terminallauncher.core.UiEffect
 import com.github.terminallauncher.core.TerminalLine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +32,8 @@ data class TerminalUiState(
     val scrollRequest: Int = 0,
     val focusRequest: Int = 0,
     val booting: Boolean = false,
+    val widgetsVisible: Boolean = false,
+    val systemScreen: SystemScreen? = null,
 )
 
 class TerminalViewModel(
@@ -40,6 +45,7 @@ class TerminalViewModel(
     private val state = MutableStateFlow(TerminalUiState())
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
     private var history = History()
+    private var pendingRequest: UiEffect.SystemRequest? = null
 
     fun onInputChange(text: String) {
         if (state.value.booting) finishBoot()
@@ -68,12 +74,30 @@ class TerminalViewModel(
         val reply = handler.handle(line, history.entries)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
-            it.copy(
-                lines = Scrollback.append(base, reply.lines),
-                input = "",
-                suggestions = suggestionsFor(""),
-                scrollRequest = it.scrollRequest + 1,
-            )
+            it.copy(lines = base, input = "", suggestions = suggestionsFor(""))
+        }
+        show(reply)
+    }
+
+    /** The user answered the system screen the last reply asked for. */
+    fun onSystemResult(accepted: Boolean) {
+        val request = pendingRequest ?: return
+        pendingRequest = null
+        show(request.onResult(accepted))
+    }
+
+    /** The Activity has opened the requested screen; it must not open it again on recomposition. */
+    fun onSystemScreenOpened() = state.update { it.copy(systemScreen = null) }
+
+    private fun show(reply: Reply) {
+        state.update { it.copy(lines = Scrollback.append(it.lines, reply.lines), scrollRequest = it.scrollRequest + 1) }
+        when (val effect = reply.effect) {
+            UiEffect.ToggleWidgets -> state.update { it.copy(widgetsVisible = !it.widgetsVisible) }
+            is UiEffect.SystemRequest -> {
+                pendingRequest = effect
+                state.update { it.copy(systemScreen = effect.screen) }
+            }
+            null -> Unit
         }
     }
 
