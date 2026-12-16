@@ -8,12 +8,14 @@ import com.github.terminallauncher.core.Completer
 import com.github.terminallauncher.core.History
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
+import com.github.terminallauncher.core.PromptFormat
 import com.github.terminallauncher.core.Scrollback
 import com.github.terminallauncher.core.TerminalLine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.time.LocalTime
 
 /**
  * `scrollRequest` grows each time the view must jump to the newest line; `focusRequest` each time the prompt
@@ -42,7 +44,7 @@ class TerminalViewModel(
         val line = state.value.input
         history = history.add(line)
         val reply = handler.handle(line, history.entries)
-        val echo = TerminalLine("$PROMPT $line", LineKind.ECHO)
+        val echo = TerminalLine("${promptText()} $line", LineKind.ECHO)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
             it.copy(
@@ -80,6 +82,9 @@ class TerminalViewModel(
         )
     }
 
+    /** The prompt as drawn now: the `prompt` setting with {utente} and {ora} filled in. */
+    fun promptText(): String = PromptFormat.render(settings.value.prompt, LocalTime.now())
+
     private fun showHistory(moved: History) {
         history = moved
         moved.current?.let(::onInputChange)
@@ -102,7 +107,4 @@ class TerminalViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T = TerminalViewModel(handler, apps, settings) as T
     }
 
-    companion object {
-        const val PROMPT = "$"
-    }
 }

@@ -11,6 +11,7 @@ object HelpTexts {
         "  disinstalla <app> conferma di disinstallazione del sistema",
         "  impostazioni [wifi|bluetooth|schermo|suoni|batteria|app|home]",
         "  tema [verde|ambra|mono]  colori del terminale",
+        "  prompt [testo]    cambia il prompt ({utente}, {ora}); da solo torna al default",
         "  cronologia        ultimi comandi",
         "  pulisci           svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",

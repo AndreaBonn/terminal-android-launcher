@@ -28,7 +28,7 @@ class Dispatcher(
         is Command.Uninstall -> withApp(command.app, MatchRank.WORD_PREFIX) { SystemCommands.uninstall(it, system) }
         is Command.Settings -> SystemCommands.settings(command.page, system)
         is Command.Profile, is Command.Private -> ProfileCommands.reply(command, profiles)
-        is Command.Theme -> SettingsCommands.reply(command, settings)
+        is Command.Theme, is Command.Prompt -> SettingsCommands.reply(command, settings)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 

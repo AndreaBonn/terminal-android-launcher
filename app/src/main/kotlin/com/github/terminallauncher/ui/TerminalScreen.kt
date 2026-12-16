@@ -42,11 +42,13 @@ const val SCROLLBACK_TAG = "terminal-scrollback"
 fun TerminalScreen(viewModel: TerminalViewModel) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val theme = Themes.byName(settings.theme) ?: Themes.DEFAULT
-    CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) { TerminalContent(viewModel) }
+    // Read here so a `prompt` change recomposes the input line even when nothing else changed
+    val prompt = viewModel.promptText()
+    CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) { TerminalContent(viewModel, prompt) }
 }
 
 @Composable
-private fun TerminalContent(viewModel: TerminalViewModel) {
+private fun TerminalContent(viewModel: TerminalViewModel, prompt: String) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val colors = TerminalPalette.current
     // Home screen: Back has nowhere to go, so it is consumed instead of closing the launcher
@@ -54,7 +56,7 @@ private fun TerminalContent(viewModel: TerminalViewModel) {
     Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
         Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
         SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
-        PromptInput(ui.input, ui.focusRequest, viewModel)
+        PromptInput(prompt, ui.input, ui.focusRequest, viewModel)
     }
 }
 
@@ -70,7 +72,7 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
 }
 
 @Composable
-private fun PromptInput(text: String, focusRequest: Int, viewModel: TerminalViewModel) {
+private fun PromptInput(prompt: String, text: String, focusRequest: Int, viewModel: TerminalViewModel) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = TerminalPalette.current
@@ -79,7 +81,7 @@ private fun PromptInput(text: String, focusRequest: Int, viewModel: TerminalView
         keyboard?.show()
     }
     Row(Modifier.fillMaxWidth()) {
-        Text("${TerminalViewModel.PROMPT} ", style = promptStyle())
+        Text("$prompt ", style = promptStyle())
         BasicTextField(
             value = text,
             onValueChange = viewModel::onInputChange,

@@ -61,4 +61,9 @@ object Messages {
     fun themeSet(name: String) = "tema $name"
 
     fun unknownTheme(name: String, names: List<String>) = "tema sconosciuto: $name (${names.joinToString(", ")})"
+
+    fun promptSet(template: String) = "prompt: $template"
+
+    const val PROMPT_RESET = "prompt ripristinato: ${PromptFormat.DEFAULT}"
+    const val PROMPT_TOO_LONG = "prompt troppo lungo: al massimo ${PromptFormat.MAX_LENGTH} caratteri"
 }

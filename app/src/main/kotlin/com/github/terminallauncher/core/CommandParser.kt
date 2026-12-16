@@ -23,6 +23,7 @@ object CommandParser {
             CommandNames.PROFILE -> parseProfile(args) ?: unknown
             CommandNames.PRIVATE -> parsePrivate(args) ?: unknown
             CommandNames.THEME -> Command.Theme(rest?.lowercase())
+            CommandNames.PROMPT -> Command.Prompt(rest)
             else -> Command.Open(tokens.joinToString(" "))
         }
     }

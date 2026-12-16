@@ -44,11 +44,22 @@ interface SettingsControl {
     fun update(settings: LauncherSettings)
 }
 
-/** `tema`, and in later tasks `prompt` and `avvio`. */
+/** `tema` and `prompt`. */
 object SettingsCommands {
     fun reply(command: Command, settings: SettingsControl): Reply = when (command) {
         is Command.Theme -> theme(command.name, settings)
+        is Command.Prompt -> prompt(command.template, settings)
         else -> Reply()
+    }
+
+    private fun prompt(template: String?, settings: SettingsControl): Reply {
+        if (template == null) {
+            settings.update(settings.current.copy(prompt = PromptFormat.DEFAULT))
+            return Reply.text(Messages.PROMPT_RESET)
+        }
+        if (template.length > PromptFormat.MAX_LENGTH) return Reply.error(Messages.PROMPT_TOO_LONG)
+        settings.update(settings.current.copy(prompt = template))
+        return Reply.text(Messages.promptSet(template))
     }
 
     private fun theme(name: String?, settings: SettingsControl): Reply {
