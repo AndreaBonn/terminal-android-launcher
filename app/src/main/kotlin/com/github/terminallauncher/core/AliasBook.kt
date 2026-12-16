@@ -67,6 +67,9 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
             return AliasRejection.PASSWORD_IN_URI.takeIf { hasPassword(match.groupValues[2]) }
         }
 
+        /** True when [text] is a URI whose userinfo carries a password, whatever its scheme or length. */
+        fun isLinkWithPassword(text: String): Boolean = SCHEME.find(text)?.let { hasPassword(it.groupValues[2]) } ?: false
+
         /**
          * True when the userinfo carries a password (RFC 3986 3.2.1). The slashes before the authority are
          * optional here: browsers normalize "https:user:pw@host" and "https:\\user:pw@host" to the same URL.

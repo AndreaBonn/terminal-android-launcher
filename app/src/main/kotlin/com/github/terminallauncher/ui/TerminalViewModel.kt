@@ -7,6 +7,7 @@ import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.Completer
 import com.github.terminallauncher.core.History
+import com.github.terminallauncher.core.HistoryStore
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.PromptFormat
@@ -31,6 +32,7 @@ data class TerminalExtras(
     /** Drops widgets whose app was uninstalled; returns a line for each one dropped. */
     val pruneWidgets: () -> List<String> = { emptyList() },
     val voice: VoiceDeps = VoiceDeps(),
+    val history: HistoryStore = HistoryStore.None,
 )
 
 /**
@@ -55,9 +57,10 @@ class TerminalViewModel(
     val settings: StateFlow<LauncherSettings> = MutableStateFlow(LauncherSettings()),
     private val extras: TerminalExtras = TerminalExtras(),
 ) : ViewModel() {
-    private val state = MutableStateFlow(TerminalUiState(widgetSlots = extras.widgetSlots()))
+    // Loaded before the first state, so the chips of the empty prompt show the saved history at once
+    private var history = History(extras.history.load())
+    private val state = MutableStateFlow(TerminalUiState(widgetSlots = extras.widgetSlots(), suggestions = suggestionsFor("")))
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
-    private var history = History()
     private var pendingRequest: UiEffect.SystemRequest? = null
     val voice = VoiceController(extras.voice, ::onVoiceStep)
 
@@ -84,7 +87,7 @@ class TerminalViewModel(
         val line = state.value.input
         // The echo shows the prompt the user saw while typing, even if this line changes it
         val echo = TerminalLine("${promptText()} $line", LineKind.ECHO)
-        history = history.add(line)
+        remember(line)
         val reply = handler.handle(line, history.entries)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
@@ -147,9 +150,19 @@ class TerminalViewModel(
     /** Decision N1: the spoken line waits in the prompt; what the user had typed is one Up away in the history. */
     private fun fillSpoken(line: String) {
         val typed = state.value.input
-        if (typed.isNotBlank()) history = history.add(typed)
+        if (typed.isNotBlank()) remember(typed)
         onInputChange(line)
         state.update { it.copy(focusRequest = it.focusRequest + 1) }
+    }
+
+    /** Adds [line] to the history and writes it out, so chips and arrows survive a restart of the launcher. */
+    private fun remember(line: String) {
+        val before = history.entries
+        history = history.add(line)
+        // An empty line or a repeat leaves the entries as they were: no need to rewrite the file on every Enter
+        if (history.entries == before) return
+        // A failed write is logged by FileStore; the history keeps working in memory, so nothing is printed
+        extras.history.save(history.entries)
     }
 
     override fun onCleared() = voice.close()

@@ -13,6 +13,7 @@ import com.github.terminallauncher.platform.AndroidVoiceRecognizer
 import com.github.terminallauncher.platform.AndroidWidgetHost
 import com.github.terminallauncher.platform.AppLauncher
 import com.github.terminallauncher.platform.FileStore
+import com.github.terminallauncher.platform.HistoryRepository
 import com.github.terminallauncher.platform.LauncherShortcutSource
 import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.SystemIntents
@@ -45,6 +46,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         aliasNames = { aliases.book.entries.keys.toList() },
         widgetSlots = { widgets.board.slots },
         pruneWidgets = widgets::prune,
+        history = HistoryRepository(store),
         voice = VoiceDeps(
             recognizer = AndroidVoiceRecognizer(app) { VoiceHints.of(catalog.apps.value, aliases.book.entries.keys.toList()) },
             probe = app.voice,

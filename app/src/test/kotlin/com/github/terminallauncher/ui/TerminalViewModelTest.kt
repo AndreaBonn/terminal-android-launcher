@@ -3,6 +3,7 @@ package com.github.terminallauncher.ui
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
+import com.github.terminallauncher.core.HistoryStore
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.SystemScreen
@@ -157,4 +158,44 @@ class TerminalViewModelTest {
         assertEquals("ciao", vm.ui.value.input)
     }
 
+    /** In-memory store: what was saved before is what the next ViewModel loads, as after a process restart. */
+    private class MemoryHistory(var saved: List<String> = emptyList()) : HistoryStore {
+        var writes = 0
+        override fun load() = saved
+        override fun save(entries: List<String>) = true.also { saved = entries; writes++ }
+    }
+
+    @Test
+    fun submit_unchangedHistory_isNotWrittenAgain() {
+        val store = MemoryHistory()
+        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = store))
+        vm.onInputChange("chrome"); vm.submit()
+        vm.onInputChange("chrome"); vm.submit()
+        vm.submit()
+        assertEquals(1, store.writes)
+    }
+
+    @Test
+    fun submit_savesTheHistory() {
+        val store = MemoryHistory()
+        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = store))
+        vm.onInputChange("chrome"); vm.submit()
+        vm.onInputChange("maps"); vm.submit()
+        assertEquals(listOf("chrome", "maps"), store.saved)
+    }
+
+    @Test
+    fun restart_restoresChipsAndUpArrowFromTheSavedHistory() {
+        val store = MemoryHistory(listOf("chrome", "maps"))
+        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = store))
+        assertEquals(listOf("maps", "chrome"), vm.ui.value.suggestions)
+        vm.historyUp()
+        assertEquals("maps", vm.ui.value.input)
+    }
+
+    @Test
+    fun restart_withEmptyStore_hasNoChips() {
+        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = MemoryHistory()))
+        assertEquals(emptyList<String>(), vm.ui.value.suggestions)
+    }
 }
