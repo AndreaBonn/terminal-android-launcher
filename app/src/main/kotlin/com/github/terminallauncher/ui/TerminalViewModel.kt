@@ -26,6 +26,8 @@ import java.time.LocalTime
 data class TerminalExtras(
     val aliasNames: () -> List<String> = { emptyList() },
     val widgetSlots: () -> List<WidgetSlot> = { emptyList() },
+    /** Drops widgets whose app was uninstalled; returns a line for each one dropped. */
+    val pruneWidgets: () -> List<String> = { emptyList() },
 )
 
 /**
@@ -131,8 +133,22 @@ class TerminalViewModel(
 
     fun historyDown() = showHistory(history.down())
 
+    init {
+        reportGoneWidgets()
+    }
+
     /** Home pressed while already home: empty prompt, newest line in view, keyboard open again. */
-    fun onHome() = state.update {
+    fun onHome() {
+        reportGoneWidgets()
+        homeState()
+    }
+
+    private fun reportGoneWidgets() {
+        val gone = extras.pruneWidgets()
+        if (gone.isNotEmpty()) show(Reply.text(*gone.toTypedArray()))
+    }
+
+    private fun homeState() = state.update {
         it.copy(
             input = "",
             suggestions = suggestionsFor(""),

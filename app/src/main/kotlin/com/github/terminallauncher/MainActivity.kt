@@ -69,7 +69,11 @@ class MainActivity : ComponentActivity() {
             widgets = widgets,
         )
         val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
-        val extras = TerminalExtras(aliasNames = { aliases.book.entries.keys.toList() }, widgetSlots = { widgets.board.slots })
+        val extras = TerminalExtras(
+            aliasNames = { aliases.book.entries.keys.toList() },
+            widgetSlots = { widgets.board.slots },
+            pruneWidgets = widgets::prune,
+        )
         TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow, extras)
     }
 

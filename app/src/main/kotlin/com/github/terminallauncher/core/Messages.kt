@@ -125,4 +125,6 @@ object Messages {
     fun widgetRemoved(number: Int) = "widget $number tolto"
 
     fun widgetOutOfRange(number: Int, count: Int) = "nessun widget numero $number (ce ne sono $count)"
+
+    fun widgetGone(provider: String) = "widget tolto: ${provider.substringBefore('/')} non è più installata"
 }

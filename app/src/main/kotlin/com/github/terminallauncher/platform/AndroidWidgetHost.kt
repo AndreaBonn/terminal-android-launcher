@@ -30,7 +30,7 @@ class AndroidWidgetHost(private val context: Context, val system: SystemWidgetHo
 
     override fun delete(id: Int) = system.deleteId(id)
 
-    override fun boundIds(): Set<Int>? = null
+    override fun isBound(id: Int): Boolean = system.info(id) != null
 
     private companion object {
         const val MIN_HEIGHT_DP = 48

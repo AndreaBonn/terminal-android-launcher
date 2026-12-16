@@ -15,7 +15,7 @@ class WidgetAddTest {
         override fun delete(id: Int) {
             live -= id
         }
-        override fun boundIds() = live.toSet()
+        override fun isBound(id: Int) = id in live
     }
 
     private class MemoryWidgets(override var board: WidgetBoard = WidgetBoard()) : WidgetStore {
@@ -75,5 +75,23 @@ class WidgetAddTest {
         widgets.remove(1)
         assertTrue(host.live.isEmpty())
         assertTrue(store.board.slots.isEmpty())
+    }
+
+    @Test
+    fun prune_dropsWidgetsNoLongerBound_andSaysWhich() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        host.live.clear()
+        assertEquals(listOf(Messages.widgetGone("clock/.Digital")), widgets.prune())
+        assertTrue(store.board.slots.isEmpty())
+    }
+
+    @Test
+    fun prune_keepsBoundWidgets() {
+        val widgets = controller(FakeHost(allowed = true, configure = false))
+        widgets.add("orologio")
+        assertTrue(widgets.prune().isEmpty())
+        assertEquals(1, store.board.slots.size)
     }
 }

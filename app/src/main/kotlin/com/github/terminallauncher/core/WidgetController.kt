@@ -11,8 +11,8 @@ interface WidgetHost {
     fun needsConfigure(id: Int): Boolean
     fun delete(id: Int)
 
-    /** Ids the system still has bound to a provider; null when it cannot tell. */
-    fun boundIds(): Set<Int>?
+    /** False once the system has no provider for [id] (its app was uninstalled). */
+    fun isBound(id: Int): Boolean
 }
 
 interface WidgetStore {
@@ -57,6 +57,15 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
 
     fun onConfigureResult(appWidgetId: Int, done: Boolean): WidgetStep =
         if (done) commit(appWidgetId) else abandon(appWidgetId, Messages.WIDGET_CANCELLED)
+
+    /** Drops the widgets whose provider is gone and returns one message per widget dropped. */
+    fun prune(): List<String> {
+        val gone = store.board.slots.filterNot { host.isBound(it.appWidgetId) }
+        if (gone.isEmpty()) return emptyList()
+        gone.forEach { host.delete(it.appWidgetId) }
+        store.save(store.board.keepOnly(store.board.slots.map { it.appWidgetId }.toSet() - gone.map { it.appWidgetId }.toSet()))
+        return gone.map { Messages.widgetGone(it.provider) }
+    }
 
     fun remove(number: Int): WidgetStep = when (val removal = store.board.remove(number)) {
         WidgetRemoval.OutOfRange -> WidgetStep.Failed(Messages.widgetOutOfRange(number, store.board.slots.size))
