@@ -7,9 +7,11 @@ import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.SystemScreen
 import com.github.terminallauncher.core.UiEffect
+import com.github.terminallauncher.core.WidgetSlot
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TerminalViewModelTest {
@@ -107,6 +109,30 @@ class TerminalViewModelTest {
         vm.onSystemResult(true)
         vm.onSystemResult(true)
         assertEquals(1, results)
+    }
+
+    /** Walk M5 trace `add`: assets/plan.md:135, the added widget is shown in the panel above the prompt. */
+    @Test
+    fun widgetAdded_showsThePanel() {
+        var slots = emptyList<WidgetSlot>()
+        val extras = TerminalExtras(widgetSlots = { slots })
+        val vm = TerminalViewModel({ _, _ -> slots = listOf(WidgetSlot(1, "clock/.Digital", 120)); Reply.text("ok") }, { emptyList() }, settings, extras)
+        vm.submit()
+        assertTrue(vm.ui.value.widgetsVisible)
+        assertEquals(slots, vm.ui.value.widgetSlots)
+    }
+
+    @Test
+    fun widgetRemoved_leavesTheVisibilityAlone() {
+        var slots = listOf(WidgetSlot(1, "clock/.Digital", 120))
+        val extras = TerminalExtras(widgetSlots = { slots })
+        val vm = TerminalViewModel({ line, _ ->
+            if (line == "widget") Reply(effect = UiEffect.ToggleWidgets) else Reply.text("ok").also { slots = emptyList() }
+        }, { emptyList() }, settings, extras)
+        vm.onInputChange("widget"); vm.submit()
+        vm.onInputChange("widget rimuovi 1"); vm.submit()
+        assertTrue(vm.ui.value.widgetsVisible)
+        assertEquals(emptyList<WidgetSlot>(), vm.ui.value.widgetSlots)
     }
 
     @Test

@@ -3,7 +3,11 @@ package com.github.terminallauncher.core
 /** `widget`, `widget aggiungi [nome]`, `widget rimuovi <n>`, `widget pulisci`. */
 object WidgetCommands {
     fun reply(action: WidgetAction, widgets: WidgetController): Reply = when (action) {
-        WidgetAction.Toggle -> Reply(effect = UiEffect.ToggleWidgets)
+        // An empty pane draws nothing: without the line, `widget` would look like it did nothing
+        WidgetAction.Toggle -> Reply(
+            lines = if (widgets.board.slots.isEmpty()) Reply.text(Messages.WIDGETS_EMPTY).lines else emptyList(),
+            effect = UiEffect.ToggleWidgets,
+        )
         is WidgetAction.Add -> action.name?.let { replyOf(widgets.add(it), widgets) }
             ?: Reply.text(Messages.widgetChoices(widgets.providerLabels()))
         is WidgetAction.Remove -> replyOf(widgets.remove(action.number), widgets)

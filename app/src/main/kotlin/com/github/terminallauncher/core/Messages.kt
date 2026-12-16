@@ -131,6 +131,8 @@ object Messages {
 
     fun widgetsPurged(count: Int) = "widget eliminati: $count"
 
+    const val WIDGETS_EMPTY = "nessun widget nel pannello (scrivi \"widget aggiungi\" per l'elenco)"
+
     fun widgetGone(provider: String) = "widget tolto: ${provider.substringBefore('/')} non è più installata"
 
     const val VPN_REQUEST_SENT = "richiesta inviata a Tailscale (controlla l'icona della chiave nella barra)"

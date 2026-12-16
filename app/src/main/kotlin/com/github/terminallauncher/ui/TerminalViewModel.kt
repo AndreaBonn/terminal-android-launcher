@@ -101,10 +101,13 @@ class TerminalViewModel(
 
     private fun show(reply: Reply) {
         state.update {
+            val slots = extras.widgetSlots()
             it.copy(
                 lines = Scrollback.append(it.lines, reply.lines),
                 scrollRequest = it.scrollRequest + 1,
-                widgetSlots = extras.widgetSlots(),
+                widgetSlots = slots,
+                // assets/plan.md: an added widget is shown in the panel, not left behind a hidden one
+                widgetsVisible = it.widgetsVisible || slots.size > it.widgetSlots.size,
             )
         }
         when (val effect = reply.effect) {

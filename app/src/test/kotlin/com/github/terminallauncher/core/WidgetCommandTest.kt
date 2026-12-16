@@ -39,6 +39,21 @@ class WidgetCommandTest {
         assertEquals(UiEffect.ToggleWidgets, run("widget", FakeHost(allowed = true, configure = false)).effect)
     }
 
+    /** Walk M5 trace `widget` on an empty panel: the pane draws nothing, so the line is the only answer. */
+    @Test
+    fun widget_onAnEmptyPanel_saysHowToAddOne() {
+        val reply = run("widget", FakeHost(allowed = true, configure = false))
+        assertEquals(listOf(Messages.WIDGETS_EMPTY), reply.texts())
+        assertEquals(UiEffect.ToggleWidgets, reply.effect)
+    }
+
+    @Test
+    fun widget_withWidgets_onlyToggles() {
+        val host = FakeHost(allowed = true, configure = false)
+        run("widget aggiungi orologio", host)
+        assertEquals(Reply(effect = UiEffect.ToggleWidgets), run("widget", host))
+    }
+
     @Test
     fun aggiungi_withoutName_listsTheAvailableWidgets() {
         assertEquals(listOf("disponibili: Orologio"), run("widget aggiungi", FakeHost(allowed = true, configure = false)).texts())
