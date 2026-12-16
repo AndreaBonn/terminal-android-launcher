@@ -62,4 +62,26 @@ class AliasBookTest {
         }
         assertEquals(book, AliasCodec.decode(AliasCodec.encode(book)))
     }
+
+    @Test
+    fun passwordWithoutDoubleSlash_isRejected() {
+        assertEquals(AliasRejection.PASSWORD_IN_URI, reason("x", "https:admin:segreto@nas.local"))
+        assertEquals(AliasRejection.PASSWORD_IN_URI, reason("x", "https:\\\\admin:segreto@nas.local"))
+        assertEquals(AliasRejection.PASSWORD_IN_URI, reason("x", "https:/\\admin:segreto@nas.local"))
+    }
+
+    @Test
+    fun colonAndAtInFragment_areNotAPassword() {
+        assertEquals(AliasTarget.Link("https://example.com#a:b@x"), target("x", "https://example.com#a:b@x"))
+    }
+
+    @Test
+    fun destinationWithSpaces_isAnAppName() {
+        assertEquals(AliasTarget.App("Notes: work"), target("w", "Notes: work"))
+    }
+
+    @Test
+    fun overlongDestination_isRejected() {
+        assertEquals(AliasRejection.TOO_LONG, reason("x", "https://e.org/" + "a".repeat(AliasBook.MAX_DESTINATION)))
+    }
 }

@@ -11,7 +11,9 @@ sealed interface AliasTarget {
 }
 
 /** Why `alias nome=destinazione` was refused; each one has a message in Messages.aliasRejected. */
-enum class AliasRejection { INVALID_NAME, COMMAND_NAME, SCRIPT_SCHEME, LOCAL_DATA_SCHEME, INTENT_SCHEME, PASSWORD_IN_URI }
+enum class AliasRejection {
+    INVALID_NAME, COMMAND_NAME, SCRIPT_SCHEME, LOCAL_DATA_SCHEME, INTENT_SCHEME, PASSWORD_IN_URI, TOO_LONG,
+}
 
 sealed interface AliasResult {
     data class Added(val book: AliasBook) : AliasResult
@@ -34,31 +36,46 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
 
     fun remove(name: String): AliasBook = copy(entries = entries - name.lowercase())
 
-    private companion object {
-        val NAME = Regex("[a-z0-9_-]{1,20}")
-        val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):(.+)$")
-        val REJECTED = mapOf(
+    companion object {
+        /** Longer destinations would be saved, reloaded at every start and fail anyway in startActivity. */
+        const val MAX_DESTINATION = 2_048
+
+        private val NAME = Regex("[a-z0-9_-]{1,20}")
+        private val WHITESPACE = Regex("\\s")
+        private val AUTHORITY_END = charArrayOf('/', '\\', '?', '#')
+        private val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):(.+)$")
+        private val REJECTED = mapOf(
             "javascript" to AliasRejection.SCRIPT_SCHEME,
             "file" to AliasRejection.LOCAL_DATA_SCHEME,
             "content" to AliasRejection.LOCAL_DATA_SCHEME,
             "intent" to AliasRejection.INTENT_SCHEME,
         )
 
-        /** A destination with an RFC 3986 scheme is a link; anything else names an app. */
-        fun targetOf(destination: String): AliasTarget =
-            if (SCHEME.matches(destination)) AliasTarget.Link(destination) else AliasTarget.App(destination)
+        /** An RFC 3986 scheme and no whitespace make a link ("Notes: work" is an app name). */
+        private fun targetOf(destination: String): AliasTarget =
+            if (SCHEME.matches(destination) && !WHITESPACE.containsMatchIn(destination)) {
+                AliasTarget.Link(destination)
+            } else {
+                AliasTarget.App(destination)
+            }
 
-        fun rejectionOf(destination: String): AliasRejection? {
+        /** Checked on every destination, link or not, so whitespace cannot smuggle a refused scheme in. */
+        private fun rejectionOf(destination: String): AliasRejection? {
+            if (destination.length > MAX_DESTINATION) return AliasRejection.TOO_LONG
             val match = SCHEME.find(destination) ?: return null
             REJECTED[match.groupValues[1].lowercase()]?.let { return it }
             return AliasRejection.PASSWORD_IN_URI.takeIf { hasPassword(match.groupValues[2]) }
         }
 
-        /** "//user:password@host..." carries a password in the userinfo part (RFC 3986 3.2.1). */
-        fun hasPassword(rest: String): Boolean {
-            if (!rest.startsWith("//")) return false
-            val authority = rest.removePrefix("//").substringBefore('/').substringBefore('?')
-            return authority.substringBeforeLast('@', missingDelimiterValue = "").contains(':')
+        /**
+         * True when the userinfo carries a password (RFC 3986 3.2.1). The slashes before the authority are
+         * optional here: browsers normalize "https:user:pw@host" and "https:\\user:pw@host" to the same URL.
+         */
+        private fun hasPassword(rest: String): Boolean {
+            val afterSlashes = rest.trimStart('/', '\\')
+            val end = afterSlashes.indexOfAny(AUTHORITY_END).takeIf { it >= 0 } ?: afterSlashes.length
+            val userInfo = afterSlashes.substring(0, end).substringBeforeLast('@', missingDelimiterValue = "")
+            return userInfo.contains(':')
         }
     }
 }

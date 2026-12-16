@@ -98,6 +98,7 @@ object Messages {
         AliasRejection.LOCAL_DATA_SCHEME -> "file: e content: esporrebbero file locali o dati di altre app"
         AliasRejection.INTENT_SCHEME -> "intent: aprirebbe componenti arbitrari"
         AliasRejection.PASSWORD_IN_URI -> "niente password nel link: la chiede l'app che lo apre"
+        AliasRejection.TOO_LONG -> "destinazione troppo lunga: al massimo ${AliasBook.MAX_DESTINATION} caratteri"
     }
 
     const val SHORTCUTS_NEED_HOME = "scorciatoie disponibili solo con Terminal Launcher come Home (impostazioni home)"
