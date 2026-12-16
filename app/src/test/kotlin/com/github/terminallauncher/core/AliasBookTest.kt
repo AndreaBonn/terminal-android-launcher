@@ -84,4 +84,16 @@ class AliasBookTest {
     fun overlongDestination_isRejected() {
         assertEquals(AliasRejection.TOO_LONG, reason("x", "https://e.org/" + "a".repeat(AliasBook.MAX_DESTINATION)))
     }
+
+    @Test
+    fun decode_handWrittenRefusedLink_isDropped() {
+        val text = """{"aliases":[{"name":"ok","type":"link","target":"https://e.org"},""" +
+            """{"name":"bad","type":"link","target":"javascript:alert(1)"}]}"""
+        assertEquals(setOf("ok"), AliasCodec.decode(text).entries.keys)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun decode_nullTarget_isACorruptFile() {
+        AliasCodec.decode("""{"aliases":[{"name":"x","type":"app","target":null}]}""")
+    }
 }

@@ -90,6 +90,7 @@ object AliasCodec {
     private const val TYPE_APP = "app"
     private const val TYPE_LINK = "link"
 
+
     fun encode(book: AliasBook): String {
         val list = JSONArray()
         book.entries.forEach { (name, target) ->
@@ -102,17 +103,22 @@ object AliasCodec {
         return JSONObject().put(ALIASES, list).toString()
     }
 
+    /**
+     * Every entry goes through AliasBook.add again, so a hand-edited file cannot bring in a refused scheme or a
+     * password (those entries are dropped); a missing or null field makes the whole file corrupt.
+     */
     fun decode(text: String): AliasBook = try {
         val list = JSONObject(text).getJSONArray(ALIASES)
-        AliasBook((0 until list.length()).associate { index -> entryOf(list.getJSONObject(index)) })
+        (0 until list.length()).fold(AliasBook()) { book, index ->
+            val json = list.getJSONObject(index)
+            require(!json.isNull(NAME) && !json.isNull(TARGET)) { "alias $index has no name or target" }
+            when (val result = book.add(json.getString(NAME), json.getString(TARGET))) {
+                is AliasResult.Added -> result.book
+                is AliasResult.Rejected -> book
+            }
+        }
     } catch (error: JSONException) {
         throw IllegalArgumentException("aliases are not valid JSON", error)
-    }
-
-    private fun entryOf(json: JSONObject): Pair<String, AliasTarget> {
-        val target = json.getString(TARGET)
-        val value = if (json.getString(TYPE) == TYPE_LINK) AliasTarget.Link(target) else AliasTarget.App(target)
-        return json.getString(NAME) to value
     }
 }
 
