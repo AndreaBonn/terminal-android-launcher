@@ -96,6 +96,14 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
     }
 }
 
+/** A command line, not prose: no capitals, no autocorrect, Enter runs it. */
+private val TERMINAL_KEYBOARD = KeyboardOptions(
+    capitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+    keyboardType = KeyboardType.Ascii,
+    imeAction = ImeAction.Go,
+)
+
 /** What the input line shows: prompt, typed text, focus request counter, whether the cursor may blink. */
 private data class PromptLine(val prompt: String, val text: String, val focusRequest: Int, val blinking: Boolean)
 
@@ -121,15 +129,10 @@ private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
             // The thin system caret is hidden; blockCursor draws the terminal block instead
             cursorBrush = SolidColor(Color.Transparent),
             onTextLayout = { layout = it },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Ascii,
-                imeAction = ImeAction.Go,
-            ),
+            keyboardOptions = TERMINAL_KEYBOARD,
             keyboardActions = KeyboardActions(onGo = { viewModel.submit() }),
             modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
-                .blockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible)
+                .blockCursor(BlockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible))
                 .testTag(INPUT_TAG),
         )
     }

@@ -62,7 +62,7 @@ object CommandParser {
 
     private fun parseBoot(word: String?): Command? = when (word) {
         null -> Command.Boot(null)
-        CommandNames.YES, "sì" -> Command.Boot(true)
+        CommandNames.YES, CommandNames.YES_ACCENTED -> Command.Boot(true)
         CommandNames.NO -> Command.Boot(false)
         else -> null
     }

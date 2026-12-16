@@ -38,11 +38,20 @@ fun rememberCursorVisible(blinking: Boolean, restartKey: Any? = null): Boolean {
 
 fun Modifier.cursorVisibility(visible: Boolean): Modifier = semantics { this[CursorVisible] = visible }
 
-/** Draws a block one character wide at [caret], behind the text, when [visible]. */
-fun Modifier.blockCursor(layout: TextLayoutResult?, caret: Int, charWidth: Float, color: Color, visible: Boolean) =
-    cursorVisibility(visible).drawBehind {
-        if (visible && layout != null) {
-            val rect = layout.getCursorRect(caret.coerceIn(0, layout.layoutInput.text.length))
-            drawRect(color, topLeft = Offset(rect.left, rect.top), size = Size(charWidth, rect.height))
-        }
+/** Where and how to draw the block cursor of the input line. */
+data class BlockCursor(
+    val layout: TextLayoutResult?,
+    val caret: Int,
+    val charWidth: Float,
+    val color: Color,
+    val visible: Boolean,
+)
+
+/** Draws a block one character wide at the caret, behind the text, when visible. */
+fun Modifier.blockCursor(cursor: BlockCursor) = cursorVisibility(cursor.visible).drawBehind {
+    val layout = cursor.layout
+    if (cursor.visible && layout != null) {
+        val rect = layout.getCursorRect(cursor.caret.coerceIn(0, layout.layoutInput.text.length))
+        drawRect(cursor.color, topLeft = Offset(rect.left, rect.top), size = Size(cursor.charWidth, rect.height))
     }
+}

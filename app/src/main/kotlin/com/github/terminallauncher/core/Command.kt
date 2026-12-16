@@ -43,6 +43,7 @@ object CommandNames {
     const val ALIAS = "alias"
     const val UNALIAS = "togli-alias"
     const val YES = "si"
+    const val YES_ACCENTED = "sì"
     const val NO = "no"
 
     const val PROFILE_WORK = "lavoro"

@@ -9,44 +9,79 @@ import kotlin.math.sin
 data class Oklch(val lightness: Double, val chroma: Double, val hue: Double) {
     fun toArgb(): Int {
         val radians = Math.toRadians(hue)
-        val a = chroma * cos(radians)
-        val b = chroma * sin(radians)
-        val l = (lightness + 0.3963377774 * a + 0.2158037573 * b).pow(3)
-        val m = (lightness - 0.1055613458 * a - 0.0638541728 * b).pow(3)
-        val s = (lightness - 0.0894841775 * a - 1.2914855480 * b).pow(3)
-        val red = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
-        val green = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
-        val blue = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-        return OPAQUE or (channel(red) shl 16) or (channel(green) shl 8) or channel(blue)
-    }
-
-    private fun channel(linear: Double): Int {
-        val clamped = linear.coerceIn(0.0, 1.0)
-        val encoded = if (clamped <= 0.0031308) 12.92 * clamped else 1.055 * clamped.pow(1 / 2.4) - 0.055
-        return (encoded * MAX_CHANNEL).roundToInt()
+        val lab = doubleArrayOf(lightness, chroma * cos(radians), chroma * sin(radians))
+        val lms = ColorMath.multiply(ColorMath.OKLAB_TO_LMS, lab).map { it.pow(CUBE) }.toDoubleArray()
+        val (red, green, blue) = ColorMath.multiply(ColorMath.LMS_TO_LINEAR_SRGB, lms).map(ColorMath::encodeChannel)
+        return ColorMath.OPAQUE or (red shl RED_SHIFT) or (green shl GREEN_SHIFT) or blue
     }
 
     private companion object {
-        const val OPAQUE = 0xFF shl 24
-        const val MAX_CHANNEL = 255
+        const val CUBE = 3
+        const val RED_SHIFT = 16
+        const val GREEN_SHIFT = 8
+    }
+}
+
+/**
+ * OKLab matrices (Björn Ottosson, https://bottosson.github.io/posts/oklab/) and the sRGB transfer curve
+ * (IEC 61966-2-1, as used by WCAG 2.x relative luminance).
+ */
+object ColorMath {
+    const val OPAQUE = 0xFF shl 24
+    private const val MAX_CHANNEL = 255
+    private const val ENCODE_LINEAR_LIMIT = 0.0031308
+    private const val DECODE_LINEAR_LIMIT = 0.04045
+    private const val LINEAR_SLOPE = 12.92
+    private const val CURVE_SCALE = 1.055
+    private const val CURVE_OFFSET = 0.055
+    private const val CURVE_GAMMA = 2.4
+
+    val OKLAB_TO_LMS = arrayOf(
+        doubleArrayOf(1.0, 0.3963377774, 0.2158037573),
+        doubleArrayOf(1.0, -0.1055613458, -0.0638541728),
+        doubleArrayOf(1.0, -0.0894841775, -1.2914855480),
+    )
+    val LMS_TO_LINEAR_SRGB = arrayOf(
+        doubleArrayOf(4.0767416621, -3.3077115913, 0.2309699292),
+        doubleArrayOf(-1.2684380046, 2.6097574011, -0.3413193965),
+        doubleArrayOf(-0.0041960863, -0.7034186147, 1.7076147010),
+    )
+
+    fun multiply(matrix: Array<DoubleArray>, vector: DoubleArray): List<Double> =
+        matrix.map { row -> row.indices.sumOf { row[it] * vector[it] } }
+
+    /** Linear light 0-1 to an 8-bit sRGB channel, clamping colors outside the sRGB gamut. */
+    fun encodeChannel(linear: Double): Int {
+        val value = linear.coerceIn(0.0, 1.0)
+        val encoded = if (value <= ENCODE_LINEAR_LIMIT) {
+            LINEAR_SLOPE * value
+        } else {
+            CURVE_SCALE * value.pow(1 / CURVE_GAMMA) - CURVE_OFFSET
+        }
+        return (encoded * MAX_CHANNEL).roundToInt()
+    }
+
+    /** An 8-bit sRGB channel to linear light 0-1. */
+    fun decodeChannel(channel: Int): Double {
+        val value = (channel and MAX_CHANNEL) / MAX_CHANNEL.toDouble()
+        return if (value <= DECODE_LINEAR_LIMIT) value / LINEAR_SLOPE else ((value + CURVE_OFFSET) / CURVE_SCALE).pow(CURVE_GAMMA)
     }
 }
 
 /** WCAG 2.x contrast ratio between two opaque ARGB colors. */
 object Contrast {
+    private const val FLARE = 0.05
+    private const val RED_WEIGHT = 0.2126
+    private const val GREEN_WEIGHT = 0.7152
+    private const val BLUE_WEIGHT = 0.0722
+
     fun ratio(first: Int, second: Int): Double {
         val (light, dark) = listOf(luminance(first), luminance(second)).sortedDescending()
-        return (light + 0.05) / (dark + 0.05)
+        return (light + FLARE) / (dark + FLARE)
     }
 
-    private fun luminance(argb: Int): Double =
-        0.2126 * linear(argb shr 16) + 0.7152 * linear(argb shr 8) + 0.0722 * linear(argb)
-
-    private fun linear(channel: Int): Double {
-        val value = (channel and 0xFF) / 255.0
-        return if (value <= 0.04045) value / 12.92 else ((value + 0.055) / 1.055).pow(2.4)
-    }
-
+    private fun luminance(argb: Int): Double = RED_WEIGHT * ColorMath.decodeChannel(argb shr 16) +
+        GREEN_WEIGHT * ColorMath.decodeChannel(argb shr 8) + BLUE_WEIGHT * ColorMath.decodeChannel(argb)
 }
 
 data class Theme(val name: String, val background: Int, val text: Int, val accent: Int, val error: Int)
@@ -62,9 +97,11 @@ object Themes {
     private const val TEXT_LIGHTNESS = 0.9
     private val ERROR = Oklch(0.74, 0.15, 25.0)
 
-    val VERDE = theme("verde", hue = 150.0, textChroma = 0.12, accent = Oklch(0.82, 0.19, 145.0))
-    val AMBRA = theme("ambra", hue = 75.0, textChroma = 0.12, accent = Oklch(0.82, 0.16, 70.0))
-    val MONO = theme("mono", hue = 250.0, textChroma = 0.005, accent = Oklch(0.82, 0.01, 250.0))
+    private const val ACCENT_LIGHTNESS = 0.82
+
+    val VERDE = theme("verde", hue = 150.0, textChroma = 0.12, accent = Oklch(ACCENT_LIGHTNESS, 0.19, 145.0))
+    val AMBRA = theme("ambra", hue = 75.0, textChroma = 0.12, accent = Oklch(ACCENT_LIGHTNESS, 0.16, 70.0))
+    val MONO = theme("mono", hue = 250.0, textChroma = 0.005, accent = Oklch(ACCENT_LIGHTNESS, 0.01, 250.0))
     val ALL = listOf(VERDE, AMBRA, MONO)
     val DEFAULT = VERDE
 
