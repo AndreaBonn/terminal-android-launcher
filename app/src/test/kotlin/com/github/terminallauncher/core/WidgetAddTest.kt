@@ -15,13 +15,15 @@ class WidgetAddTest {
         override fun delete(id: Int) {
             live -= id
         }
-        override fun isBound(id: Int) = id in live
+        val uninstalled = mutableSetOf<String>()
+        override fun isGone(slot: WidgetSlot) = slot.provider in uninstalled
+        override fun hostedIds() = live.toSet()
     }
 
-    private class MemoryWidgets(override var board: WidgetBoard = WidgetBoard()) : WidgetStore {
+    private class MemoryWidgets(override var board: WidgetBoard = WidgetBoard(), var writable: Boolean = true) : WidgetStore {
         override fun save(board: WidgetBoard): Boolean {
             this.board = board
-            return true
+            return writable
         }
     }
 
@@ -82,7 +84,7 @@ class WidgetAddTest {
         val host = FakeHost(allowed = true, configure = false)
         val widgets = controller(host)
         widgets.add("orologio")
-        host.live.clear()
+        host.uninstalled += "clock/.Digital"
         assertEquals(listOf(Messages.widgetGone("clock/.Digital")), widgets.prune())
         assertTrue(store.board.slots.isEmpty())
     }
@@ -93,5 +95,30 @@ class WidgetAddTest {
         widgets.add("orologio")
         assertTrue(widgets.prune().isEmpty())
         assertEquals(1, store.board.slots.size)
+    }
+
+    @Test
+    fun prune_deletesIdsNoWidgetUses() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        val orphan = host.allocate()
+        widgets.prune()
+        assertEquals(setOf(store.board.slots.single().appWidgetId), host.live)
+        assertTrue(orphan !in host.live)
+    }
+
+    @Test
+    fun prune_keepsWidgetWhoseAppIsStillInstalled() {
+        val widgets = controller(FakeHost(allowed = true, configure = false))
+        widgets.add("orologio")
+        assertTrue(widgets.prune().isEmpty())
+    }
+
+    @Test
+    fun add_whenStorageFails_saysTheWidgetIsNotSaved() {
+        store.writable = false
+        val step = controller(FakeHost(allowed = true, configure = false)).add("orologio") as WidgetStep.Done
+        assertTrue(step.line, step.line.contains(Messages.NOT_SAVED))
     }
 }

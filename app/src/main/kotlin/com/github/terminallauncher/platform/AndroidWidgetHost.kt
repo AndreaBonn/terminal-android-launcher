@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import com.github.terminallauncher.core.WidgetHost
 import com.github.terminallauncher.core.WidgetProvider
+import com.github.terminallauncher.core.WidgetSlot
 
 /** The core WidgetHost over SystemWidgetHost: providers as labels and flattened components. */
 class AndroidWidgetHost(private val context: Context, val system: SystemWidgetHost) : WidgetHost {
@@ -30,7 +31,14 @@ class AndroidWidgetHost(private val context: Context, val system: SystemWidgetHo
 
     override fun delete(id: Int) = system.deleteId(id)
 
-    override fun isBound(id: Int): Boolean = system.info(id) != null
+    /**
+     * The id has no provider and the provider is no longer among the installed ones. The installed list is
+     * always visible to a widget host, unlike getPackageInfo, which package visibility can hide.
+     */
+    override fun isGone(slot: WidgetSlot): Boolean =
+        system.info(slot.appWidgetId) == null && system.providers().none { it.provider.flattenToString() == slot.provider }
+
+    override fun hostedIds(): Set<Int> = system.hostedIds()
 
     private companion object {
         const val MIN_HEIGHT_DP = 48

@@ -11,8 +11,11 @@ interface WidgetHost {
     fun needsConfigure(id: Int): Boolean
     fun delete(id: Int)
 
-    /** False once the system has no provider for [id] (its app was uninstalled). */
-    fun isBound(id: Int): Boolean
+    /** True once the widget's app is uninstalled (not merely updating, when the system briefly forgets it). */
+    fun isGone(slot: WidgetSlot): Boolean
+
+    /** Every id the system has allocated to this host, including ids no slot uses. */
+    fun hostedIds(): Set<Int>
 }
 
 interface WidgetStore {
@@ -58,12 +61,16 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
     fun onConfigureResult(appWidgetId: Int, done: Boolean): WidgetStep =
         if (done) commit(appWidgetId) else abandon(appWidgetId, Messages.WIDGET_CANCELLED)
 
-    /** Drops the widgets whose provider is gone and returns one message per widget dropped. */
+    /**
+     * Drops the widgets whose app is gone and deletes ids no widget uses (left by a crash or a killed process
+     * during the bind or configure screen). Returns one message per widget dropped.
+     */
     fun prune(): List<String> {
-        val gone = store.board.slots.filterNot { host.isBound(it.appWidgetId) }
-        if (gone.isEmpty()) return emptyList()
-        gone.forEach { host.delete(it.appWidgetId) }
-        store.save(store.board.keepOnly(store.board.slots.map { it.appWidgetId }.toSet() - gone.map { it.appWidgetId }.toSet()))
+        val gone = store.board.slots.filter(host::isGone)
+        val kept = store.board.slots - gone.toSet()
+        val used = kept.map { it.appWidgetId }.toSet() + pending.keys
+        (host.hostedIds() - used).forEach(host::delete)
+        if (gone.isNotEmpty()) store.save(WidgetBoard(kept))
         return gone.map { Messages.widgetGone(it.provider) }
     }
 
@@ -80,8 +87,9 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
 
     private fun commit(id: Int): WidgetStep {
         val provider = pending.remove(id) ?: return abandon(id, Messages.WIDGET_CANCELLED)
-        store.save(store.board.add(WidgetSlot(id, provider.component, provider.heightDp)))
-        return WidgetStep.Done(Messages.widgetAdded(provider.label))
+        val saved = store.save(store.board.add(WidgetSlot(id, provider.component, provider.heightDp)))
+        val line = Messages.widgetAdded(provider.label)
+        return WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
     }
 
     private fun abandon(id: Int, reason: String): WidgetStep {

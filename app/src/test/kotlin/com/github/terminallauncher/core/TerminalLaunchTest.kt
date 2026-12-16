@@ -146,7 +146,8 @@ object NoWidgets : WidgetHost, WidgetStore {
     override fun bindIfAllowed(id: Int, provider: String) = false
     override fun needsConfigure(id: Int) = false
     override fun delete(id: Int) = Unit
-    override fun isBound(id: Int) = false
+    override fun isGone(slot: WidgetSlot) = false
+    override fun hostedIds() = emptySet<Int>()
 
     fun controller() = WidgetController(this, this)
 }

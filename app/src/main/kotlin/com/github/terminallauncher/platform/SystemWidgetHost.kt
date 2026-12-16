@@ -30,6 +30,8 @@ class SystemWidgetHost(context: Context) {
 
     fun deleteId(appWidgetId: Int) = host.deleteAppWidgetId(appWidgetId)
 
+    fun hostedIds(): Set<Int> = host.appWidgetIds.toSet()
+
     /** True when bound at once; false when the user must allow it through ACTION_APPWIDGET_BIND. */
     fun bindIfAllowed(appWidgetId: Int, provider: ComponentName): Boolean =
         manager.bindAppWidgetIdIfAllowed(appWidgetId, provider)
