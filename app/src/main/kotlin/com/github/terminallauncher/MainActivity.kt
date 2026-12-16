@@ -9,7 +9,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.terminallauncher.core.Dispatcher
+import com.github.terminallauncher.core.StatusFormat
 import com.github.terminallauncher.core.Services
 import com.github.terminallauncher.platform.AppCatalog
 import com.github.terminallauncher.platform.AliasRepository
@@ -20,6 +23,7 @@ import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.SystemLauncherGateway
 import com.github.terminallauncher.platform.areSystemAnimationsEnabled
+import com.github.terminallauncher.platform.statusFlow
 import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.TerminalViewModel
 
@@ -50,7 +54,12 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        setContent { TerminalScreen(viewModel, areSystemAnimationsEnabled(this)) }
+        val status = statusFlow(applicationContext)
+        setContent {
+            val snapshot by status.collectAsStateWithLifecycle(initialValue = null)
+            val line = snapshot?.let { StatusFormat.format(it.now, it.battery) }
+            TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line)
+        }
     }
 
     override fun onStart() {

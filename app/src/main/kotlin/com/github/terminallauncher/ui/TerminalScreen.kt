@@ -52,6 +52,7 @@ fun TerminalScreen(
     viewModel: TerminalViewModel,
     animationsEnabled: Boolean = true,
     clock: () -> LocalTime = LocalTime::now,
+    status: String? = null,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val theme = Themes.byName(settings.theme) ?: Themes.DEFAULT
@@ -64,12 +65,12 @@ fun TerminalScreen(
     }
     val prompt = PromptFormat.render(settings.prompt, now)
     CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) {
-        TerminalContent(viewModel, prompt, animationsEnabled)
+        TerminalContent(viewModel, prompt, animationsEnabled, status)
     }
 }
 
 @Composable
-private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animationsEnabled: Boolean) {
+private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animationsEnabled: Boolean, status: String?) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val colors = TerminalPalette.current
     LaunchedEffect(Unit) {
@@ -78,6 +79,7 @@ private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animat
     // Home screen: Back has nowhere to go, so it is consumed instead of closing the launcher
     BackHandler(enabled = true) {}
     Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
+        StatusLine(status)
         if (ui.booting) BootTyping(viewModel::finishBoot)
         Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
         SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
