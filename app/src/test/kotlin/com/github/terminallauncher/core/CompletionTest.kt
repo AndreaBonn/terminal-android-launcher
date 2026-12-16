@@ -76,3 +76,13 @@ class ReplaceWordTest {
         assertEquals("cronologia", Completer.replaceWord("pulisci x", "cronologia"))
     }
 }
+
+class LeadingSpaceCompletionTest {
+    @Test
+    fun complete_leadingSpaces_areIgnored() {
+        val chrome = AppEntry("Chrome", "com.android.chrome", "com.google.Main", 0)
+        val result = Completer.complete("  chr", listOf(chrome))
+        assertEquals("Chrome", result.text)
+        assertEquals(listOf("Chrome"), result.candidates)
+    }
+}

@@ -8,7 +8,9 @@ object Completer {
     const val MAX_CANDIDATES = 5
     private val APP_ARGUMENT_COMMANDS = setOf(CommandNames.OPEN, CommandNames.INFO, CommandNames.UNINSTALL)
 
-    fun complete(input: String, apps: List<AppEntry>): Completion {
+    fun complete(line: String, apps: List<AppEntry>): Completion {
+        // The parser ignores leading spaces, so completion does too
+        val input = line.trimStart()
         val firstSpace = input.indexOf(' ')
         if (firstSpace < 0) return completeWord(input, CommandNames.ALL, apps)
         val head = input.substring(0, firstSpace)
