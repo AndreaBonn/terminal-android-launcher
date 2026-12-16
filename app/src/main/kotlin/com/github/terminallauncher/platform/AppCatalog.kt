@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.Messages
 import com.github.terminallauncher.core.ProfileKind
+import com.github.terminallauncher.core.disambiguateLabels
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,11 +58,13 @@ class AppCatalog(private val context: Context, private val profiles: ProfileMana
     }
 
     fun refresh() {
-        state.value = launcherApps.profiles.filterNot(profiles::isPaused).flatMap { user ->
-            val serial = userManager.getSerialNumberForUser(user)
-            val kind = profiles.kindOf(user)
-            launcherApps.getActivityList(null, user).map { it.toEntry(serial, kind) }
-        }
+        state.value = disambiguateLabels(
+            launcherApps.profiles.filterNot(profiles::isPaused).flatMap { user ->
+                val serial = userManager.getSerialNumberForUser(user)
+                val kind = profiles.kindOf(user)
+                launcherApps.getActivityList(null, user).map { it.toEntry(serial, kind) }
+            },
+        )
     }
 
     /** The component and user to launch for [entry], or null if its profile no longer exists. */
