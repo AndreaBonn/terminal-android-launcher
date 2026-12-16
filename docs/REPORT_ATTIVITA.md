@@ -19,7 +19,7 @@ telefono per scelta dell'utente.
 - Quattro review di fine fase con `code-reviewer`: i finding sono stati corretti come voci B del piano, con
   test che falliscono prima della correzione.
 
-**Verifica**: 195 test JVM e 42 test strumentati verdi sull'AVD; `make lint`, `limits`, `perms` verdi.
+**Verifica**: 202 test JVM e 43 test strumentati verdi sull'AVD; `make lint`, `limits`, `perms` verdi.
 
 **Aperto**
 - B5: fix pronto in `.pilota/B5-application-owner.patch` (catalogo che si ferma dopo una ricreazione
