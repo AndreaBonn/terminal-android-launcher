@@ -29,6 +29,7 @@ object CommandParser {
             CommandNames.BOOT -> parseBoot(rest?.lowercase()) ?: unknown
             CommandNames.ALIAS -> parseAlias(rest) ?: unknown
             CommandNames.UNALIAS -> rest?.let(Command::Unalias) ?: unknown
+            CommandNames.SHORTCUT -> Command.Shortcut(args)
             else -> Command.Open(tokens.joinToString(" "))
         }
     }

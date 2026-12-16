@@ -35,6 +35,8 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Profile, is Command.Private -> ProfileCommands.reply(command, services.profiles)
         is Command.Theme, is Command.Prompt, is Command.Boot -> SettingsCommands.reply(command, services.settings)
         is Command.Alias, is Command.Unalias -> AliasCommands.reply(command, services.aliases)
+        // Wired to the shortcut source in T504
+        is Command.Shortcut -> Reply.error(Messages.commandNotFound(CommandNames.SHORTCUT))
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 

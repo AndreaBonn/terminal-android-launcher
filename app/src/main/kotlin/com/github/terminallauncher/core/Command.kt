@@ -23,6 +23,9 @@ sealed interface Command {
     /** `alias` lists; `alias nome=destinazione` defines (both null when listing). */
     data class Alias(val name: String?, val destination: String?) : Command
     data class Unalias(val name: String) : Command
+
+    /** `sc [app] [numero|nome]`; arguments are resolved against the installed shortcuts by ShortcutCommands. */
+    data class Shortcut(val args: List<String>) : Command
     data object Empty : Command
 
     /** A known command used with arguments it does not accept; `line` is what the user typed. */
@@ -46,6 +49,7 @@ object CommandNames {
     const val BOOT = "avvio"
     const val ALIAS = "alias"
     const val UNALIAS = "togli-alias"
+    const val SHORTCUT = "sc"
     const val YES = "si"
     const val YES_ACCENTED = "sì"
     const val NO = "no"
@@ -56,8 +60,8 @@ object CommandNames {
     const val PRIVATE_OPEN = "apri"
     const val PRIVATE_CLOSE = "chiudi"
 
-    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS)
+    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT)
 
     // Names of commands that later phases add (scorciatoie, widget, vpn): reserved now so no alias takes them
-    val RESERVED: List<String> = listOf("sc", "widget", "vpn")
+    val RESERVED: List<String> = listOf("widget", "vpn")
 }
