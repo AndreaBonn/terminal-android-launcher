@@ -61,3 +61,25 @@ telefono per scelta dell'utente.
   (conteggio degli utenti) e nessun suggerimento per nomi di app con spazi.
 - T701b e T703 restano all'utente, per la prova sul telefono più avanti.
 
+
+## 2026-12-16 - Macchine a stati implicite (branch `fix/state-machines`)
+
+- Inventario di 8 macchine a stati (aggiunta di un widget, orfani del pannello, effetto di avvio, cronologia,
+  visibilità del pannello, profili, contatori di ascolto, suggerimenti), ciascuna esplorata da un walk in
+  ampiezza (`app/src/test/.../walk/StateWalk.kt`) che prova ogni evento in ogni stato raggiungibile e confronta
+  le transizioni osservate con quelle attese dal piano. I walk restano nella suite come test.
+- Corretti 7 difetti, ognuno con un test che falliva prima del fix: `widget rimuovi` cancellava l'id prima del
+  salvataggio (e senza avviso se il salvataggio falliva), `widget pulisci` poteva eliminare un id ancora usato
+  da widgets.json, una rimozione non salvata teneva occupato l'id di un widget mai salvato, un widget aggiunto
+  restava nel pannello nascosto, `widget` su pannello vuoto non rispondeva, i suggerimenti non seguivano le app
+  installate o disinstallate finché non si premeva un tasto.
+- Trovato provando l'app sull'emulatore: tornando da un'altra app (impostazioni, configurazione di un widget) la
+  tastiera si riapriva e copriva le righe più recenti. Ora la lista resta in fondo, a meno che l'utente stia
+  leggendo righe più vecchie.
+
+**Verifica**: 327 test JVM verdi, `make lint` verde; test strumentati verdi sull'AVD tranne, a turno,
+`SharedCatalogTest` o `StatusSourceTest`, che passano 3 volte su 3 da soli (tempistica dell'emulatore, file non
+toccati). Prova a mano sull'AVD: messaggio a pannello vuoto, pannello aperto dopo l'aggiunta, suggerimenti che
+seguono disinstallazione e reinstallazione entro 2 s, ultima riga in vista al ritorno da `impostazioni`.
+
+**Aperto**: decisioni D1-D3 riportate all'utente a fine giro.
