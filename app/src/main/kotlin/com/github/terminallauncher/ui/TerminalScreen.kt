@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextLayoutResult
@@ -151,7 +152,7 @@ private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
         focus.requestFocus()
         keyboard?.show()
     }
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("${line.prompt} ", style = promptStyle())
         BasicTextField(
             value = line.text,
@@ -167,6 +168,7 @@ private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
                 .blockCursor(BlockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible))
                 .testTag(INPUT_TAG),
         )
+        MicButton(viewModel.voice)
     }
 }
 

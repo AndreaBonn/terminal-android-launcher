@@ -148,7 +148,7 @@ object Messages {
     const val VOICE_NONE = "voce: nessun riconoscimento vocale su questo telefono"
     const val VOICE_SYSTEM_WARNING = "microfono: uso il servizio di sistema, l'audio può uscire dal telefono"
     const val VOICE_DOWNLOADING = "microfono: scarico il modello italiano, riprova tra qualche minuto"
-    const val VOICE_TOO_SHORT = "microfono: tieni premuto finché non compare \"in ascolto\", poi parla"
+    const val VOICE_TOO_SHORT = "microfono: tieni premuto finché non compare [REC], poi parla"
     const val VOICE_PERMISSION_GRANTED = "microfono: permesso concesso, tieni premuto [mic] e parla"
     const val VOICE_PERMISSION_DENIED = "microfono: permesso negato (si cambia in impostazioni app)"
     const val VOICE_NOTHING_HEARD = "microfono: non ho sentito niente"
