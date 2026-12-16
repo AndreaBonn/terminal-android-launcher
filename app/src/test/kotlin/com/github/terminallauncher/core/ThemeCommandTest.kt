@@ -24,4 +24,18 @@ class ThemeCommandTest {
         assertEquals(listOf(Messages.unknownTheme("rosa", listOf("verde", "ambra", "mono"))), run("tema rosa"))
         assertEquals("verde", settings.current.theme)
     }
+
+    @Test
+    fun tema_whenStorageFails_appliesAndWarns() {
+        val failing = object : SettingsControl {
+            override var current = LauncherSettings()
+            override fun update(settings: LauncherSettings): Boolean {
+                current = settings
+                return false
+            }
+        }
+        val texts = SettingsCommands.reply(CommandParser.parse("tema mono"), failing).lines.map { it.text }
+        assertEquals(listOf(Messages.themeSet("mono"), Messages.NOT_SAVED), texts)
+        assertEquals("mono", failing.current.theme)
+    }
 }

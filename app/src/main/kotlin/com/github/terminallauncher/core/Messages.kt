@@ -74,4 +74,6 @@ object Messages {
     const val SUGGESTIONS_PREFIX = "  forse: "
 
     fun suggestions(labels: List<String>) = SUGGESTIONS_PREFIX + labels.joinToString(", ")
+
+    const val NOT_SAVED = "attenzione: memoria non scrivibile, la modifica vale fino al riavvio"
 }

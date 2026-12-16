@@ -40,4 +40,18 @@ class FileStoreTest {
         assertEquals(listOf("n.json"), folder.root.list()!!.toList())
         assertEquals("2", File(folder.root, "n.json").readText())
     }
+
+    @Test
+    fun load_unreadableFile_returnsDefault() {
+        // A directory where a file is expected makes readText throw IOException
+        File(folder.root, "n.json").mkdir()
+        assertEquals(5, store.load("n.json", ::decode, default = 5))
+    }
+
+    @Test
+    fun save_failure_returnsFalseInsteadOfThrowing() {
+        val readOnly = folder.newFolder("ro").apply { setWritable(false) }
+        assertEquals(false, FileStore(readOnly).save("n.json", "1"))
+        assertEquals(true, store.save("n.json", "1"))
+    }
 }

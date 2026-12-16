@@ -110,7 +110,8 @@ object NoSystem : SystemActions {
 
 /** Settings kept in memory only. */
 class MemorySettings(override var current: LauncherSettings = LauncherSettings()) : SettingsControl {
-    override fun update(settings: LauncherSettings) {
+    override fun update(settings: LauncherSettings): Boolean {
         current = settings
+        return true
     }
 }

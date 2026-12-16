@@ -9,8 +9,8 @@ class AliasRepository(private val store: FileStore) : AliasStore {
     override var book: AliasBook = store.load(AliasCodec.FILE_NAME, AliasCodec::decode, AliasBook())
         private set
 
-    override fun save(book: AliasBook) {
-        store.save(AliasCodec.FILE_NAME, AliasCodec.encode(book))
+    override fun save(book: AliasBook): Boolean {
         this.book = book
+        return store.save(AliasCodec.FILE_NAME, AliasCodec.encode(book))
     }
 }

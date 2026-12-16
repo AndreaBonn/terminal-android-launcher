@@ -102,5 +102,6 @@ object AliasCodec {
 /** Where the dispatcher reads and writes aliases (platform/AliasRepository persists them). */
 interface AliasStore {
     val book: AliasBook
-    fun save(book: AliasBook)
+    /** Keeps [book] in memory; false when it could not also be written to storage. */
+    fun save(book: AliasBook): Boolean
 }

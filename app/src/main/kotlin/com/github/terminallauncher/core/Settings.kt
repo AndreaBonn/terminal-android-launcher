@@ -41,7 +41,9 @@ object SettingsCodec {
 /** Current settings and how to change them; platform/SettingsRepository persists every update. */
 interface SettingsControl {
     val current: LauncherSettings
-    fun update(settings: LauncherSettings)
+
+    /** Applies [settings] at once; false when they could not also be saved for the next start. */
+    fun update(settings: LauncherSettings): Boolean
 }
 
 /** `tema`, `prompt` and `avvio`. */
@@ -55,25 +57,25 @@ object SettingsCommands {
 
     private fun boot(enabled: Boolean?, settings: SettingsControl): Reply {
         if (enabled == null) return Reply.text(Messages.bootStatus(settings.current.bootEffect))
-        settings.update(settings.current.copy(bootEffect = enabled))
-        return Reply.text(Messages.bootSet(enabled))
+        return saved(settings.update(settings.current.copy(bootEffect = enabled)), Messages.bootSet(enabled))
     }
 
     private fun prompt(template: String?, settings: SettingsControl): Reply {
         if (template == null) {
-            settings.update(settings.current.copy(prompt = PromptFormat.DEFAULT))
-            return Reply.text(Messages.PROMPT_RESET)
+            return saved(settings.update(settings.current.copy(prompt = PromptFormat.DEFAULT)), Messages.PROMPT_RESET)
         }
         if (template.length > PromptFormat.MAX_LENGTH) return Reply.error(Messages.PROMPT_TOO_LONG)
-        settings.update(settings.current.copy(prompt = template))
-        return Reply.text(Messages.promptSet(template))
+        return saved(settings.update(settings.current.copy(prompt = template)), Messages.promptSet(template))
     }
 
     private fun theme(name: String?, settings: SettingsControl): Reply {
         val names = Themes.ALL.map { it.name }
         if (name == null) return Reply.text(Messages.themeList(names, settings.current.theme))
         val theme = Themes.byName(name) ?: return Reply.error(Messages.unknownTheme(name, names))
-        settings.update(settings.current.copy(theme = theme.name))
-        return Reply.text(Messages.themeSet(theme.name))
+        return saved(settings.update(settings.current.copy(theme = theme.name)), Messages.themeSet(theme.name))
     }
+
+    /** The confirmation, plus a warning when the change will not survive a restart. */
+    fun saved(persisted: Boolean, confirmation: String): Reply =
+        if (persisted) Reply.text(confirmation) else Reply(Reply.text(confirmation).lines + Reply.error(Messages.NOT_SAVED).lines)
 }

@@ -15,8 +15,8 @@ class SettingsRepository(private val store: FileStore) : SettingsControl {
     override val current: LauncherSettings
         get() = state.value
 
-    override fun update(settings: LauncherSettings) {
-        store.save(SettingsCodec.FILE_NAME, SettingsCodec.encode(settings))
+    override fun update(settings: LauncherSettings): Boolean {
         state.value = settings
+        return store.save(SettingsCodec.FILE_NAME, SettingsCodec.encode(settings))
     }
 }
