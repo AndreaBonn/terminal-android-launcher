@@ -42,9 +42,19 @@ class Dispatcher(
         val target = exact.singleOrNull() ?: matches.singleOrNull()?.takeIf { it.rank <= weakest }
         return when {
             target != null -> action(target.entry)
-            matches.isEmpty() -> Reply.error(Messages.appNotFound(query))
+            matches.isEmpty() -> notFound(query)
             else -> Reply.text(Messages.closeMatches(query), *matches.map { "  ${it.entry.label}" }.toTypedArray())
         }
+    }
+
+    /** Several words that match nothing read as a command; a single name is an app, with the closest ones. */
+    private fun notFound(query: String): Reply {
+        val words = query.trim().split(WHITESPACE)
+        if (words.size > 1) return Reply.error(Messages.commandNotFound(words.first()))
+        val closest = AppMatcher.closest(query, apps(), MAX_SUGGESTIONS).map { it.label }
+        val lines = listOf(TerminalLine(Messages.appNotFound(query), LineKind.ERROR)) +
+            listOfNotNull(closest.takeIf { it.isNotEmpty() }?.let { TerminalLine(Messages.suggestions(it)) })
+        return Reply(lines)
     }
 
     private fun historyReply(history: List<String>): Reply {
@@ -55,5 +65,10 @@ class Dispatcher(
     private fun helpReply(topic: String?): Reply {
         val page = HelpTexts.page(topic) ?: return Reply.error(Messages.noHelp(topic.orEmpty()))
         return Reply.text(*page.toTypedArray())
+    }
+
+    private companion object {
+        const val MAX_SUGGESTIONS = 3
+        val WHITESPACE = Regex("\\s+")
     }
 }

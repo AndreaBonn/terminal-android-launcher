@@ -41,7 +41,7 @@ class SystemCommandTest {
 
     @Test
     fun info_missingApp_saysNotFound() {
-        assertEquals(listOf(Messages.appNotFound("xyz")), run("info xyz"))
+        assertEquals(Messages.appNotFound("xyz"), run("info xyz").first())
     }
 
     @Test

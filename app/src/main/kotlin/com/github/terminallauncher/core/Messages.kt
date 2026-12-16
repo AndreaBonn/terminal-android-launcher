@@ -70,4 +70,8 @@ object Messages {
     fun bootSet(enabled: Boolean) = "effetto di avvio " + if (enabled) "attivo" else "spento"
 
     fun bootStatus(enabled: Boolean) = "effetto di avvio: " + (if (enabled) "si" else "no") + " (avvio si|no)"
+
+    const val SUGGESTIONS_PREFIX = "  forse: "
+
+    fun suggestions(labels: List<String>) = SUGGESTIONS_PREFIX + labels.joinToString(", ")
 }

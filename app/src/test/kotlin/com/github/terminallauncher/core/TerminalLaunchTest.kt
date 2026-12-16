@@ -50,8 +50,8 @@ class TerminalLaunchTest {
     @Test
     fun noMatch_printsErrorAndLaunchesNothing() {
         val reply = run("xyz")
-        assertEquals(listOf(Messages.appNotFound("xyz")), texts(reply))
-        assertEquals(LineKind.ERROR, reply.lines.single().kind)
+        assertEquals(Messages.appNotFound("xyz"), texts(reply).first())
+        assertEquals(LineKind.ERROR, reply.lines.first().kind)
         assertTrue(opened.isEmpty())
     }
 
