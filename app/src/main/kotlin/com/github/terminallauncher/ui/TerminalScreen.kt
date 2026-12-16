@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -99,8 +101,30 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
     LaunchedEffect(scrollRequest, lines.size) {
         if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
     }
+    KeepNewestInView(listState)
     LazyColumn(modifier.fillMaxWidth().testTag(SCROLLBACK_TAG), state = listState) {
         itemsIndexed(lines) { _, line -> Text(line.text, style = lineStyle(line.kind)) }
+    }
+}
+
+/**
+ * Space taken from below after the list scrolled (the keyboard opening again on the way back from another app,
+ * the widget panel appearing or growing) would push the newest lines out of view: when the list was at its end,
+ * it goes back there. A user reading older lines is left where they are.
+ */
+@Composable
+private fun KeepNewestInView(listState: LazyListState) {
+    LaunchedEffect(listState) {
+        var height = 0
+        var atEnd = true
+        snapshotFlow { listState.layoutInfo.viewportSize.height to !listState.canScrollForward }.collect { (now, end) ->
+            val count = listState.layoutInfo.totalItemsCount
+            val follow = now < height && atEnd && count > 0
+            if (follow) listState.scrollToItem(count - 1)
+            height = now
+            // The keyboard opens in several steps: the next one may come before the layout that shows the end
+            atEnd = end || follow
+        }
     }
 }
 
