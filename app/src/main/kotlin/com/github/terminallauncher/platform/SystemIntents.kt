@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.UserHandle
 import android.provider.Settings
 import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.LinkIntent
 import com.github.terminallauncher.core.SettingsPage
 import com.github.terminallauncher.core.SystemActions
 import com.github.terminallauncher.core.UninstallResult
@@ -39,6 +40,11 @@ class SystemIntents(
     }
 
     override fun openSettings(page: SettingsPage): Boolean = start(Intent(settingsAction(page)))
+
+    override fun view(link: LinkIntent): Boolean {
+        val intent = Intent(link.action, Uri.parse(link.uri))
+        return start(intent)
+    }
 
     private fun settingsAction(page: SettingsPage): String = when (page) {
         SettingsPage.MAIN -> Settings.ACTION_SETTINGS

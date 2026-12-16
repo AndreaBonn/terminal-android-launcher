@@ -26,6 +26,9 @@ interface SystemActions {
     fun appInfo(app: AppEntry): Boolean
     fun uninstall(app: AppEntry): UninstallResult
     fun openSettings(page: SettingsPage): Boolean
+
+    /** Opens an alias link; false when no installed app handles its scheme. */
+    fun view(link: LinkIntent): Boolean
 }
 
 /** `info`, `disinstalla`, `impostazioni`. */

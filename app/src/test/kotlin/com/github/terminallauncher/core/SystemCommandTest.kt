@@ -14,6 +14,7 @@ class SystemCommandTest {
         override fun appInfo(app: AppEntry) = result.also { calls += "info ${app.packageName}" }
         override fun uninstall(app: AppEntry) = uninstall.also { calls += "uninstall ${app.packageName}" }
         override fun openSettings(page: SettingsPage) = result.also { calls += "settings $page" }
+        override fun view(link: LinkIntent) = result.also { calls += "view ${link.uri}" }
     }
 
     private val system = FakeSystem()
