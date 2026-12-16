@@ -10,6 +10,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import com.github.terminallauncher.core.ProfileControl
 import com.github.terminallauncher.core.ProfileKind
+import com.github.terminallauncher.core.ProfileKinds
 import com.github.terminallauncher.core.ProfileResult
 import com.github.terminallauncher.core.ProfileState
 
@@ -28,11 +29,7 @@ class ProfileManager(private val context: Context) : ProfileControl {
     fun kindOf(user: UserHandle): ProfileKind = when {
         user == Process.myUserHandle() -> ProfileKind.MAIN
         Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM -> ProfileKind.WORK
-        else -> when (launcherApps.getLauncherUserInfo(user)?.userType) {
-            UserManager.USER_TYPE_PROFILE_MANAGED -> ProfileKind.WORK
-            UserManager.USER_TYPE_PROFILE_PRIVATE -> ProfileKind.PRIVATE
-            else -> ProfileKind.CLONE
-        }
+        else -> ProfileKinds.fromUserType(launcherApps.getLauncherUserInfo(user)?.userType)
     }
 
     fun isPaused(user: UserHandle): Boolean = user != Process.myUserHandle() && userManager.isQuietModeEnabled(user)

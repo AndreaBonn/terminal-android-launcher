@@ -3,6 +3,19 @@ package com.github.terminallauncher.core
 /** Profile an app belongs to, as reported by LauncherApps.getProfiles(); CLONE is Android's app cloning. */
 enum class ProfileKind { MAIN, WORK, PRIVATE, CLONE }
 
+/** Profile kind from LauncherUserInfo.userType (Android 15+); values are UserManager.USER_TYPE_PROFILE_*. */
+object ProfileKinds {
+    private const val PRIVATE_TYPE = "android.os.usertype.profile.PRIVATE"
+    private const val CLONE_TYPE = "android.os.usertype.profile.CLONE"
+
+    /** Private and clone are recognized by name; managed, unknown or missing types stay work, as below 15. */
+    fun fromUserType(type: String?): ProfileKind = when (type) {
+        PRIVATE_TYPE -> ProfileKind.PRIVATE
+        CLONE_TYPE -> ProfileKind.CLONE
+        else -> ProfileKind.WORK
+    }
+}
+
 /**
  * A launchable activity, described without Android types so matching and dispatch stay testable on the JVM.
  *
