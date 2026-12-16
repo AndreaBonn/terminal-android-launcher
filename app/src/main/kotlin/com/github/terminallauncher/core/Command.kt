@@ -36,6 +36,7 @@ sealed interface Command {
     data class Shortcut(val args: List<String>) : Command
     data class Widget(val action: WidgetAction) : Command
     data class Vpn(val action: VpnAction) : Command
+    data object Voice : Command
     data object Empty : Command
 
     /** A known command used with arguments it does not accept; `line` is what the user typed. */
@@ -65,6 +66,7 @@ object CommandNames {
     const val WIDGET_REMOVE = "rimuovi"
     const val WIDGET_PURGE = "pulisci"
     const val VPN = "vpn"
+    const val VOICE = "voce"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
     const val VPN_DOWN_ACCENTED = "giù"
@@ -79,5 +81,5 @@ object CommandNames {
     const val PRIVATE_OPEN = "apri"
     const val PRIVATE_CLOSE = "chiudi"
 
-    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT, WIDGET, VPN)
+    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT, WIDGET, VPN, VOICE)
 }

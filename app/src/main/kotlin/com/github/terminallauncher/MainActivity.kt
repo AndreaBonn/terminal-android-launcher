@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         catalog.start()
         widgetHost.startListening()
+        // A model downloaded or removed while the launcher was in the background shows at the next `voce`
+        launcherApp.voice.refresh()
     }
 
     override fun onStop() {

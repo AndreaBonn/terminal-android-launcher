@@ -17,6 +17,7 @@ object HelpTexts {
         "  sc <app> [n|nome] scorciatoie dell'app (serve Terminal Launcher come Home)",
         "  widget [aggiungi <nome>|rimuovi <n>|pulisci]  pannello dei widget",
         "  vpn [su|giu|nord] Tailscale accesa o spenta, NordVPN aperta",
+        "  voce              quale riconoscimento vocale usa il microfono",
         "  cronologia        ultimi comandi",
         "  pulisci           svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",

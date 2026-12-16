@@ -139,4 +139,12 @@ object Messages {
     const val VPN_REQUEST_FAILED = "Tailscale non accetta la richiesta: apro l'app"
 
     fun appMissing(label: String) = "$label non è installata"
+
+    const val VOICE_CHECKING = "voce: verifica in corso, riprova tra poco"
+    const val VOICE_ON_DEVICE = "voce: riconoscimento sul telefono, italiano installato; l'audio non esce dal telefono"
+    const val VOICE_ON_DEVICE_DOWNLOAD = "voce: riconoscimento sul telefono; il modello italiano si scarica al primo uso"
+    const val VOICE_ON_DEVICE_UNCHECKED = "voce: riconoscimento sul telefono (non so dire se l'italiano è installato)"
+    const val VOICE_SYSTEM = "voce: riconoscimento del servizio di sistema; l'audio può uscire dal telefono"
+    const val VOICE_NONE = "voce: nessun riconoscimento vocale su questo telefono"
+    const val VOICE_NO_ITALIAN = "voce: il riconoscimento sul telefono non ha l'italiano e non c'è un servizio di sistema"
 }

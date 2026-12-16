@@ -32,6 +32,7 @@ object CommandParser {
             CommandNames.SHORTCUT -> Command.Shortcut(args)
             CommandNames.WIDGET -> parseWidget(args)?.let(Command::Widget) ?: unknown
             CommandNames.VPN -> parseVpn(rest?.lowercase())?.let(Command::Vpn) ?: unknown
+            CommandNames.VOICE -> Command.Voice.takeIf { rest == null } ?: unknown
             else -> Command.Open(tokens.joinToString(" "))
         }
     }

@@ -33,6 +33,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         shortcuts = LauncherShortcutSource(launcherApps, catalog::resolve),
         widgets = widgets,
         vpn = systemIntents,
+        voice = app.voice,
     )
     val extras = TerminalExtras(
         aliasNames = { aliases.book.entries.keys.toList() },

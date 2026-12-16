@@ -11,6 +11,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Android 11+ hides other apps' services: SpeechRecognizer needs to see the recognition service -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <!-- Below Android 12 allowBackup="false" already excludes every backup: fullBackupContent is not needed -->

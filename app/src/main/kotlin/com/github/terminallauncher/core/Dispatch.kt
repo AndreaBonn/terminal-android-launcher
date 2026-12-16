@@ -15,6 +15,7 @@ data class Services(
     val shortcuts: ShortcutSource,
     val widgets: WidgetController,
     val vpn: VpnControl,
+    val voice: VoiceProbe = VoiceProbe { null },
 )
 
 /**
@@ -41,6 +42,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Shortcut -> ShortcutCommands.reply(command, apps(), services.shortcuts)
         is Command.Widget -> WidgetCommands.reply(command.action, services.widgets)
         is Command.Vpn -> VpnCommands.reply(command, apps(), opener, services.vpn)
+        Command.Voice -> VoiceCommands.reply(services.voice)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 
