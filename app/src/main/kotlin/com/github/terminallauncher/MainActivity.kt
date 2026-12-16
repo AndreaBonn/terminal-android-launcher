@@ -18,6 +18,7 @@ import com.github.terminallauncher.platform.AppCatalog
 import com.github.terminallauncher.platform.AliasRepository
 import com.github.terminallauncher.platform.AppLauncher
 import com.github.terminallauncher.platform.FileStore
+import com.github.terminallauncher.platform.LauncherShortcutSource
 import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemIntents
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
             system = SystemIntents(applicationContext, catalog::resolve),
             settings = settings,
             aliases = aliases,
+            shortcuts = LauncherShortcutSource(getSystemService(LauncherApps::class.java), catalog::resolve),
         )
         val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
         TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow) { aliases.book.entries.keys.toList() }

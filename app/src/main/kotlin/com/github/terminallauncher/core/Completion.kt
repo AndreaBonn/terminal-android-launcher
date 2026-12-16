@@ -6,7 +6,8 @@ data class Completion(val text: String, val candidates: List<String>)
 /** Completes the first word against commands and apps, or the argument of a command that takes an app. */
 object Completer {
     const val MAX_CANDIDATES = 5
-    private val APP_ARGUMENT_COMMANDS = setOf(CommandNames.OPEN, CommandNames.INFO, CommandNames.UNINSTALL)
+    private val APP_ARGUMENT_COMMANDS =
+        setOf(CommandNames.OPEN, CommandNames.INFO, CommandNames.UNINSTALL, CommandNames.SHORTCUT)
 
     fun complete(line: String, apps: List<AppEntry>, aliasNames: List<String> = emptyList()): Completion {
         // The parser ignores leading spaces, so completion does too

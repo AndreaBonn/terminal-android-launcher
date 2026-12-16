@@ -15,6 +15,7 @@ class StatesTest {
             system = NoSystem,
             settings = MemorySettings(),
             aliases = MemoryAliasStore(),
+            shortcuts = NoShortcuts,
         ),
     )
 

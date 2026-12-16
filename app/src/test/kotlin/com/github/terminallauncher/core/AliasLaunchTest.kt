@@ -33,6 +33,7 @@ class AliasLaunchTest {
             system = system,
             settings = MemorySettings(),
             aliases = aliases,
+            shortcuts = NoShortcuts,
         ),
     )
 

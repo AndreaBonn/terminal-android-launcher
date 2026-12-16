@@ -26,6 +26,7 @@ class SystemCommandTest {
             system = system,
             settings = MemorySettings(),
             aliases = MemoryAliasStore(),
+            shortcuts = NoShortcuts,
         ),
     )
 

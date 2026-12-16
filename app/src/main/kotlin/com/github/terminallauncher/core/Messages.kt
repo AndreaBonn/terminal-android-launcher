@@ -99,4 +99,17 @@ object Messages {
         AliasRejection.INTENT_SCHEME -> "intent: aprirebbe componenti arbitrari"
         AliasRejection.PASSWORD_IN_URI -> "niente password nel link: la chiede l'app che lo apre"
     }
+
+    const val SHORTCUTS_NEED_HOME = "scorciatoie disponibili solo con Terminal Launcher come Home (impostazioni home)"
+
+    val SHORTCUTS_USAGE = listOf(
+        "sc <app>                 elenca le scorciatoie dell'app, numerate",
+        "sc <app> <numero|nome>   apre una scorciatoia (es. sc whatsapp kasia)",
+    )
+
+    fun shortcutsOf(label: String) = "scorciatoie di $label:"
+
+    fun noShortcuts(label: String) = "$label non pubblica scorciatoie"
+
+    fun shortcutDisabled(label: String, reason: String?) = "$label (disattivata" + (reason?.let { ": $it" } ?: "") + ")"
 }

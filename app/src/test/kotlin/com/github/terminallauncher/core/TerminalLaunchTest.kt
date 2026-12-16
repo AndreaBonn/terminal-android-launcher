@@ -19,6 +19,7 @@ class TerminalLaunchTest {
             system = NoSystem,
             settings = MemorySettings(),
             aliases = MemoryAliasStore(),
+            shortcuts = NoShortcuts,
         ),
     )
 
@@ -125,4 +126,11 @@ class MemoryAliasStore(override var book: AliasBook = AliasBook()) : AliasStore 
         this.book = book
         return true
     }
+}
+
+/** A launcher that is not the Home app: no shortcut is readable. */
+object NoShortcuts : ShortcutSource {
+    override fun isHome() = false
+    override fun shortcutsOf(app: AppEntry) = emptyList<ShortcutEntry>()
+    override fun start(shortcut: ShortcutEntry) = TerminalLine("")
 }

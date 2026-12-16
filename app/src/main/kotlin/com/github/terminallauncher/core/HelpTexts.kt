@@ -14,6 +14,7 @@ object HelpTexts {
         "  prompt [testo]    cambia il prompt ({utente}, {ora}); da solo torna al default",
         "  avvio [si|no]     effetto di avvio",
         "  alias [nome=app|link]  scorciatoie per nome; togli-alias <nome>",
+        "  sc <app> [n|nome] scorciatoie dell'app (serve Terminal Launcher come Home)",
         "  cronologia        ultimi comandi",
         "  pulisci           svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
