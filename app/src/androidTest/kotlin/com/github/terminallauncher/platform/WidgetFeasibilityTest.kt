@@ -43,7 +43,34 @@ class WidgetFeasibilityTest {
         compose.setContent {
             AndroidView(factory = { view!! }, modifier = Modifier.fillMaxWidth().height(WIDGET_HEIGHT.dp))
         }
-        assertTrue("widget never drew", waitFor(TIMEOUT_MS) { (view?.childCount ?: 0) > 0 })
+        // A child alone is not enough: without its size the clock widget inflates an empty layout
+        assertTrue("widget shows no text", waitFor(TIMEOUT_MS) { view?.let(::hasText) == true })
+    }
+
+    private fun hasText(view: android.view.View): Boolean = when (view) {
+        is android.widget.TextView -> view.text.isNotBlank()
+        is android.view.ViewGroup -> (0 until view.childCount).any { hasText(view.getChildAt(it)) }
+        else -> false
+    }
+
+    @Test
+    fun hostedWidget_tellsTheSystemItsSize() {
+        shell("appwidget grantbind --package ${context.packageName} --user 0")
+        host.startListening()
+        appWidgetId = host.allocateId()
+        assertTrue(host.bindIfAllowed(appWidgetId, CLOCK))
+        compose.setContent {
+            AndroidView(
+                factory = { host.createView(it, appWidgetId)!! },
+                modifier = Modifier.fillMaxWidth().height(WIDGET_HEIGHT.dp),
+            )
+        }
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        val reported = waitFor(TIMEOUT_MS) {
+            // The system subtracts the widget's own padding, so the reported height is positive but below 120
+            manager.getAppWidgetOptions(appWidgetId).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) > 0
+        }
+        assertTrue("size never reported: ${manager.getAppWidgetOptions(appWidgetId)}", reported)
     }
 
     private companion object {

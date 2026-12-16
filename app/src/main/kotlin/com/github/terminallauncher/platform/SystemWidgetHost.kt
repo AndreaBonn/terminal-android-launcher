@@ -8,6 +8,9 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 
 /**
  * Thin wrapper over AppWidgetHost and AppWidgetManager (docs/adr/003-widget.md). The host listens for
@@ -41,10 +44,32 @@ class SystemWidgetHost(context: Context) {
         false
     }
 
-    /** The live view of a bound widget, or null if the id is no longer bound to a provider. */
+    /**
+     * The live view of a bound widget, or null if the id is no longer bound to a provider. The view tells the
+     * system its size at every layout: responsive widgets (the Android 12+ clock) pick their layout from it and
+     * show nothing until they know it.
+     */
     fun createView(context: Context, appWidgetId: Int): AppWidgetHostView? {
         val info = info(appWidgetId) ?: return null
-        return host.createView(context, appWidgetId, info)
+        return host.createView(context, appWidgetId, info).apply {
+            addOnLayoutChangeListener { view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                    reportSize(view as AppWidgetHostView, right - left, bottom - top)
+                }
+            }
+        }
+    }
+
+    private fun reportSize(view: AppWidgetHostView, widthPx: Int, heightPx: Int) {
+        val density = view.resources.displayMetrics.density
+        val width = widthPx / density
+        val height = heightPx / density
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            view.updateAppWidgetSize(Bundle(), listOf(SizeF(width, height)))
+        } else {
+            @Suppress("DEPRECATION")
+            view.updateAppWidgetSize(Bundle(), width.toInt(), height.toInt(), width.toInt(), height.toInt())
+        }
     }
 
     private companion object {
