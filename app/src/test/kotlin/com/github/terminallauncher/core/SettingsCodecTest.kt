@@ -27,4 +27,10 @@ class SettingsCodecTest {
         assertEquals("bonn@telefono:~$", defaults.prompt)
         assertEquals(false, defaults.bootEffect)
     }
+
+    @Test
+    fun decode_nullFields_takeDefaults() {
+        // Android's org.json returns "null" from optString on a JSON null; the codec must not depend on that
+        assertEquals(LauncherSettings(), SettingsCodec.decode("""{"theme":null,"prompt":null,"bootEffect":null}"""))
+    }
 }

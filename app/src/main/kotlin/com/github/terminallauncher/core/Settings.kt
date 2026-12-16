@@ -31,11 +31,15 @@ object SettingsCodec {
         }
         val defaults = LauncherSettings()
         return LauncherSettings(
-            theme = json.optString(THEME, defaults.theme),
-            prompt = json.optString(PROMPT, defaults.prompt),
-            bootEffect = json.optBoolean(BOOT_EFFECT, defaults.bootEffect),
+            theme = json.stringOr(THEME, defaults.theme),
+            prompt = json.stringOr(PROMPT, defaults.prompt),
+            bootEffect = if (json.isNull(BOOT_EFFECT)) defaults.bootEffect else json.optBoolean(BOOT_EFFECT),
         )
     }
+
+    // isNull is true for a missing key and for JSON null, on Android and on the JVM test library alike
+    private fun JSONObject.stringOr(key: String, default: String): String =
+        if (isNull(key)) default else optString(key, default)
 }
 
 /** Current settings and how to change them; platform/SettingsRepository persists every update. */
