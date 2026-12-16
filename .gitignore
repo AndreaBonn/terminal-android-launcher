@@ -1,2 +1,10 @@
 assets/
 .pilota/
+/.gradle/
+/.kotlin/
+/.idea/
+/local.properties
+/**/build/
+*.jks
+*.keystore
+*.log
