@@ -50,6 +50,18 @@ class SystemCommandTest {
     }
 
     @Test
+    fun uninstall_onlyFuzzyCandidate_listsItWithoutActing() {
+        assertEquals(listOf(Messages.closeMatches("chorme"), "  Chrome"), run("disinstalla chorme"))
+        assertEquals(emptyList<String>(), system.calls)
+    }
+
+    @Test
+    fun uninstall_wordPrefix_acts() {
+        run("disinstalla calendar")
+        assertEquals(listOf("uninstall com.google.android.calendar"), system.calls)
+    }
+
+    @Test
     fun uninstall_systemApp_saysItCannot() {
         system.uninstall = UninstallResult.SYSTEM_APP
         assertEquals(listOf(Messages.uninstallSystemApp("Chrome")), run("disinstalla chrome"))

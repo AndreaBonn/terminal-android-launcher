@@ -24,16 +24,20 @@ class Dispatcher(
         is Command.Help -> helpReply(command.topic)
         is Command.Open -> withApp(command.query) { Reply(listOf(opener.open(it))) }
         is Command.Info -> withApp(command.app) { SystemCommands.info(it, system) }
-        is Command.Uninstall -> withApp(command.app) { SystemCommands.uninstall(it, system) }
+        is Command.Uninstall -> withApp(command.app, MatchRank.WORD_PREFIX) { SystemCommands.uninstall(it, system) }
         is Command.Settings -> SystemCommands.settings(command.page, system)
         is Command.Profile, is Command.Private -> ProfileCommands.reply(command, profiles)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 
-    private fun withApp(query: String, action: (AppEntry) -> Reply): Reply {
+    /**
+     * Acts on the single exact match, or on the only candidate if its rank is at least [weakest]; otherwise
+     * lists the candidates. Uninstall asks for WORD_PREFIX so a typo never targets another app.
+     */
+    private fun withApp(query: String, weakest: MatchRank = MatchRank.FUZZY, action: (AppEntry) -> Reply): Reply {
         val matches = AppMatcher.match(query, apps())
         val exact = matches.filter { it.rank == MatchRank.EXACT }
-        val target = exact.singleOrNull() ?: matches.singleOrNull()
+        val target = exact.singleOrNull() ?: matches.singleOrNull()?.takeIf { it.rank <= weakest }
         return when {
             target != null -> action(target.entry)
             matches.isEmpty() -> Reply.error(Messages.appNotFound(query))
