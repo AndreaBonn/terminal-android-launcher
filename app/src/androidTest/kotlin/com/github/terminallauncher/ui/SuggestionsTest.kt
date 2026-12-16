@@ -78,6 +78,19 @@ class SuggestionsTest {
         input.assertTextEquals("aiuto")
     }
 
+    @Test
+    fun emptyInput_showsRecentCommandsAsChips() {
+        input.performTextInput("aiuto")
+        input.performImeAction()
+        input.performTextInput("pulisci")
+        input.performImeAction()
+        compose.onNodeWithText("pulisci").assertExists()
+        compose.onNodeWithText("aiuto").assertExists()
+        compose.onNodeWithText("pulisci").performClick()
+        compose.mainClock.advanceTimeBy(DOUBLE_TAP_WINDOW_MS)
+        input.assertTextEquals("pulisci")
+    }
+
     private companion object {
         const val DOUBLE_TAP_WINDOW_MS = 1_000L
     }

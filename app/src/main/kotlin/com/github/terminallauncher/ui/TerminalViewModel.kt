@@ -42,7 +42,7 @@ class TerminalViewModel(
             it.copy(
                 lines = Scrollback.append(base, reply.lines),
                 input = "",
-                suggestions = emptyList(),
+                suggestions = suggestionsFor(""),
                 scrollRequest = it.scrollRequest + 1,
             )
         }
@@ -66,7 +66,7 @@ class TerminalViewModel(
 
     /** Home pressed while already home: empty prompt, newest line in view. */
     fun onHome() = state.update {
-        it.copy(input = "", suggestions = emptyList(), scrollRequest = it.scrollRequest + 1)
+        it.copy(input = "", suggestions = suggestionsFor(""), scrollRequest = it.scrollRequest + 1)
     }
 
     private fun showHistory(moved: History) {
@@ -74,7 +74,13 @@ class TerminalViewModel(
         moved.current?.let(::onInputChange)
     }
 
-    private fun suggestionsFor(text: String) = Completer.complete(text, apps()).candidates
+    /** Empty input: the most recent distinct commands, newest first. Otherwise: completion candidates. */
+    private fun suggestionsFor(text: String): List<String> =
+        if (text.isBlank()) {
+            history.entries.asReversed().distinct().take(Completer.MAX_CANDIDATES)
+        } else {
+            Completer.complete(text, apps()).candidates
+        }
 
     class Factory(
         private val handler: CommandHandler,
