@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.graphics.Color
@@ -90,8 +91,8 @@ private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animat
             if (ui.booting) BootTyping(viewModel::finishBoot)
             Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
             WidgetPane(ui.widgetsVisible, ui.widgetSlots, paneMax)
-            SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
-            PromptInput(PromptLine(prompt, ui.input, ui.focusRequest, animationsEnabled), viewModel)
+            SuggestionRow(ui.suggestions, viewModel::tapChip)
+            PromptInput(PromptLine(prompt, ui.input, ui.ghost, ui.focusRequest, animationsEnabled), viewModel)
         }
     }
 }
@@ -129,16 +130,21 @@ private fun KeepNewestInView(listState: LazyListState) {
     }
 }
 
-/** A command line, not prose: no capitals, no autocorrect, Enter runs it. */
+/**
+ * A command line, not prose: no capitals, no autocorrect, Enter runs it. Password is the only type that drops
+ * Gboard's word bar (Ascii, Text and Uri kept it beside the chips, seen on the AVD), and the keyboard stops
+ * learning what is typed. The text stays visible: no visualTransformation, and accessibility does not read the
+ * field as a password.
+ */
 private val TERMINAL_KEYBOARD = KeyboardOptions(
     capitalization = KeyboardCapitalization.None,
     autoCorrectEnabled = false,
-    keyboardType = KeyboardType.Ascii,
+    keyboardType = KeyboardType.Password,
     imeAction = ImeAction.Go,
 )
 
-/** What the input line shows: prompt, typed text, focus request counter, whether the cursor may blink. */
-private data class PromptLine(val prompt: String, val text: String, val focusRequest: Int, val blinking: Boolean)
+/** What the input line shows: prompt, typed text, dimmed completion, focus request counter, whether the cursor may blink. */
+private data class PromptLine(val prompt: String, val text: String, val ghost: String, val focusRequest: Int, val blinking: Boolean)
 
 @Composable
 private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
@@ -146,7 +152,9 @@ private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = TerminalPalette.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val charWidth = rememberTextMeasurer().measure("M", inputStyle()).size.width.toFloat()
+    val measurer = rememberTextMeasurer()
+    val charWidth = measurer.measure("M", inputStyle()).size.width.toFloat()
+    val ghostStyle = inputStyle().copy(color = colors.hint)
     val cursorVisible = rememberCursorVisible(line.blinking, restartKey = line.text)
     LaunchedEffect(line.focusRequest) {
         focus.requestFocus()
@@ -166,8 +174,12 @@ private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
             keyboardActions = KeyboardActions(onGo = { viewModel.submit() }),
             modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
                 .blockCursor(BlockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible))
+                // Clipped to the field: on a line longer than the field the ghost must not draw over [→] and [mic]
+                .clipToBounds()
+                .ghostText(GhostText(layout, line.ghost, ghostStyle, measurer))
                 .testTag(INPUT_TAG),
         )
+        CompleteButton(line.text, line.ghost, viewModel::complete)
         MicButton(viewModel.voice)
     }
 }

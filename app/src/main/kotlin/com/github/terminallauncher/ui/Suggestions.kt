@@ -1,8 +1,7 @@
 package com.github.terminallauncher.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -25,10 +24,12 @@ import androidx.compose.ui.unit.dp
 const val SUGGESTIONS_TAG = "terminal-suggestions"
 private val CHIP_MIN_HEIGHT = 44.dp
 
-/** Up to five candidates above the prompt: tap completes, double tap on the only one opens it. */
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * Up to five candidates above the prompt. A tap puts the candidate in the prompt and runs the line when it only
+ * opens or shows something (core/QuickRun); anything else waits there for Enter.
+ */
 @Composable
-fun SuggestionRow(candidates: List<String>, onPick: (String) -> Unit, onOpen: (String) -> Unit) {
+fun SuggestionRow(candidates: List<String>, onTap: (String) -> Unit) {
     if (candidates.isEmpty()) return
     val colors = TerminalPalette.current
     Row(
@@ -39,7 +40,7 @@ fun SuggestionRow(candidates: List<String>, onPick: (String) -> Unit, onOpen: (S
             Row(
                 Modifier.heightIn(min = CHIP_MIN_HEIGHT)
                     .border(1.dp, colors.accent)
-                    .combinedClickable(onClick = { onPick(candidate) }, onDoubleClick = { onOpen(candidate) })
+                    .clickable { onTap(candidate) }
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) { Text(candidate, style = inputStyle()) }

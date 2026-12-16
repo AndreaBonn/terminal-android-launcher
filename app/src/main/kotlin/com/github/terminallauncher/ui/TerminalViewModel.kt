@@ -6,10 +6,12 @@ import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.Completer
-import com.github.terminallauncher.core.History
+import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.HistoryStore
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
+import com.github.terminallauncher.core.Messages
+import com.github.terminallauncher.core.QuickRun
 import com.github.terminallauncher.core.PromptFormat
 import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.Scrollback
@@ -49,6 +51,8 @@ data class TerminalUiState(
     val widgetsVisible: Boolean = false,
     val widgetSlots: List<WidgetSlot> = emptyList(),
     val systemScreen: SystemScreen? = null,
+    /** The rest of the name the completion would write, drawn dimmed after the cursor (empty when none). */
+    val ghost: String = "",
 )
 
 class TerminalViewModel(
@@ -58,7 +62,7 @@ class TerminalViewModel(
     private val extras: TerminalExtras = TerminalExtras(),
 ) : ViewModel() {
     // Loaded before the first state, so the chips of the empty prompt show the saved history at once
-    private var history = History(extras.history.load())
+    private val memory = CommandMemory(extras.history)
     private val state = MutableStateFlow(TerminalUiState(widgetSlots = extras.widgetSlots(), suggestions = suggestionsFor("")))
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
     private var pendingRequest: UiEffect.SystemRequest? = null
@@ -66,7 +70,7 @@ class TerminalViewModel(
 
     fun onInputChange(text: String) {
         if (state.value.booting) finishBoot()
-        state.update { it.copy(input = text, suggestions = suggestionsFor(text)) }
+        state.update { it.copy(input = text, suggestions = suggestionsFor(text), ghost = ghostFor(text)) }
     }
 
     /** Starts the boot effect if `avvio si`; the screen calls it once per process, with animations on. */
@@ -87,11 +91,14 @@ class TerminalViewModel(
         val line = state.value.input
         // The echo shows the prompt the user saw while typing, even if this line changes it
         val echo = TerminalLine("${promptText()} $line", LineKind.ECHO)
-        remember(line)
-        val reply = handler.handle(line, history.entries)
+        memory.add(line)
+        val reply = handler.handle(line, memory.entries)
+        // A reply that opens with an error failed; a later error line is a warning on a command that worked.
+        // `cronologia pulisci` is not settled: it would be written to the file it is about to empty
+        if (reply.effect != UiEffect.ClearHistory) memory.settle(line, hasFailed = reply.lines.firstOrNull()?.kind == LineKind.ERROR)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
-            it.copy(lines = base, input = "", suggestions = suggestionsFor(""))
+            it.copy(lines = base, input = "", suggestions = suggestionsFor(""), ghost = "")
         }
         show(reply)
     }
@@ -119,6 +126,7 @@ class TerminalViewModel(
         }
         when (val effect = reply.effect) {
             UiEffect.ToggleWidgets -> state.update { it.copy(widgetsVisible = !it.widgetsVisible) }
+            UiEffect.ClearHistory -> clearHistory()
             is UiEffect.SystemRequest -> {
                 // A request still waiting for its screen is cancelled, so its widget id is freed, not leaked
                 pendingRequest?.let { stale -> pendingRequest = null; show(stale.onResult(false)) }
@@ -150,41 +158,44 @@ class TerminalViewModel(
     /** Decision N1: the spoken line waits in the prompt; what the user had typed is one Up away in the history. */
     private fun fillSpoken(line: String) {
         val typed = state.value.input
-        if (typed.isNotBlank()) remember(typed)
+        if (typed.isNotBlank()) memory.add(typed).also { memory.settle(typed, hasFailed = false) }
         onInputChange(line)
         state.update { it.copy(focusRequest = it.focusRequest + 1) }
     }
 
-    /** Adds [line] to the history and writes it out, so chips and arrows survive a restart of the launcher. */
-    private fun remember(line: String) {
-        val before = history.entries
-        history = history.add(line)
-        // An empty line or a repeat leaves the entries as they were: no need to rewrite the file on every Enter
-        if (history.entries == before) return
-        // A failed write is logged by FileStore; the history keeps working in memory, so nothing is printed
-        extras.history.save(history.entries)
+    private fun clearHistory() {
+        val cleared = memory.clear()
+        state.update { it.copy(suggestions = suggestionsFor(it.input)) }
+        show(if (cleared) Reply.text(Messages.HISTORY_CLEARED) else Reply.error(Messages.HISTORY_NOT_CLEARED))
     }
 
     override fun onCleared() = voice.close()
 
     /** The app catalog changed (install, uninstall, profile paused): the chips of the typed text follow it. */
-    fun onAppsChanged() = state.update { it.copy(suggestions = suggestionsFor(it.input)) }
+    fun onAppsChanged() = state.update { it.copy(suggestions = suggestionsFor(it.input), ghost = ghostFor(it.input)) }
 
     fun complete() = onInputChange(Completer.complete(state.value.input, apps(), extras.aliasNames()).text)
+
+    /** What [complete] would add to [text], when it only extends it: the zsh-style suggestion after the cursor. */
+    private fun ghostFor(text: String): String {
+        if (text.isBlank()) return ""
+        val completed = Completer.complete(text, apps(), extras.aliasNames()).text
+        val extends = completed.length > text.length && completed.startsWith(text, ignoreCase = true)
+        return if (extends) completed.substring(text.length) else ""
+    }
 
     /** Chip tapped: the candidate replaces the word being typed. */
     fun pick(candidate: String) = onInputChange(Completer.replaceWord(state.value.input, candidate))
 
-    /** Chip double-tapped while it is the only match: pick it and run the line. */
-    fun pickAndSubmit(candidate: String) {
-        if (state.value.suggestions.size != 1) return pick(candidate)
+    /** Chip tapped: the candidate replaces the word being typed, and the line runs if it only opens or shows. */
+    fun tapChip(candidate: String) {
         pick(candidate)
-        submit()
+        if (QuickRun.runsAtOnce(state.value.input)) submit()
     }
 
-    fun historyUp() = showHistory(history.up())
+    fun historyUp() = memory.up()?.let(::onInputChange)
 
-    fun historyDown() = showHistory(history.down())
+    fun historyDown() = memory.down()?.let(::onInputChange)
 
     init {
         reportGoneWidgets()
@@ -213,15 +224,10 @@ class TerminalViewModel(
     /** The prompt as drawn now: the `prompt` setting with {utente} and {ora} filled in. */
     fun promptText(): String = PromptFormat.render(settings.value.prompt, LocalTime.now())
 
-    private fun showHistory(moved: History) {
-        history = moved
-        moved.current?.let(::onInputChange)
-    }
-
     /** Empty input: the most recent distinct commands, newest first. Otherwise: completion candidates. */
     private fun suggestionsFor(text: String): List<String> =
         if (text.isBlank()) {
-            history.entries.asReversed().distinct().take(Completer.MAX_CANDIDATES)
+            memory.recent(Completer.MAX_CANDIDATES)
         } else {
             Completer.complete(text, apps(), extras.aliasNames()).candidates
         }

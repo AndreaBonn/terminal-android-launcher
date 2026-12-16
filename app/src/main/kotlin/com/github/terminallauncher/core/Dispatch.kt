@@ -31,6 +31,8 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         Command.Clear -> Reply(clearScreen = true)
         Command.ListApps -> Reply.text(*apps().map { it.label }.sortedBy { it.lowercase() }.toTypedArray())
         Command.History -> historyReply(history)
+        // The screen prints the outcome: only it knows whether history.json could be emptied
+        Command.ClearHistory -> Reply(effect = UiEffect.ClearHistory)
         is Command.Help -> helpReply(command.topic)
         is Command.Open -> openAliasOrApp(command.query)
         is Command.Info -> withApp(command.app) { SystemCommands.info(it, system) }

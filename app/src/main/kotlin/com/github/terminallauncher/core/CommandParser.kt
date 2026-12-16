@@ -18,7 +18,7 @@ object CommandParser {
             CommandNames.APPS -> Command.ListApps
             CommandNames.HELP -> Command.Help(rest?.lowercase())
             CommandNames.CLEAR -> Command.Clear
-            CommandNames.HISTORY -> Command.History
+            CommandNames.HISTORY -> parseHistory(rest?.lowercase()) ?: unknown
             CommandNames.INFO -> rest?.let(Command::Info) ?: unknown
             CommandNames.UNINSTALL -> rest?.let(Command::Uninstall) ?: unknown
             CommandNames.SETTINGS -> Command.Settings(rest?.lowercase())
@@ -95,6 +95,12 @@ object CommandParser {
             CommandNames.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
             else -> null
         }
+    }
+
+    private fun parseHistory(word: String?): Command? = when (word) {
+        null -> Command.History
+        CommandNames.HISTORY_CLEAR -> Command.ClearHistory
+        else -> null
     }
 
     private fun parseBoot(word: String?): Command? = when (word) {

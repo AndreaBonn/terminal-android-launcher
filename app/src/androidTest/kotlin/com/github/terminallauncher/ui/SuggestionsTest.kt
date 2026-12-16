@@ -10,8 +10,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.pressKey
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.CommandHandler
@@ -49,20 +49,27 @@ class SuggestionsTest {
     }
 
     @Test
-    fun tapChip_completesTheInput() {
-        input.performTextInput("fotoc")
+    fun tapChip_afterUninstall_onlyCompletesTheInput() {
+        input.performTextInput("disinstalla fotoc")
         compose.onNodeWithText("Fotocamera").performClick()
-        // A single tap fires once the double-tap window has passed without a second tap
-        compose.mainClock.advanceTimeBy(DOUBLE_TAP_WINDOW_MS)
-        input.assertTextEquals("Fotocamera")
+        input.assertTextEquals("disinstalla Fotocamera")
+        assertEquals(emptyList<String>(), handled)
     }
 
     @Test
-    fun doubleTapUniqueChip_runsTheLine() {
+    fun tapAppChip_runsTheLine() {
         input.performTextInput("fotoc")
-        compose.onNodeWithText("Fotocamera").performTouchInput { doubleClick() }
+        compose.onNodeWithText("Fotocamera").performClick()
         compose.waitForIdle()
         assertEquals(listOf("Fotocamera"), handled)
+    }
+
+    @Test
+    fun completeButton_writesTheDimmedRest() {
+        input.performTextInput("chr")
+        compose.onNodeWithTag(COMPLETE_TAG).assertIsEnabled().performClick()
+        input.assertTextEquals("Chrome")
+        compose.onNodeWithTag(COMPLETE_TAG).assertIsNotEnabled()
     }
 
     @Test
@@ -89,12 +96,8 @@ class SuggestionsTest {
         val pulisci = compose.onNodeWithText("pulisci").assertExists().fetchSemanticsNode().boundsInRoot
         val aiuto = compose.onNodeWithText("aiuto").assertExists().fetchSemanticsNode().boundsInRoot
         assertTrue("most recent first: $pulisci vs $aiuto", pulisci.left < aiuto.left)
+        // pulisci changes the screen, so a tap only puts it in the prompt
         compose.onNodeWithText("pulisci").performClick()
-        compose.mainClock.advanceTimeBy(DOUBLE_TAP_WINDOW_MS)
         input.assertTextEquals("pulisci")
-    }
-
-    private companion object {
-        const val DOUBLE_TAP_WINDOW_MS = 1_000L
     }
 }

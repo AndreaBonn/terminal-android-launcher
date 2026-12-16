@@ -13,9 +13,8 @@ sealed interface VoiceAction {
 }
 
 /**
- * Decides whether a recognized line runs at once (answer Q2): only commands that open or show something do.
- * Anything that changes the phone or the launcher, or a command the parser rejects, waits for Enter, because
- * a misheard word must never uninstall or remove something. A closed list, so a new command waits by default.
+ * Decides whether a recognized line runs at once (answer Q2), by [QuickRun]: a misheard word must never
+ * uninstall or remove something.
  */
 object VoiceGate {
     private const val TRAILING_PUNCTUATION = ".,;:!?"
@@ -23,10 +22,17 @@ object VoiceGate {
     fun decide(heard: String): VoiceAction {
         val line = heard.trim().trimEnd { it in TRAILING_PUNCTUATION }.trim()
         if (line.isEmpty()) return VoiceAction.Ignore
-        return if (runsAtOnce(CommandParser.parse(line))) VoiceAction.Run(line) else VoiceAction.Fill(line)
+        return if (QuickRun.runsAtOnce(line)) VoiceAction.Run(line) else VoiceAction.Fill(line)
     }
+}
 
-    private fun runsAtOnce(command: Command): Boolean = when (command) {
+/**
+ * Lines that may run without Enter, from the mic or from a tapped chip: only commands that open or show
+ * something. Anything that changes the phone or the launcher, or that the parser rejects, waits for Enter.
+ * A closed list, so a new command waits by default.
+ */
+object QuickRun {
+    fun runsAtOnce(line: String): Boolean = when (val command = CommandParser.parse(line)) {
         is Command.Open, is Command.Settings, is Command.Help, is Command.Info -> true
         Command.ListApps, Command.History, Command.Voice -> true
         is Command.Widget -> command.action == WidgetAction.Toggle

@@ -64,6 +64,14 @@ class ThemesTest {
     }
 
     @Test
+    fun hint_everyTheme_isReadableButDimmerThanText() {
+        Themes.ALL.forEach {
+            assertTrue("${it.name} hint", Contrast.ratio(it.hint, it.background) >= 4.5)
+            assertTrue("${it.name} hint dimmer", Contrast.ratio(it.hint, it.background) < Contrast.ratio(it.text, it.background))
+        }
+    }
+
+    @Test
     fun contrast_grayOnWhite_matchesWcagReference() {
         assertEquals(4.54, Contrast.ratio(0xFF767676.toInt(), 0xFFFFFFFF.toInt()), 0.01)
     }

@@ -14,7 +14,7 @@ import com.github.terminallauncher.core.Theme
 import com.github.terminallauncher.core.Themes
 
 /** Colors of the terminal, provided by TerminalScreen from the `tema` setting. */
-data class TerminalColors(val background: Color, val text: Color, val accent: Color, val error: Color)
+data class TerminalColors(val background: Color, val text: Color, val accent: Color, val error: Color, val hint: Color)
 
 /** Compose colors of a core theme (ARGB ints computed from OKLCH in core/Themes.kt). */
 fun colorsOf(theme: Theme) = TerminalColors(
@@ -22,6 +22,7 @@ fun colorsOf(theme: Theme) = TerminalColors(
     text = Color(theme.text),
     accent = Color(theme.accent),
     error = Color(theme.error),
+    hint = Color(theme.hint),
 )
 
 val TerminalPalette = staticCompositionLocalOf { colorsOf(Themes.DEFAULT) }

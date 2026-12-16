@@ -84,17 +84,19 @@ object Contrast {
         GREEN_WEIGHT * ColorMath.decodeChannel(argb shr 8) + BLUE_WEIGHT * ColorMath.decodeChannel(argb)
 }
 
-data class Theme(val name: String, val background: Int, val text: Int, val accent: Int, val error: Int)
+/** [hint] is the dimmed text of the completion shown after the cursor. */
+data class Theme(val name: String, val background: Int, val text: Int, val accent: Int, val error: Int, val hint: Int)
 
 /**
  * Terminal themes. Backgrounds are near-black with a little chroma of the theme's hue, never pure #000;
- * contrast is checked by ThemesTest (text >= 7:1, accent and error >= 4.5:1).
+ * contrast is checked by ThemesTest (text >= 7:1, accent, error and hint >= 4.5:1).
  */
 object Themes {
     // Declared before the themes: object properties initialize top to bottom
     private const val BACKGROUND_LIGHTNESS = 0.17
     private const val BACKGROUND_CHROMA = 0.012
     private const val TEXT_LIGHTNESS = 0.9
+    private const val HINT_LIGHTNESS = 0.66
     private val ERROR = Oklch(0.74, 0.15, 25.0)
 
     private const val ACCENT_LIGHTNESS = 0.82
@@ -113,5 +115,6 @@ object Themes {
         text = Oklch(TEXT_LIGHTNESS, textChroma, hue).toArgb(),
         accent = accent.toArgb(),
         error = ERROR.toArgb(),
+        hint = Oklch(HINT_LIGHTNESS, textChroma, hue).toArgb(),
     )
 }

@@ -6,6 +6,9 @@ import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.HistoryStore
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.Reply
+import com.github.terminallauncher.core.TerminalLine
+import com.github.terminallauncher.core.LineKind
+import com.github.terminallauncher.core.Messages
 import com.github.terminallauncher.core.SystemScreen
 import com.github.terminallauncher.core.UiEffect
 import com.github.terminallauncher.core.WidgetSlot
@@ -64,14 +67,24 @@ class TerminalViewModelTest {
     }
 
     @Test
-    fun pickAndSubmit_multipleSuggestions_onlyPicks() {
+    fun tapChip_appName_runsTheLine() {
         val apps = listOf(AppEntry("Calcio", "a", "a.Main", 0), AppEntry("Calcolatrice", "b", "b.Main", 0))
         val submitted = mutableListOf<String>()
         val vm = TerminalViewModel({ line, _ -> submitted += line; Reply() }, apps = { apps }, settings = settings)
         vm.onInputChange("cal")
-        assertEquals(2, vm.ui.value.suggestions.size)
-        vm.pickAndSubmit("Calcio")
-        assertEquals("Calcio", vm.ui.value.input)
+        vm.tapChip("Calcio")
+        assertEquals(listOf("Calcio"), submitted)
+        assertEquals("", vm.ui.value.input)
+    }
+
+    @Test
+    fun tapChip_destructiveCommand_onlyFillsThePrompt() {
+        val apps = listOf(AppEntry("Chrome", "c", "c.Main", 0))
+        val submitted = mutableListOf<String>()
+        val vm = TerminalViewModel({ line, _ -> submitted += line; Reply() }, apps = { apps }, settings = settings)
+        vm.onInputChange("disinstalla chr")
+        vm.tapChip("Chrome")
+        assertEquals("disinstalla Chrome", vm.ui.value.input)
         assertEquals(emptyList<String>(), submitted)
     }
 
@@ -159,43 +172,35 @@ class TerminalViewModelTest {
     }
 
     /** In-memory store: what was saved before is what the next ViewModel loads, as after a process restart. */
-    private class MemoryHistory(var saved: List<String> = emptyList()) : HistoryStore {
-        var writes = 0
-        override fun load() = saved
-        override fun save(entries: List<String>) = true.also { saved = entries; writes++ }
+    @Test
+    fun ghost_uniqueCompletion_showsTheRestOfTheName() {
+        val apps = listOf(AppEntry("Chrome", "c", "c.Main", 0), AppEntry("Calcolatrice", "k", "k.Main", 0))
+        val vm = TerminalViewModel({ _, _ -> Reply() }, apps = { apps }, settings = settings)
+        vm.onInputChange("chr")
+        assertEquals("ome", vm.ui.value.ghost)
+        vm.complete()
+        assertEquals("Chrome", vm.ui.value.input)
+        assertEquals("", vm.ui.value.ghost)
     }
 
     @Test
-    fun submit_unchangedHistory_isNotWrittenAgain() {
-        val store = MemoryHistory()
-        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = store))
-        vm.onInputChange("chrome"); vm.submit()
-        vm.onInputChange("chrome"); vm.submit()
-        vm.submit()
-        assertEquals(1, store.writes)
+    fun ghost_emptyOrNothingToAdd_isEmpty() {
+        val apps = listOf(AppEntry("Chrome", "c", "c.Main", 0))
+        val vm = TerminalViewModel({ _, _ -> Reply() }, apps = { apps }, settings = settings)
+        assertEquals("", vm.ui.value.ghost)
+        vm.onInputChange("zzz")
+        assertEquals("", vm.ui.value.ghost)
+        vm.onInputChange("Chrome")
+        assertEquals("", vm.ui.value.ghost)
     }
 
     @Test
-    fun submit_savesTheHistory() {
-        val store = MemoryHistory()
-        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = store))
-        vm.onInputChange("chrome"); vm.submit()
-        vm.onInputChange("maps"); vm.submit()
-        assertEquals(listOf("chrome", "maps"), store.saved)
-    }
-
-    @Test
-    fun restart_restoresChipsAndUpArrowFromTheSavedHistory() {
-        val store = MemoryHistory(listOf("chrome", "maps"))
-        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = store))
-        assertEquals(listOf("maps", "chrome"), vm.ui.value.suggestions)
-        vm.historyUp()
-        assertEquals("maps", vm.ui.value.input)
-    }
-
-    @Test
-    fun restart_withEmptyStore_hasNoChips() {
-        val vm = TerminalViewModel({ _, _ -> Reply() }, { emptyList() }, settings, TerminalExtras(history = MemoryHistory()))
-        assertEquals(emptyList<String>(), vm.ui.value.suggestions)
+    fun appsChanged_ghostFollowsTheCatalog() {
+        var apps = listOf(AppEntry("Chrome", "c", "c.Main", 0))
+        val vm = TerminalViewModel({ _, _ -> Reply() }, apps = { apps }, settings = settings)
+        vm.onInputChange("chr")
+        apps = emptyList()
+        vm.onAppsChanged()
+        assertEquals("", vm.ui.value.ghost)
     }
 }

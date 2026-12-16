@@ -19,6 +19,8 @@ object Messages {
     fun noHelp(topic: String) = "nessun aiuto su \"$topic\" (aiuto)"
 
     const val NO_HISTORY = "cronologia vuota"
+    const val HISTORY_CLEARED = "cronologia cancellata, anche dal telefono"
+    const val HISTORY_NOT_CLEARED = "cronologia cancellata solo fino al riavvio: memoria del telefono non scrivibile"
 
     const val WORK_MARK = "[lavoro]"
     const val PRIVATE_MARK = "[privato]"

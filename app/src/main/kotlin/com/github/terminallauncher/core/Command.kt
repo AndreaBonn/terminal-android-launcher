@@ -19,6 +19,9 @@ sealed interface Command {
     data class Help(val topic: String?) : Command
     data object Clear : Command
     data object History : Command
+
+    /** `cronologia pulisci`: forgets the history in memory and on the phone. */
+    data object ClearHistory : Command
     data class Info(val app: String) : Command
     data class Uninstall(val app: String) : Command
     data class Settings(val page: String?) : Command
@@ -50,6 +53,7 @@ object CommandNames {
     const val HELP = "aiuto"
     const val CLEAR = "pulisci"
     const val HISTORY = "cronologia"
+    const val HISTORY_CLEAR = "pulisci"
     const val INFO = "info"
     const val UNINSTALL = "disinstalla"
     const val SETTINGS = "impostazioni"

@@ -18,12 +18,13 @@ object HelpTexts {
         "  widget [aggiungi <nome>|rimuovi <n>|pulisci]  pannello dei widget",
         "  vpn [su|giu|nord] Tailscale accesa o spenta, NordVPN aperta",
         "  voce              quale riconoscimento vocale usa il microfono",
-        "  cronologia        ultimi comandi",
+        "  cronologia [pulisci]  ultimi comandi; pulisci li cancella anche dal telefono",
         "  pulisci           svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
         "  privato [apri|chiudi]            spazio privato (lo sblocco lo chiede il sistema)",
         "  aiuto [argomento] questa guida; aiuto sistema, aiuto licenze",
-        "Tab completa, frecce su e giù scorrono la cronologia",
+        "[→] completa il nome in grigio; un tocco su un suggerimento apre l'app o lo mette nel prompt",
+        "con una tastiera fisica: Tab completa, frecce su e giù scorrono la cronologia",
     )
 
     val SYSTEM = listOf(
