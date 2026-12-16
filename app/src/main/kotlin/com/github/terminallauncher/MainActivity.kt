@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // The ViewModel reads the catalog when the input changes; an install with the input still needs this
+                launch { catalog.apps.collect { viewModel.onAppsChanged() } }
                 viewModel.ui.map { it.systemScreen }.distinctUntilChanged().collect { it?.let(::openSystemScreen) }
             }
         }

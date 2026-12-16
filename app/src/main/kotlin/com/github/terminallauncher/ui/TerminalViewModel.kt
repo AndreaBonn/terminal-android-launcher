@@ -122,6 +122,9 @@ class TerminalViewModel(
         }
     }
 
+    /** The app catalog changed (install, uninstall, profile paused): the chips of the typed text follow it. */
+    fun onAppsChanged() = state.update { it.copy(suggestions = suggestionsFor(it.input)) }
+
     fun complete() = onInputChange(Completer.complete(state.value.input, apps(), extras.aliasNames()).text)
 
     /** Chip tapped: the candidate replaces the word being typed. */
