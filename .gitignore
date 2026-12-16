@@ -1,5 +1,5 @@
-assets/
-.pilota/
+/assets/
+/.pilota/
 /.gradle/
 /.kotlin/
 /.idea/
