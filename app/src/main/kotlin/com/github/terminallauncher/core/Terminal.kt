@@ -13,8 +13,9 @@ data class Reply(val lines: List<TerminalLine> = emptyList(), val clearScreen: B
     }
 }
 
+/** Runs a submitted line; [history] is every line submitted so far, this one included, oldest first. */
 fun interface CommandHandler {
-    fun handle(line: String): Reply
+    fun handle(line: String, history: List<String>): Reply
 }
 
 /** The scrollback keeps the newest [MAX_LINES] lines. */

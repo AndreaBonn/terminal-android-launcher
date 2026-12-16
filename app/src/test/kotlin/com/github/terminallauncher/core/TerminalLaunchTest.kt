@@ -1,0 +1,84 @@
+package com.github.terminallauncher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TerminalLaunchTest {
+    private fun app(label: String, pkg: String) = AppEntry(label, pkg, "$pkg.Main", 0)
+
+    private val calculator = app("Calcolatrice", "com.google.android.calculator")
+    private val calcio = app("Calcio Live", "it.calcio.live")
+    private val chrome = app("Chrome", "com.android.chrome")
+    private val opened = mutableListOf<AppEntry>()
+    private val dispatcher = Dispatcher(
+        apps = { listOf(calculator, calcio, chrome) },
+        opener = { app -> opened += app; TerminalLine(Messages.launched(app.label)) },
+    )
+
+    private fun run(line: String, history: List<String> = listOf(line)) = dispatcher.handle(line, history)
+    private fun texts(reply: Reply) = reply.lines.map { it.text }
+
+    @Test
+    fun sharedPrefix_listsCandidates_withoutLaunching() {
+        val reply = run("calc")
+        assertEquals(listOf(Messages.closeMatches("calc"), "  Calcio Live", "  Calcolatrice"), texts(reply))
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun exactName_launchesOnce() {
+        assertEquals(listOf("→ Calcolatrice"), texts(run("calcolatrice")))
+        assertEquals(listOf(calculator), opened)
+    }
+
+    @Test
+    fun openCommand_launchesOnce() {
+        run("apri chrome")
+        assertEquals(listOf(chrome), opened)
+    }
+
+    @Test
+    fun uniqueFuzzyMatch_launches() {
+        run("chorme")
+        assertEquals(listOf(chrome), opened)
+    }
+
+    @Test
+    fun noMatch_printsErrorAndLaunchesNothing() {
+        val reply = run("xyz")
+        assertEquals(listOf(Messages.appNotFound("xyz")), texts(reply))
+        assertEquals(LineKind.ERROR, reply.lines.single().kind)
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun clear_clearsTheScreen() {
+        assertTrue(run("pulisci").clearScreen)
+    }
+
+    @Test
+    fun apps_listsEveryLabelSorted() {
+        assertEquals(listOf("Calcio Live", "Calcolatrice", "Chrome"), texts(run("app")))
+    }
+
+    @Test
+    fun history_printsNumberedLines() {
+        assertEquals(listOf("1  chrome", "2  cronologia"), texts(run("cronologia", listOf("chrome", "cronologia"))))
+    }
+
+    @Test
+    fun help_unknownTopic_saysSo() {
+        assertEquals(listOf(Messages.noHelp("xyz")), texts(run("aiuto xyz")))
+    }
+
+    @Test
+    fun knownCommandWithWrongArguments_isCommandNotFound() {
+        assertEquals(listOf(Messages.commandNotFound("profilo vola")), texts(run("profilo vola")))
+    }
+
+    @Test
+    fun emptyLine_printsNothing() {
+        assertTrue(run("").lines.isEmpty())
+    }
+}

@@ -33,7 +33,7 @@ class AppLauncherTest {
     @Test
     fun launch_settings_bringsSettingsToForeground() {
         val launcher = AppLauncher(SystemLauncherGateway(launcherApps), catalog::resolve)
-        val line = launcher.launch(settings())
+        val line = launcher.open(settings()).text
         assertEquals(Messages.launched(settings().label), line)
         val resumed = waitFor(TIMEOUT_MS) {
             shell("dumpsys activity activities").lineSequence()
@@ -46,7 +46,7 @@ class AppLauncherTest {
     @Test
     fun launch_passesNoBoundsAndNoOptions() {
         val gateway = RecordingGateway()
-        AppLauncher(gateway, catalog::resolve).launch(settings())
+        AppLauncher(gateway, catalog::resolve).open(settings())
         val expected = listOf("main", ComponentName(SETTINGS, settings().activityName), Process.myUserHandle(), null, null)
         assertEquals(listOf(expected), gateway.calls)
     }
@@ -55,7 +55,7 @@ class AppLauncherTest {
     fun launch_missingActivity_returnsErrorLine() {
         val ghost = settings().copy(label = "Fantasma", activityName = "com.android.settings.DoesNotExist")
         val launcher = AppLauncher(SystemLauncherGateway(launcherApps), catalog::resolve)
-        assertTrue(launcher.launch(ghost).startsWith("impossibile aprire Fantasma"))
+        assertTrue(launcher.open(ghost).text.startsWith("impossibile aprire Fantasma"))
     }
 
     private companion object {

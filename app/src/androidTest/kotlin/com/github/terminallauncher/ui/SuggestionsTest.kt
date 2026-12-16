@@ -34,7 +34,7 @@ class SuggestionsTest {
 
     @Before
     fun setUp() {
-        val viewModel = TerminalViewModel(CommandHandler { handled += it; Reply() }) { apps }
+        val viewModel = TerminalViewModel(CommandHandler { line, _ -> handled += line; Reply() }) { apps }
         compose.setContent { TerminalScreen(viewModel) }
     }
 

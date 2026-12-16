@@ -7,7 +7,10 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.UserHandle
 import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.AppOpener
+import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.Messages
+import com.github.terminallauncher.core.TerminalLine
 
 /** The LauncherApps calls AppLauncher makes, behind an interface so a test can record the arguments. */
 interface LauncherGateway {
@@ -30,21 +33,23 @@ class SystemLauncherGateway(private val launcherApps: LauncherApps) : LauncherGa
 class AppLauncher(
     private val gateway: LauncherGateway,
     private val resolve: (AppEntry) -> Pair<ComponentName, UserHandle>?,
-) {
+) : AppOpener {
     /** Opens [app] and returns the line to print. */
-    fun launch(app: AppEntry): String {
-        val (component, user) = resolve(app) ?: return Messages.launchFailed(app.label)
+    override fun open(app: AppEntry): TerminalLine {
+        val (component, user) = resolve(app) ?: return error(Messages.launchFailed(app.label))
         return try {
             if (app.isSynthetic) {
                 gateway.startDetails(component, user, null, null)
             } else {
                 gateway.startMain(component, user, null, null)
             }
-            Messages.launched(app.label)
+            TerminalLine(Messages.launched(app.label))
         } catch (_: ActivityNotFoundException) {
-            Messages.launchFailed(app.label)
+            error(Messages.launchFailed(app.label))
         } catch (_: SecurityException) {
-            Messages.launchDenied(app.label)
+            error(Messages.launchDenied(app.label))
         }
     }
+
+    private fun error(text: String) = TerminalLine(text, LineKind.ERROR)
 }

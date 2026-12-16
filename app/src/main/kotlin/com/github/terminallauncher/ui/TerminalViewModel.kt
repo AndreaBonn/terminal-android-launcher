@@ -35,7 +35,7 @@ class TerminalViewModel(
     fun submit() {
         val line = state.value.input
         history = history.add(line)
-        val reply = handler.handle(line)
+        val reply = handler.handle(line, history.entries)
         val echo = TerminalLine("$PROMPT $line", LineKind.ECHO)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
