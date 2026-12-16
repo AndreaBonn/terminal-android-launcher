@@ -14,12 +14,19 @@ import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.Scrollback
 import com.github.terminallauncher.core.SystemScreen
 import com.github.terminallauncher.core.UiEffect
+import com.github.terminallauncher.core.WidgetSlot
 import com.github.terminallauncher.core.TerminalLine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.time.LocalTime
+
+/** Read-only sources the screen shows besides apps and settings: alias names for completion, panel widgets. */
+data class TerminalExtras(
+    val aliasNames: () -> List<String> = { emptyList() },
+    val widgetSlots: () -> List<WidgetSlot> = { emptyList() },
+)
 
 /**
  * `scrollRequest` grows each time the view must jump to the newest line; `focusRequest` each time the prompt
@@ -33,6 +40,7 @@ data class TerminalUiState(
     val focusRequest: Int = 0,
     val booting: Boolean = false,
     val widgetsVisible: Boolean = false,
+    val widgetSlots: List<WidgetSlot> = emptyList(),
     val systemScreen: SystemScreen? = null,
 )
 
@@ -40,9 +48,9 @@ class TerminalViewModel(
     private val handler: CommandHandler,
     private val apps: () -> List<AppEntry>,
     val settings: StateFlow<LauncherSettings> = MutableStateFlow(LauncherSettings()),
-    private val aliasNames: () -> List<String> = { emptyList() },
+    private val extras: TerminalExtras = TerminalExtras(),
 ) : ViewModel() {
-    private val state = MutableStateFlow(TerminalUiState())
+    private val state = MutableStateFlow(TerminalUiState(widgetSlots = extras.widgetSlots()))
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
     private var history = History()
     private var pendingRequest: UiEffect.SystemRequest? = null
@@ -90,7 +98,13 @@ class TerminalViewModel(
     fun onSystemScreenOpened() = state.update { it.copy(systemScreen = null) }
 
     private fun show(reply: Reply) {
-        state.update { it.copy(lines = Scrollback.append(it.lines, reply.lines), scrollRequest = it.scrollRequest + 1) }
+        state.update {
+            it.copy(
+                lines = Scrollback.append(it.lines, reply.lines),
+                scrollRequest = it.scrollRequest + 1,
+                widgetSlots = extras.widgetSlots(),
+            )
+        }
         when (val effect = reply.effect) {
             UiEffect.ToggleWidgets -> state.update { it.copy(widgetsVisible = !it.widgetsVisible) }
             is UiEffect.SystemRequest -> {
@@ -101,7 +115,7 @@ class TerminalViewModel(
         }
     }
 
-    fun complete() = onInputChange(Completer.complete(state.value.input, apps(), aliasNames()).text)
+    fun complete() = onInputChange(Completer.complete(state.value.input, apps(), extras.aliasNames()).text)
 
     /** Chip tapped: the candidate replaces the word being typed. */
     fun pick(candidate: String) = onInputChange(Completer.replaceWord(state.value.input, candidate))
@@ -140,18 +154,18 @@ class TerminalViewModel(
         if (text.isBlank()) {
             history.entries.asReversed().distinct().take(Completer.MAX_CANDIDATES)
         } else {
-            Completer.complete(text, apps(), aliasNames()).candidates
+            Completer.complete(text, apps(), extras.aliasNames()).candidates
         }
 
     class Factory(
         private val handler: CommandHandler,
         private val apps: () -> List<AppEntry>,
         private val settings: StateFlow<LauncherSettings>,
-        private val aliasNames: () -> List<String>,
+        private val extras: TerminalExtras,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            TerminalViewModel(handler, apps, settings, aliasNames) as T
+            TerminalViewModel(handler, apps, settings, extras) as T
     }
 
 }

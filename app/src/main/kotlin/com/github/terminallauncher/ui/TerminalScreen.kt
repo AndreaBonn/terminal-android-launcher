@@ -2,6 +2,7 @@ package com.github.terminallauncher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,12 +79,17 @@ private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animat
     }
     // Home screen: Back has nowhere to go, so it is consumed instead of closing the launcher
     BackHandler(enabled = true) {}
-    Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
-        StatusLine(status)
-        if (ui.booting) BootTyping(viewModel::finishBoot)
-        Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
-        SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
-        PromptInput(PromptLine(prompt, ui.input, ui.focusRequest, animationsEnabled), viewModel)
+    // BoxWithConstraints sees the height left by the keyboard, so the widget panel shrinks when it opens
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
+        val paneMax = maxHeight / 2
+        Column(Modifier.fillMaxSize()) {
+            StatusLine(status)
+            if (ui.booting) BootTyping(viewModel::finishBoot)
+            Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
+            WidgetPane(ui.widgetsVisible, ui.widgetSlots, paneMax)
+            SuggestionRow(ui.suggestions, viewModel::pick, viewModel::pickAndSubmit)
+            PromptInput(PromptLine(prompt, ui.input, ui.focusRequest, animationsEnabled), viewModel)
+        }
     }
 }
 

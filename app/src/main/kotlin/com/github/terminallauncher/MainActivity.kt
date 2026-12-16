@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +36,8 @@ import com.github.terminallauncher.platform.WidgetRepository
 import com.github.terminallauncher.platform.areSystemAnimationsEnabled
 import com.github.terminallauncher.platform.statusFlow
 import com.github.terminallauncher.ui.TerminalScreen
+import com.github.terminallauncher.ui.LocalWidgetViews
+import com.github.terminallauncher.ui.TerminalExtras
 import com.github.terminallauncher.ui.TerminalViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -55,6 +58,7 @@ class MainActivity : ComponentActivity() {
         val store = FileStore(applicationContext.filesDir)
         val settings = SettingsRepository(store)
         val aliases = AliasRepository(store)
+        val widgets = WidgetController(AndroidWidgetHost(applicationContext, widgetHost), WidgetRepository(store))
         val services = Services(
             opener = AppLauncher(SystemLauncherGateway(launcherApps), catalog::resolve),
             profiles = profiles,
@@ -62,10 +66,11 @@ class MainActivity : ComponentActivity() {
             settings = settings,
             aliases = aliases,
             shortcuts = LauncherShortcutSource(launcherApps, catalog::resolve),
-            widgets = WidgetController(AndroidWidgetHost(applicationContext, widgetHost), WidgetRepository(store)),
+            widgets = widgets,
         )
         val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
-        TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow) { aliases.book.entries.keys.toList() }
+        val extras = TerminalExtras(aliasNames = { aliases.book.entries.keys.toList() }, widgetSlots = { widgets.board.slots })
+        TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow, extras)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,7 +84,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val snapshot by status.collectAsStateWithLifecycle(initialValue = null)
             val line = snapshot?.let { StatusFormat.format(it.now, it.battery) }
-            TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line)
+            CompositionLocalProvider(LocalWidgetViews provides widgetHost::createView) {
+                TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line)
+            }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
