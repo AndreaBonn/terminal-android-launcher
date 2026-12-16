@@ -26,7 +26,7 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
     fun add(name: String, destination: String): AliasResult {
         val key = name.lowercase()
         if (!NAME.matches(key)) return AliasResult.Rejected(AliasRejection.INVALID_NAME)
-        if (key in CommandNames.ALL || key in CommandNames.RESERVED) {
+        if (key in CommandNames.ALL) {
             return AliasResult.Rejected(AliasRejection.COMMAND_NAME)
         }
         val trimmed = destination.trim()
@@ -42,7 +42,6 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
 
         private val NAME = Regex("[a-z0-9_-]{1,20}")
         private val WHITESPACE = Regex("\\s")
-        private val BROWSER_AUTHORITY_END = charArrayOf('/', '\\', '?', '#')
         private val URI_AUTHORITY_END = charArrayOf('/', '?', '#')
         private val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):(.+)$")
         private val REJECTED = mapOf(
@@ -74,9 +73,9 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
          */
         private fun hasPassword(rest: String): Boolean {
             val afterSlashes = rest.trimStart('/', '\\')
-            // Browsers end the authority at '\\' too, android.net.Uri does not: refuse if either reading has one
-            return userInfoHasPassword(afterSlashes, BROWSER_AUTHORITY_END) ||
-                userInfoHasPassword(afterSlashes, URI_AUTHORITY_END)
+            // Browsers also end the authority at '\\', android.net.Uri does not. The browser reading is a prefix
+            // of this one, so a password it finds is found here too: checking this reading covers both
+            return userInfoHasPassword(afterSlashes, URI_AUTHORITY_END)
         }
 
         private fun userInfoHasPassword(text: String, ends: CharArray): Boolean {

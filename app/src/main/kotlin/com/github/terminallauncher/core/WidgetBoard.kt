@@ -21,9 +21,6 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
         val slot = slots.getOrNull(number - 1) ?: return WidgetRemoval.OutOfRange
         return WidgetRemoval.Removed(copy(slots = slots - slot), slot)
     }
-
-    /** Drops the slots whose id is no longer bound (provider uninstalled). */
-    fun keepOnly(boundIds: Set<Int>) = copy(slots = slots.filter { it.appWidgetId in boundIds })
 }
 
 /** JSON codec of the board; invalid JSON throws IllegalArgumentException (FileStore sets the file aside). */
