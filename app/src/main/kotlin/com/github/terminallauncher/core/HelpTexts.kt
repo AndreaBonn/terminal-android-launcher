@@ -41,10 +41,17 @@ object HelpTexts {
         "  testo completo nell'APK: assets/licenses/OFL.txt",
     )
 
+    val SHORTCUTS = Messages.SHORTCUTS_USAGE + listOf(
+        "le scorciatoie sono quelle che l'app pubblica: WhatsApp di solito solo chat recenti o fissate",
+        "  per un contatto qualsiasi: alias kasia=https://wa.me/<numero>",
+        "funzionano solo con Terminal Launcher come Home (impostazioni home)",
+    )
+
     fun page(topic: String?): List<String>? = when (topic) {
         null -> GENERAL
         SYSTEM_TOPIC -> SYSTEM
         LICENSES_TOPIC -> LICENSES
+        CommandNames.SHORTCUT -> SHORTCUTS
         else -> null
     }
 

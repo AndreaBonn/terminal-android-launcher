@@ -28,6 +28,13 @@ class HelpTest {
     }
 
     @Test
+    fun shortcutHelp_explainsUsageAndLimits() {
+        val text = page("sc")
+        assertTrue(text.contains("sc <app> <numero|nome>"))
+        assertTrue(text.contains("https://wa.me/"))
+    }
+
+    @Test
     fun unknownTopic_hasNoPage() {
         assertNull(HelpTexts.page("cucina"))
     }
