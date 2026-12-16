@@ -66,16 +66,21 @@ class WidgetFeasibilityTest {
             )
         }
         val manager = android.appwidget.AppWidgetManager.getInstance(context)
-        val reported = waitFor(TIMEOUT_MS) {
-            // The system subtracts the widget's own padding, so the reported height is positive but below 120
-            manager.getAppWidgetOptions(appWidgetId).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) > 0
-        }
-        assertTrue("size never reported: ${manager.getAppWidgetOptions(appWidgetId)}", reported)
+        fun options() = manager.getAppWidgetOptions(appWidgetId)
+        fun minHeight() = options().getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        val reported = waitFor(TIMEOUT_MS) { minHeight() > 0 }
+        assertTrue("size never reported: ${options()}", reported)
+        // The system subtracts the widget's own padding, so the reported height is positive but below 120
+        assertTrue("height ${minHeight()} not in 0..$WIDGET_HEIGHT", minHeight() in 1 until WIDGET_HEIGHT)
+        val width = options().getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        assertTrue("implausible width $width", width in MIN_PLAUSIBLE_WIDTH..MAX_PLAUSIBLE_WIDTH)
     }
 
     private companion object {
         val CLOCK = ComponentName("com.google.android.deskclock", "com.android.alarmclock.DigitalAppWidgetProvider")
         const val WIDGET_HEIGHT = 120
+        const val MIN_PLAUSIBLE_WIDTH = 100
+        const val MAX_PLAUSIBLE_WIDTH = 2_000
         const val TIMEOUT_MS = 10_000L
     }
 }

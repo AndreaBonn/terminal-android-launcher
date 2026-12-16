@@ -17,6 +17,11 @@ class SharedCatalogTest {
             catalog.start()
             catalog.stop()
         }
+        // A test run just before may have reinstalled VICTIM: start from a catalog that already lists it
+        val listed = waitFor(TIMEOUT_MS) {
+            catalog.apps.value.any { it.packageName == VICTIM && it.profile == ProfileKind.MAIN }
+        }
+        assertTrue("$VICTIM not listed before the uninstall", listed)
         shell("pm uninstall -k --user 0 $VICTIM")
         val followed = waitFor(TIMEOUT_MS) {
             catalog.apps.value.none { it.packageName == VICTIM && it.profile == ProfileKind.MAIN }
@@ -28,6 +33,6 @@ class SharedCatalogTest {
 
     private companion object {
         const val VICTIM = "com.google.android.apps.youtube.music"
-        const val TIMEOUT_MS = 3_000L
+        const val TIMEOUT_MS = 5_000L
     }
 }

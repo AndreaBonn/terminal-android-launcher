@@ -1,13 +1,19 @@
 package com.github.terminallauncher.platform
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.os.Process
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.SettingsPage
 import com.github.terminallauncher.core.UninstallResult
+import com.github.terminallauncher.core.VpnIntent
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -63,6 +69,42 @@ class SystemIntentsTest {
     fun uninstall_systemApp_isRefused() {
         val settings = AppEntry("Settings", "com.android.settings", "com.android.settings.Settings", 0)
         assertEquals(UninstallResult.SYSTEM_APP, system.uninstall(settings))
+    }
+
+    private class RecordingContext(base: Context, private val respond: Boolean) : ContextWrapper(base) {
+        val started = mutableListOf<Intent>()
+        override fun startActivity(intent: Intent) {
+            started += intent
+            if (!respond) throw ActivityNotFoundException()
+        }
+    }
+
+    private fun vpnSentThrough(context: RecordingContext): Boolean =
+        SystemIntents(context) { null }.send(VpnIntent("com.tailscale.ipn.CONNECT_VPN", "com.tailscale.ipn"))
+
+    @Test
+    fun sendVpn_startsExplicitIntentToThePackage() {
+        val recording = RecordingContext(context, respond = true)
+        vpnSentThrough(recording)
+        val intent = recording.started.single()
+        assertEquals(listOf("com.tailscale.ipn.CONNECT_VPN", "com.tailscale.ipn"), listOf(intent.action, intent.`package`))
+    }
+
+    @Test
+    fun sendVpn_carriesNoExtras() {
+        val recording = RecordingContext(context, respond = true)
+        vpnSentThrough(recording)
+        assertTrue(recording.started.single().extras?.isEmpty ?: true)
+    }
+
+    @Test
+    fun sendVpn_noActivityAnswers_returnsFalse() {
+        assertFalse(vpnSentThrough(RecordingContext(context, respond = false)))
+    }
+
+    @Test
+    fun sendVpn_activityAnswers_returnsTrue() {
+        assertTrue(vpnSentThrough(RecordingContext(context, respond = true)))
     }
 
     private companion object {

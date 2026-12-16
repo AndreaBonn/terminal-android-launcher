@@ -16,7 +16,9 @@ import androidx.compose.ui.test.pressKey
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.Reply
+import androidx.compose.ui.layout.boundsInRoot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -84,8 +86,9 @@ class SuggestionsTest {
         input.performImeAction()
         input.performTextInput("pulisci")
         input.performImeAction()
-        compose.onNodeWithText("pulisci").assertExists()
-        compose.onNodeWithText("aiuto").assertExists()
+        val pulisci = compose.onNodeWithText("pulisci").assertExists().fetchSemanticsNode().boundsInRoot
+        val aiuto = compose.onNodeWithText("aiuto").assertExists().fetchSemanticsNode().boundsInRoot
+        assertTrue("most recent first: $pulisci vs $aiuto", pulisci.left < aiuto.left)
         compose.onNodeWithText("pulisci").performClick()
         compose.mainClock.advanceTimeBy(DOUBLE_TAP_WINDOW_MS)
         input.assertTextEquals("pulisci")

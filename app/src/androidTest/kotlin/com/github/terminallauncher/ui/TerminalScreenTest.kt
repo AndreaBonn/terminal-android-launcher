@@ -7,6 +7,8 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.github.terminallauncher.MainActivity
+import com.github.terminallauncher.platform.shell
+import com.github.terminallauncher.platform.waitFor
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,10 +32,21 @@ class TerminalScreenTest {
         assertTrue(printed("  app "))
     }
 
+    private companion object {
+        const val TIMEOUT_MS = 5_000L
+        const val PACKAGE = "com.github.terminallauncher"
+    }
+
     @Test
     fun back_doesNotCloseTheLauncher() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         assertFalse(compose.activity.isFinishing)
+        // A root Activity without a BackHandler would moveTaskToBack: the launcher must still be on top
+        val stillTop = waitFor(TIMEOUT_MS) {
+            shell("dumpsys activity activities").lineSequence()
+                .any { it.contains("topResumedActivity") && it.contains(PACKAGE) }
+        }
+        assertTrue("launcher no longer resumed after Back", stillTop)
     }
 }

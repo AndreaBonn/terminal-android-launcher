@@ -6,6 +6,7 @@ import com.github.terminallauncher.core.ProfileKind
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class ShortcutSourceTest {
@@ -13,9 +14,11 @@ class ShortcutSourceTest {
     private val catalog = AppCatalog(context).also { it.refresh() }
     private val source = LauncherShortcutSource(context.getSystemService(LauncherApps::class.java), catalog::resolve)
 
+    private val originalHome = homeHolder()
+
     @After
     fun restoreHomeRole() {
-        shell("cmd role add-role-holder android.app.role.HOME $PACKAGE 0")
+        setHomeHolder(originalHome)
     }
 
     @Test
@@ -25,8 +28,13 @@ class ShortcutSourceTest {
         val apps = catalog.apps.value.filter {
             it.profile == ProfileKind.MAIN && it.packageName in setOf("com.android.chrome", "com.android.settings")
         }
+        assumeTrue("neither Chrome nor Settings installed", apps.isNotEmpty())
         val found = apps.flatMap(source::shortcutsOf)
         assertTrue("no shortcuts in ${apps.map { it.label }}", found.isNotEmpty())
+        assertTrue("all labels blank: $found", found.all { it.label.isNotBlank() })
+        assertTrue("no enabled shortcut: $found", found.any { it.enabled })
+        assertTrue("shortcut of a foreign package: $found", found.all { it.app in apps })
+        assertTrue("blank shortcut id: $found", found.all { it.id.isNotBlank() })
     }
 
     @Test

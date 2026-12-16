@@ -1,7 +1,12 @@
 package com.github.terminallauncher.platform
 
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.terminallauncher.core.BatteryStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -16,18 +21,26 @@ class StatusSourceTest {
         shell("dumpsys battery reset")
     }
 
+    /**
+     * One collector for the whole test, registered before any change: a collector registered while the level is
+     * being changed can miss that broadcast (it reads the sticky value of before the change and is not in the
+     * receiver list of the change), which is how the test failed once in the full suite.
+     */
     @Test
-    fun batteryLevelChange_isEmittedWithinFiveSeconds() = runBlocking {
-        shell("dumpsys battery unplug")
-        shell("dumpsys battery set level 41")
-        withTimeout(TIMEOUT_MS) { statusFlow(context).first { it.battery?.level == 41 } }
-        val seen = withTimeout(TIMEOUT_MS) {
-            statusFlow(context).first { snapshot ->
-                if (snapshot.battery?.level == 41) shell("dumpsys battery set level 42")
-                snapshot.battery?.level == 42
-            }
+    fun batteryLevelChange_isEmittedWithinFiveSeconds() = runBlocking<Unit> {
+        val latest = MutableStateFlow<BatteryStatus?>(null)
+        val collector = launch(Dispatchers.Default) { statusFlow(context).collect { latest.value = it.battery } }
+        try {
+            withTimeout(TIMEOUT_MS) { latest.first { it != null } }
+            shell("dumpsys battery unplug")
+            shell("dumpsys battery set level 41")
+            withTimeout(TIMEOUT_MS) { latest.first { it?.level == 41 } }
+            shell("dumpsys battery set level 42")
+            val seen = withTimeout(TIMEOUT_MS) { latest.first { it?.level == 42 } }
+            assertEquals(false, seen?.charging)
+        } finally {
+            collector.cancelAndJoin()
         }
-        assertEquals(false, seen.battery?.charging)
     }
 
     private companion object {

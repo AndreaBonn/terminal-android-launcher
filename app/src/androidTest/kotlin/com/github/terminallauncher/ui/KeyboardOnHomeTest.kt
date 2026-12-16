@@ -2,7 +2,11 @@ package com.github.terminallauncher.ui
 
 import com.github.terminallauncher.platform.shell
 import com.github.terminallauncher.platform.waitFor
+import com.github.terminallauncher.platform.homeHolder
+import com.github.terminallauncher.platform.setHomeHolder
+import org.junit.AfterClass
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Test
 
@@ -19,6 +23,11 @@ class KeyboardOnHomeTest {
 
     @Test
     fun home_afterKeyboardDismissed_reopensIt() {
+        assumeTrue("no soft keyboard installed", shell("ime list -s").isNotBlank())
+        assumeTrue(
+            "soft keyboard hidden while a hardware one is attached",
+            shell("settings get secure show_ime_with_hard_keyboard").trim() == "1",
+        )
         shell("input keyevent KEYCODE_HOME")
         assertTrue("launcher not in front", waitFor(TIMEOUT_MS) { launcherInFront() })
         assertTrue("keyboard not shown at start", waitFor(TIMEOUT_MS) { keyboardShown() })
@@ -32,10 +41,19 @@ class KeyboardOnHomeTest {
         private const val TIMEOUT_MS = 5_000L
         private const val PACKAGE = "com.github.terminallauncher"
 
+        private var originalHome: String? = null
+
         @JvmStatic
         @BeforeClass
         fun holdHomeRole() {
-            shell("cmd role add-role-holder android.app.role.HOME $PACKAGE 0")
+            originalHome = homeHolder()
+            setHomeHolder(PACKAGE)
+        }
+
+        @JvmStatic
+        @AfterClass
+        fun restoreHomeRole() {
+            setHomeHolder(originalHome)
         }
     }
 }

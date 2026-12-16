@@ -8,7 +8,10 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.github.terminallauncher.MainActivity
 import com.github.terminallauncher.core.Messages
+import com.github.terminallauncher.platform.homeHolder
+import com.github.terminallauncher.platform.setHomeHolder
 import com.github.terminallauncher.platform.shell
+import com.github.terminallauncher.platform.userIdsByName
 import org.junit.AfterClass
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -74,24 +77,30 @@ class ProfilesTest {
         private const val TIMEOUT_MS = 15_000L
         private const val PACKAGE = "com.github.terminallauncher"
 
+        private var originalHome: String? = null
+        private var createdUserIds = emptyList<Int>()
+
         @JvmStatic
         @BeforeClass
         fun holdHomeRoleWithProfiles() {
-            shell("cmd role add-role-holder android.app.role.HOME $PACKAGE 0")
+            originalHome = homeHolder()
+            setHomeHolder(PACKAGE)
+            val before = userIdsByName()
             val users = shell("pm list users")
             if (":lavoro:" !in users) shell("pm create-user --profileOf 0 --managed lavoro")
             if (":privato:" !in users) {
                 shell("pm create-user --profileOf 0 --user-type android.os.usertype.profile.PRIVATE privato")
             }
-            Regex("UserInfo\\{(\\d+):(lavoro|privato):").findAll(shell("pm list users"))
-                .forEach { shell("am start-user ${it.groupValues[1]}") }
+            val after = userIdsByName()
+            createdUserIds = after.filterKeys { it !in before }.values.toList()
+            after.filterKeys { it == "lavoro" || it == "privato" }.values.forEach { shell("am start-user $it") }
         }
 
         @JvmStatic
         @AfterClass
-        fun leaveProfilesRunning() {
-            Regex("UserInfo\\{(\\d+):(lavoro|privato):").findAll(shell("pm list users"))
-                .forEach { shell("am start-user ${it.groupValues[1]}") }
+        fun restoreInitialState() {
+            createdUserIds.forEach { shell("pm remove-user $it") }
+            setHomeHolder(originalHome)
         }
     }
 }

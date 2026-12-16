@@ -3,6 +3,7 @@ package com.github.terminallauncher.platform
 import android.os.UserHandle
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.terminallauncher.core.ProfileKind
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
 import org.junit.Test
@@ -30,10 +31,22 @@ class ProfileKindTest {
     companion object {
         private const val PER_USER_RANGE = 100_000
 
+        private var originalHome: String? = null
+        private var createdUserIds = emptyList<Int>()
+
+        @JvmStatic
+        @AfterClass
+        fun restoreInitialState() {
+            createdUserIds.forEach { shell("pm remove-user $it") }
+            setHomeHolder(originalHome)
+        }
+
         @JvmStatic
         @BeforeClass
         fun createProfiles() {
-            shell("cmd role add-role-holder android.app.role.HOME com.github.terminallauncher 0")
+            originalHome = homeHolder()
+            setHomeHolder("com.github.terminallauncher")
+            val before = userIdsByName()
             val users = shell("pm list users")
             val types = mapOf(
                 "lavoro" to "--managed",
@@ -43,8 +56,9 @@ class ProfileKindTest {
             types.filterKeys { ":$it:" !in users }.forEach { (name, flag) ->
                 shell("pm create-user --profileOf 0 $flag $name")
             }
-            Regex("UserInfo\\{(\\d+):(lavoro|privato|clone):").findAll(shell("pm list users"))
-                .forEach { shell("am start-user ${it.groupValues[1]}") }
+            val after = userIdsByName()
+            createdUserIds = after.filterKeys { it !in before }.values.toList()
+            after.filterKeys { it in types }.values.forEach { shell("am start-user $it") }
         }
     }
 }

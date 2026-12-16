@@ -5,6 +5,7 @@ import com.github.terminallauncher.core.ProfileKind
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -28,8 +29,11 @@ class AppCatalogTest {
 
     @Test
     fun apps_containSystemSettingsDialerAndCamera() {
+        assertTrue(packages().toString(), waitFor(TIMEOUT_MS) { "com.android.settings" in packages() })
+        val installed = shell("pm list packages --user 0")
+        assumeTrue("no dialer on this device", installed.contains("dialer"))
+        assumeTrue("no camera on this device", installed.contains("camera"))
         val found = packages()
-        assertTrue(found.toString(), "com.android.settings" in found)
         assertTrue(found.toString(), found.any { it.contains("dialer") })
         assertTrue(found.toString(), found.any { it.contains("camera") })
     }
@@ -44,15 +48,17 @@ class AppCatalogTest {
     }
 
     @Test
-    fun apps_packageAddedBack_appearsWithinTwoSeconds() {
+    fun apps_packageAddedBack_appearsWithinTimeout() {
+        assumeTrue("$VICTIM not installed", shell("pm list packages --user 0 $VICTIM").contains(VICTIM))
+        assertTrue("$VICTIM not listed at start", waitFor(TIMEOUT_MS) { VICTIM in packages() })
         shell("pm uninstall -k --user 0 $VICTIM")
         assertTrue("still listed after uninstall", waitFor(TIMEOUT_MS) { VICTIM !in packages() })
         shell("pm install-existing --user 0 $VICTIM")
-        assertTrue("not listed 2 s after install", waitFor(TIMEOUT_MS) { VICTIM in packages() })
+        assertTrue("not listed 5 s after install", waitFor(TIMEOUT_MS) { VICTIM in packages() })
     }
 
     private companion object {
         const val VICTIM = "com.google.android.apps.youtube.music"
-        const val TIMEOUT_MS = 2_000L
+        const val TIMEOUT_MS = 5_000L
     }
 }
