@@ -1,0 +1,45 @@
+package com.github.terminallauncher.core
+
+enum class ProfileAction { PAUSE, RESUME }
+
+enum class PrivateAction { OPEN, CLOSE }
+
+/** A parsed input line. User-facing command names live in [CommandNames]. */
+sealed interface Command {
+    data class Open(val query: String) : Command
+    data object ListApps : Command
+    data class Help(val topic: String?) : Command
+    data object Clear : Command
+    data object History : Command
+    data class Info(val app: String) : Command
+    data class Uninstall(val app: String) : Command
+    data class Settings(val page: String?) : Command
+    data class Profile(val action: ProfileAction?) : Command
+    data class Private(val action: PrivateAction?) : Command
+    data object Empty : Command
+
+    /** A known command used with arguments it does not accept; `line` is what the user typed. */
+    data class Unknown(val line: String) : Command
+}
+
+/** Every command word in one place, so aliases and completion can tell commands from app names. */
+object CommandNames {
+    const val OPEN = "apri"
+    const val APPS = "app"
+    const val HELP = "aiuto"
+    const val CLEAR = "pulisci"
+    const val HISTORY = "cronologia"
+    const val INFO = "info"
+    const val UNINSTALL = "disinstalla"
+    const val SETTINGS = "impostazioni"
+    const val PROFILE = "profilo"
+    const val PRIVATE = "privato"
+
+    const val PROFILE_WORK = "lavoro"
+    const val PAUSE = "pausa"
+    const val RESUME = "riprendi"
+    const val PRIVATE_OPEN = "apri"
+    const val PRIVATE_CLOSE = "chiudi"
+
+    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE)
+}

@@ -1,0 +1,67 @@
+package com.github.terminallauncher.core
+
+/** Turns an input line into a [Command]. A first word that is not a command opens the app named by the line. */
+object CommandParser {
+    private const val QUOTE = '"'
+
+    fun parse(line: String): Command {
+        val tokens = tokenize(line)
+        if (tokens.isEmpty()) return Command.Empty
+        val name = tokens.first().lowercase()
+        val args = tokens.drop(1)
+        val rest = args.joinToString(" ").ifEmpty { null }
+        val unknown = Command.Unknown(line.trim())
+        return when (name) {
+            CommandNames.OPEN -> rest?.let(Command::Open) ?: unknown
+            CommandNames.APPS -> Command.ListApps
+            CommandNames.HELP -> Command.Help(rest?.lowercase())
+            CommandNames.CLEAR -> Command.Clear
+            CommandNames.HISTORY -> Command.History
+            CommandNames.INFO -> rest?.let(Command::Info) ?: unknown
+            CommandNames.UNINSTALL -> rest?.let(Command::Uninstall) ?: unknown
+            CommandNames.SETTINGS -> Command.Settings(rest?.lowercase())
+            CommandNames.PROFILE -> parseProfile(args) ?: unknown
+            CommandNames.PRIVATE -> parsePrivate(args) ?: unknown
+            else -> Command.Open(tokens.joinToString(" "))
+        }
+    }
+
+    /** Splits on whitespace; a double-quoted run is one token, an unclosed quote runs to the end of the line. */
+    fun tokenize(line: String): List<String> {
+        val tokens = mutableListOf<String>()
+        val current = StringBuilder()
+        var quoted = false
+        for (char in line) {
+            when {
+                char == QUOTE -> quoted = !quoted
+                char.isWhitespace() && !quoted -> flush(current, tokens)
+                else -> current.append(char)
+            }
+        }
+        flush(current, tokens)
+        return tokens
+    }
+
+    private fun flush(current: StringBuilder, tokens: MutableList<String>) {
+        if (current.isNotEmpty()) tokens.add(current.toString())
+        current.clear()
+    }
+
+    private fun parseProfile(args: List<String>): Command? {
+        if (args.isEmpty()) return Command.Profile(null)
+        if (args.size != 2 || args[0].lowercase() != CommandNames.PROFILE_WORK) return null
+        return when (args[1].lowercase()) {
+            CommandNames.PAUSE -> Command.Profile(ProfileAction.PAUSE)
+            CommandNames.RESUME -> Command.Profile(ProfileAction.RESUME)
+            else -> null
+        }
+    }
+
+    private fun parsePrivate(args: List<String>): Command? = when {
+        args.isEmpty() -> Command.Private(null)
+        args.size != 1 -> null
+        args[0].lowercase() == CommandNames.PRIVATE_OPEN -> Command.Private(PrivateAction.OPEN)
+        args[0].lowercase() == CommandNames.PRIVATE_CLOSE -> Command.Private(PrivateAction.CLOSE)
+        else -> null
+    }
+}
