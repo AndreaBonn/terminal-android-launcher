@@ -1,10 +1,14 @@
 package com.github.terminallauncher
 
+import android.Manifest
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import com.github.terminallauncher.core.Dispatcher
 import com.github.terminallauncher.core.Services
 import com.github.terminallauncher.core.WidgetController
 import com.github.terminallauncher.platform.AliasRepository
+import com.github.terminallauncher.platform.AndroidVoiceRecognizer
 import com.github.terminallauncher.platform.AndroidWidgetHost
 import com.github.terminallauncher.platform.AppLauncher
 import com.github.terminallauncher.platform.FileStore
@@ -15,6 +19,7 @@ import com.github.terminallauncher.platform.SystemLauncherGateway
 import com.github.terminallauncher.platform.WidgetRepository
 import com.github.terminallauncher.ui.TerminalExtras
 import com.github.terminallauncher.ui.TerminalViewModel
+import com.github.terminallauncher.ui.VoiceDeps
 
 /** Builds the ViewModel's collaborators from app-scoped objects only, so no Activity is captured. */
 fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): TerminalViewModel.Factory {
@@ -39,6 +44,11 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         aliasNames = { aliases.book.entries.keys.toList() },
         widgetSlots = { widgets.board.slots },
         pruneWidgets = widgets::prune,
+        voice = VoiceDeps(
+            recognizer = AndroidVoiceRecognizer(app),
+            probe = app.voice,
+            permitted = { ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
+        ),
     )
     val dispatcher = Dispatcher(apps = { catalog.apps.value }, services = services)
     return TerminalViewModel.Factory(dispatcher, { catalog.apps.value }, settings.flow, extras)

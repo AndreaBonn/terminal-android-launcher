@@ -1,5 +1,6 @@
 package com.github.terminallauncher
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
@@ -25,6 +26,7 @@ import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.LocalWidgetViews
 import com.github.terminallauncher.ui.TerminalViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -36,6 +38,10 @@ class MainActivity : ComponentActivity() {
 
     private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.onSystemResult(it.resultCode == RESULT_OK)
+    }
+
+    private val recordAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.voice.onPermission(it)
     }
 
     // The factory runs once per ViewModel, which outlives this Activity: it captures only app-scoped objects
@@ -60,6 +66,8 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // The ViewModel reads the catalog when the input changes; an install with the input still needs this
                 launch { catalog.apps.collect { viewModel.onAppsChanged() } }
+                // drop(1): the count already reached was asked by this or a previous Activity, never twice
+                launch { viewModel.voice.permissionRequests.drop(1).collect { recordAudio.launch(Manifest.permission.RECORD_AUDIO) } }
                 viewModel.ui.map { it.systemScreen }.distinctUntilChanged().collect { it?.let(::openSystemScreen) }
             }
         }
@@ -98,6 +106,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        viewModel.voice.close()
         widgetHost.stopListening()
         catalog.stop()
         super.onStop()

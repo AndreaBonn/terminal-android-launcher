@@ -14,6 +14,8 @@ import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.Scrollback
 import com.github.terminallauncher.core.SystemScreen
 import com.github.terminallauncher.core.UiEffect
+import com.github.terminallauncher.core.VoiceAction
+import com.github.terminallauncher.core.VoiceStep
 import com.github.terminallauncher.core.WidgetSlot
 import com.github.terminallauncher.core.TerminalLine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,7 @@ data class TerminalExtras(
     val widgetSlots: () -> List<WidgetSlot> = { emptyList() },
     /** Drops widgets whose app was uninstalled; returns a line for each one dropped. */
     val pruneWidgets: () -> List<String> = { emptyList() },
+    val voice: VoiceDeps = VoiceDeps(),
 )
 
 /**
@@ -56,6 +59,7 @@ class TerminalViewModel(
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
     private var history = History()
     private var pendingRequest: UiEffect.SystemRequest? = null
+    val voice = VoiceController(extras.voice, ::onVoiceStep)
 
     fun onInputChange(text: String) {
         if (state.value.booting) finishBoot()
@@ -121,6 +125,34 @@ class TerminalViewModel(
             null -> Unit
         }
     }
+
+    /** Answer Q2: a heard line runs as if typed and sent, or waits in the prompt with the keyboard up. */
+    private fun onVoiceStep(step: VoiceStep) {
+        if (step.lines.isNotEmpty()) show(Reply.text(*step.lines.toTypedArray()))
+        when (val action = step.action) {
+            is VoiceAction.Run -> runSpoken(action.line)
+            is VoiceAction.Fill -> fillSpoken(action.line)
+            VoiceAction.Ignore, null -> Unit
+        }
+    }
+
+    /** Decision N1: the spoken line runs; what the user had typed goes back in the prompt. */
+    private fun runSpoken(line: String) {
+        val typed = state.value.input
+        state.update { it.copy(input = line) }
+        submit()
+        if (typed.isNotBlank()) onInputChange(typed)
+    }
+
+    /** Decision N1: the spoken line waits in the prompt; what the user had typed is one Up away in the history. */
+    private fun fillSpoken(line: String) {
+        val typed = state.value.input
+        if (typed.isNotBlank()) history = history.add(typed)
+        onInputChange(line)
+        state.update { it.copy(focusRequest = it.focusRequest + 1) }
+    }
+
+    override fun onCleared() = voice.close()
 
     /** The app catalog changed (install, uninstall, profile paused): the chips of the typed text follow it. */
     fun onAppsChanged() = state.update { it.copy(suggestions = suggestionsFor(it.input)) }

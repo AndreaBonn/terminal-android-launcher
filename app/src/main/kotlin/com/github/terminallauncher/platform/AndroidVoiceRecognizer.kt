@@ -59,6 +59,12 @@ class AndroidVoiceRecognizer(private val context: Context) : VoiceRecognizer {
         currentEmit = null
     }
 
+    override fun close() {
+        cancel()
+        downloader?.destroy()
+        downloader = null
+    }
+
     override fun downloadModel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         downloader?.destroy()

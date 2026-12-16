@@ -14,4 +14,7 @@ interface VoiceRecognizer {
     fun cancel()
 
     fun downloadModel()
+
+    /** The owner is going away: drop the session and anything else bound to the service. */
+    fun close() = cancel()
 }
