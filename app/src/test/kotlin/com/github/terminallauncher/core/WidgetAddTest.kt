@@ -254,18 +254,36 @@ class WidgetAddTest {
     }
 
     @Test
-    fun prune_whenTheBoardCannotBeSaved_keepsTheGoneWidgetsId() {
+    fun prune_whenTheBoardCannotBeSaved_saysWhichWidgetWentAndKeepsItsId() {
         val host = FakeHost(allowed = true, configure = false)
-        val readOnly = MemoryWidgets(writable = false)
-        val widgets = WidgetController(host, readOnly)
+        val widgets = controller(host)
         widgets.add("orologio")
-        val id = readOnly.board.slots.single().appWidgetId
+        val id = store.board.slots.single().appWidgetId
         host.uninstalled += "clock/.Digital"
+        store.writable = false
 
         val lines = widgets.prune()
 
-        assertEquals(emptyList<String>(), lines)
+        assertEquals(listOf("${Messages.widgetGone("clock/.Digital")}; ${Messages.NOT_SAVED}"), lines)
         assertTrue(id in host.live)
+        assertEquals(emptyList<String>(), widgets.prune()) // widgets.json still holds the slot: its id is in use
+        widgets.purgeOrphans()
+        assertTrue(id in host.live)
+    }
+
+    @Test
+    fun prune_unsavedDrop_isCompletedByTheNextSave() {
+        val host = FakeHost(allowed = true, configure = false)
+        val widgets = controller(host)
+        widgets.add("orologio")
+        val id = store.board.slots.single().appWidgetId
+        host.uninstalled += "clock/.Digital"
+        store.writable = false
+        widgets.prune()
+        store.writable = true
+        widgets.add("orologio")
+
+        assertTrue(id !in host.live)
     }
 
     @Test

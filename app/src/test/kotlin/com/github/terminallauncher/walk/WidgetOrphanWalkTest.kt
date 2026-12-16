@@ -17,18 +17,6 @@ class WidgetOrphanWalkTest {
         var missed = false
         var duplicate = false
 
-        /**
-         * Ids of slots the user removed: in use while widgets.json still holds them, whatever their app. Derived
-         * from plan.md:137 ("id che nessun widget del pannello usa": the file still uses it) and, for the gone-app
-         * case, from the prune KDoc; not from an independent spec.
-         */
-        val removed = mutableSetOf<Int>()
-
-        fun remove(number: Int) {
-            rig.store.board.slots.getOrNull(number - 1)?.let { removed += it.appWidgetId }
-            rig.type("widget rimuovi $number")
-        }
-
         fun orphans(): Set<Int> = rig.host.live - rig.store.board.slots.map { it.appWidgetId }.toSet() - rig.awaitedIds()
 
         /** assets/plan.md:138-139: orphan ids are reported once per change, at the next Home or start. */
@@ -36,14 +24,12 @@ class WidgetOrphanWalkTest {
             // A new process starts with an empty scrollback and has told the user nothing yet
             val before = if (restart) 0 else rig.vm.ui.value.lines.size
             if (restart) seenAtPrune = emptySet()
-            // WidgetController.prune KDoc: a slot whose drop could not be saved turns orphan from the next prune
             val slotIds = (if (restart) rig.store.disk else rig.store.board).slots.map { it.appWidgetId }.toSet()
             action()
             val told = rig.vm.ui.value.lines.drop(before).any { it.text.startsWith(ORPHAN_LINE) }
-            // assets/plan.md:137: an orphan is an id no widget uses; one widgets.json still holds is in use
-            val onDisk = rig.store.disk.slots
-                .filter { it.appWidgetId in removed || it.provider !in rig.host.uninstalled }
-                .map { it.appWidgetId }
+            // assets/plan.md:137: an orphan is an id no widget uses; one widgets.json still holds is in use, whether
+            // the user removed it or its app is gone (decision D2, 2026-12-16)
+            val onDisk = rig.store.disk.slots.map { it.appWidgetId }
             val now = rig.host.live - slotIds - onDisk.toSet() - rig.awaitedIds()
             val due = now.isNotEmpty() && now != seenAtPrune
             if (due && !told) missed = true
@@ -97,7 +83,7 @@ class WidgetOrphanWalkTest {
                 it.rig.host.allowed = true
             }
         },
-        "remove1" to atPrompt { it.remove(1) },
+        "remove1" to atPrompt { it.rig.type("widget rimuovi 1") },
         "purge" to atPrompt { it.rig.type("widget pulisci") },
         "home" to atPrompt { sys -> sys.pruned { sys.rig.vm.onHome() } },
         "restart" to { sys -> sys.pruned(restart = true) { sys.rig.restart() } },

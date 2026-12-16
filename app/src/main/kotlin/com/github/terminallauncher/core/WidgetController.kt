@@ -79,18 +79,19 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
      * deleted here: a damaged widgets.json empties the board, and the system cannot tell a widget whose app is
      * updating from an id left by an interrupted add, so only purgeOrphans() deletes them, at the user's word.
      * A gone widget's id is deleted only once the board without it is saved: otherwise it would come back from
-     * disk at the next start with its id already deleted. After a failed save the repository no longer holds the
-     * slot in memory, so its id shows up as one of the reported ids until a restart retries the drop.
+     * disk at the next start with its id already deleted. After a failed save the drop waits, as an unsaved
+     * removal does, for the next save, and the user reads that it holds only until a restart.
      */
     fun prune(): List<String> {
         val slots = store.board.slots
         val gone = slots.filter(host::isGone)
-        val dropped = if (gone.isNotEmpty() && save(WidgetBoard(slots - gone.toSet()))) gone else emptyList()
-        dropped.forEach { host.delete(it.appWidgetId) }
-        val orphans = orphans(slots - dropped.toSet())
+        val saved = gone.isEmpty() || save(WidgetBoard(slots - gone.toSet()))
+        gone.forEach { if (saved || it.appWidgetId !in savedIds) host.delete(it.appWidgetId) else unsavedRemovals += it.appWidgetId }
+        val orphans = orphans(slots - gone.toSet())
         val report = orphans.takeIf { it.isNotEmpty() && it != reportedOrphans }
         reportedOrphans = orphans
-        return dropped.map { Messages.widgetGone(it.provider) } + listOfNotNull(report?.let { Messages.widgetOrphans(it.size) })
+        val goneLines = gone.map { if (saved) Messages.widgetGone(it.provider) else "${Messages.widgetGone(it.provider)}; ${Messages.NOT_SAVED}" }
+        return goneLines + listOfNotNull(report?.let { Messages.widgetOrphans(it.size) })
     }
 
     /** `widget pulisci`: deletes the ids that show a widget no slot uses. */
