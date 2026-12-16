@@ -57,7 +57,8 @@ object VoiceSession {
     /** A press while busy is the way out of a recognizer or a dialog that never answers. */
     private fun pressIn(state: VoiceState, press: VoiceEvent.Press): VoiceStep = when (state.phase) {
         VoicePhase.IDLE -> press(state, press)
-        VoicePhase.ASKING_PERMISSION -> VoiceStep(state, listOf(VoiceEffect.RequestPermission))
+        // A second dialog over the first answers the first as refused; its answer still arrives and is told
+        VoicePhase.ASKING_PERMISSION -> VoiceStep(idle(state), lines = listOf(Messages.VOICE_PERMISSION_PENDING))
         else -> VoiceStep(idle(state), listOf(VoiceEffect.Cancel), listOf(Messages.VOICE_CANCELLED))
     }
 
@@ -88,8 +89,10 @@ object VoiceSession {
     }
 
     private fun permission(state: VoiceState, granted: Boolean): VoiceStep {
-        if (state.phase != VoicePhase.ASKING_PERMISSION) return VoiceStep(state)
-        // The finger left the mic while the dialog was up: the user holds it again to speak
+        // Busy with a new session: the answer of an older dialog changes nothing the user is doing now
+        if (state.phase != VoicePhase.ASKING_PERMISSION && state.phase != VoicePhase.IDLE) return VoiceStep(state)
+        // The finger left the mic while the dialog was up: the user holds it again to speak. Also when the
+        // session stopped waiting (pressed again, process recreated): the user still reads the answer
         return VoiceStep(idle(state), lines = listOf(if (granted) Messages.VOICE_PERMISSION_GRANTED else Messages.VOICE_PERMISSION_DENIED))
     }
 

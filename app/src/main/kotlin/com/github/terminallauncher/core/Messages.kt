@@ -154,6 +154,7 @@ object Messages {
     const val VOICE_NOTHING_HEARD = "microfono: non ho sentito niente"
     const val VOICE_NO_MODEL = "microfono: modello italiano non disponibile (scrivi voce)"
     const val VOICE_SERVICE_ERROR = "microfono: il riconoscimento vocale non risponde, riprova"
+    const val VOICE_PERMISSION_PENDING = "microfono: prima rispondi alla richiesta del permesso"
     const val VOICE_CANCELLED = "microfono: ascolto annullato"
     const val VOICE_AUDIO_BUSY = "microfono: non riesco a registrare, forse lo usa un'altra app"
     const val VOICE_NO_NETWORK = "microfono: il servizio di sistema non raggiunge la rete (scrivi voce)"

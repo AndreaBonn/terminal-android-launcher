@@ -75,9 +75,10 @@ class VoiceSessionWalkTest {
         rules = mapOf(
             // Plan T4 (approved 2026-12-16): releasing before the listening starts does not leave the mic open
             "the recognizer runs only in a busy phase" to Rule({ it.open == (it.phase in busy) }, Obs(VoicePhase.IDLE, true, false, true, false, false)),
-            "the permission dialog is up only while asking" to Rule(
-                { it.dialog == (it.phase == VoicePhase.ASKING_PERMISSION) },
-                Obs(VoicePhase.IDLE, false, true, false, false, false),
+            // A press while asking leaves the dialog up and the session idle; its answer is still told (D3, D4)
+            "asking has a dialog to answer" to Rule(
+                { it.phase != VoicePhase.ASKING_PERMISSION || it.dialog },
+                Obs(VoicePhase.ASKING_PERMISSION, false, false, false, false, false),
             ),
             // Plan T4: every way the mic stops has its message; ui-ux.md, no state without a message
             "every stop says why" to Rule({ !it.silentStop }, Obs(VoicePhase.IDLE, false, false, true, false, true)),
@@ -115,7 +116,8 @@ class VoiceSessionWalkTest {
     fun walk_transitionsMatchThePlan() {
         val expected = setOf(
             "IDLE --press--> ASKING_PERMISSION", "IDLE --press--> STARTING",
-            "ASKING_PERMISSION --grant--> IDLE", "ASKING_PERMISSION --deny--> IDLE",
+            "ASKING_PERMISSION --grant--> IDLE", "ASKING_PERMISSION --deny--> IDLE", "ASKING_PERMISSION --press--> IDLE",
+            "IDLE --grant--> IDLE", "IDLE --deny--> IDLE",
         ) + listOf("STARTING", "LISTENING", "RECOGNIZING").flatMap { busy ->
             listOf("heard", "failed", "heardEmpty", "press").map { "$busy --$it--> IDLE" }
         } + setOf(

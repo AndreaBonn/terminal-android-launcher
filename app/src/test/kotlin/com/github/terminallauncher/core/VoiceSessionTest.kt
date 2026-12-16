@@ -112,18 +112,26 @@ class VoiceSessionTest {
         assertEquals(VoicePhase.IDLE, steps.last().state.phase)
     }
 
-    /** A permission dialog lost without an answer (activity recreated) must not lock the mic either. */
+    /** A second dialog over the first would answer the first as refused: the press only says to answer it. */
     @Test
-    fun pressWhileAskingPermission_asksAgain() {
+    fun pressWhileAskingPermission_doesNotOpenASecondDialog() {
         val steps = run(VoiceEvent.Press(onDevice, permitted = false), VoiceEvent.Press(onDevice, permitted = false))
-        assertEquals(listOf(VoiceEffect.RequestPermission), steps.last().effects)
-        assertEquals(VoicePhase.ASKING_PERMISSION, steps.last().state.phase)
+        assertEquals(emptyList<VoiceEffect>(), steps.last().effects)
+        assertEquals(listOf(Messages.VOICE_PERMISSION_PENDING), steps.last().lines)
+        assertEquals(VoicePhase.IDLE, steps.last().state.phase)
+    }
+
+    /** The answer of a dialog the session no longer waits for (pressed again, process recreated) is still told. */
+    @Test
+    fun aPermissionAnswerWhenIdle_isStillTold() {
+        assertEquals(listOf(Messages.VOICE_PERMISSION_GRANTED), VoiceSession.next(VoiceState(), VoiceEvent.Permission(true)).lines)
+        assertEquals(listOf(Messages.VOICE_PERMISSION_DENIED), VoiceSession.next(VoiceState(), VoiceEvent.Permission(false)).lines)
     }
 
     @Test
     fun recognizerEvents_whenNoSessionRuns_changeNothing() {
         val idle = VoiceState()
-        for (event in listOf(VoiceEvent.Ready, VoiceEvent.Heard("chrome"), VoiceEvent.Failed(VoiceError.SERVICE), VoiceEvent.Permission(true))) {
+        for (event in listOf(VoiceEvent.Ready, VoiceEvent.Heard("chrome"), VoiceEvent.Failed(VoiceError.SERVICE))) {
             assertEquals(VoiceStep(idle), VoiceSession.next(idle, event))
         }
     }
