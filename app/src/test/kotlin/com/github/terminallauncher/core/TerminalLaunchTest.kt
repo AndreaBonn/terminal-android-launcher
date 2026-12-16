@@ -14,6 +14,7 @@ class TerminalLaunchTest {
     private val dispatcher = Dispatcher(
         apps = { listOf(calculator, calcio, chrome) },
         opener = { app -> opened += app; TerminalLine(Messages.launched(app.label)) },
+        profiles = NoProfiles,
     )
 
     private fun run(line: String, history: List<String> = listOf(line)) = dispatcher.handle(line, history)
@@ -73,6 +74,11 @@ class TerminalLaunchTest {
     }
 
     @Test
+    fun profileCommand_isRoutedToProfiles() {
+        assertEquals(listOf(Messages.NO_WORK_PROFILE), texts(run("profilo")))
+    }
+
+    @Test
     fun knownCommandWithWrongArguments_isCommandNotFound() {
         assertEquals(listOf(Messages.commandNotFound("profilo vola")), texts(run("profilo vola")))
     }
@@ -81,4 +87,13 @@ class TerminalLaunchTest {
     fun emptyLine_printsNothing() {
         assertTrue(run("").lines.isEmpty())
     }
+}
+
+/** A phone with neither work profile nor Private space. */
+object NoProfiles : ProfileControl {
+    override fun workState() = ProfileState.ABSENT
+    override fun privateState() = ProfileState.ABSENT
+    override fun setWorkPaused(paused: Boolean) = ProfileResult.DENIED
+    override fun setPrivateOpen(open: Boolean) = ProfileResult.DENIED
+    override fun openPrivateSettings() = false
 }

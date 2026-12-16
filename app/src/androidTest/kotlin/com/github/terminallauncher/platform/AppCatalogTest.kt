@@ -1,6 +1,7 @@
 package com.github.terminallauncher.platform
 
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.terminallauncher.core.ProfileKind
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,7 +24,7 @@ class AppCatalogTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { catalog.stop() }
     }
 
-    private fun packages() = catalog.apps.value.map { it.packageName }.toSet()
+    private fun packages() = catalog.apps.value.filter { it.profile == ProfileKind.MAIN }.map { it.packageName }.toSet()
 
     @Test
     fun apps_containSystemSettingsDialerAndCamera() {
@@ -39,7 +40,7 @@ class AppCatalogTest {
             "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER",
         ).lineSequence().first()
         val expected = Regex("^(\\d+) activities found").find(header)!!.groupValues[1].toInt()
-        assertEquals(expected, catalog.apps.value.count { !it.isSynthetic })
+        assertEquals(expected, catalog.apps.value.count { !it.isSynthetic && it.profile == ProfileKind.MAIN })
     }
 
     @Test

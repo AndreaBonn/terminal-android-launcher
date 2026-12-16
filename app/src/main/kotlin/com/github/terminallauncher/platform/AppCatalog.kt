@@ -1,25 +1,31 @@
 package com.github.terminallauncher.platform
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import androidx.core.content.ContextCompat
 import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.Messages
 import com.github.terminallauncher.core.ProfileKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Every launchable activity of the main profile, system and third-party alike, kept current by a
- * LauncherApps.Callback between [start] and [stop]. No filter by origin: what the system launcher shows, we show.
+ * Every launchable activity of every profile the launcher can see (main, work, Private space), system and
+ * third-party alike; apps of a paused or locked profile are left out. Kept current between [start] and [stop]
+ * by a LauncherApps.Callback and by the profile availability broadcasts.
  */
-class AppCatalog(context: Context) {
+class AppCatalog(private val context: Context, private val profiles: ProfileManager = ProfileManager(context)) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
     private val state = MutableStateFlow<List<AppEntry>>(emptyList())
@@ -33,20 +39,29 @@ class AppCatalog(context: Context) {
         override fun onPackagesUnavailable(packages: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
     }
 
+    private val profileReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refresh()
+    }
+
     /** Call on the main thread, from Activity.onStart. */
     fun start() {
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        // System broadcasts reach a not-exported receiver; nothing else can send them to us
+        ContextCompat.registerReceiver(context, profileReceiver, profileFilter(), ContextCompat.RECEIVER_NOT_EXPORTED)
         refresh()
     }
 
     fun stop() {
         launcherApps.unregisterCallback(callback)
+        context.unregisterReceiver(profileReceiver)
     }
 
     fun refresh() {
-        val user = Process.myUserHandle()
-        val serial = userManager.getSerialNumberForUser(user)
-        state.value = launcherApps.getActivityList(null, user).map { it.toEntry(serial, ProfileKind.MAIN) }
+        state.value = launcherApps.profiles.filterNot(profiles::isPaused).flatMap { user ->
+            val serial = userManager.getSerialNumberForUser(user)
+            val kind = profiles.kindOf(user)
+            launcherApps.getActivityList(null, user).map { it.toEntry(serial, kind) }
+        }
     }
 
     /** The component and user to launch for [entry], or null if its profile no longer exists. */
@@ -57,15 +72,32 @@ class AppCatalog(context: Context) {
 
     private fun LauncherActivityInfo.toEntry(serial: Long, profile: ProfileKind): AppEntry {
         val synthetic = componentName.className == SYNTHETIC_ACTIVITY
-        val name = label.toString()
+        val marks = listOfNotNull(
+            Messages.WORK_MARK.takeIf { profile == ProfileKind.WORK },
+            Messages.PRIVATE_MARK.takeIf { profile == ProfileKind.PRIVATE },
+            SYNTHETIC_MARK.takeIf { synthetic },
+        )
         return AppEntry(
-            label = if (synthetic) "$name $SYNTHETIC_MARK" else name,
+            label = (listOf(label.toString()) + marks).joinToString(" "),
             packageName = componentName.packageName,
             activityName = componentName.className,
             userSerial = serial,
             profile = profile,
             isSynthetic = synthetic,
         )
+    }
+
+    private fun profileFilter() = IntentFilter().apply {
+        addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+        addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+        addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
+        addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            addAction(Intent.ACTION_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
+            addAction(Intent.ACTION_PROFILE_ADDED)
+            addAction(Intent.ACTION_PROFILE_REMOVED)
+        }
     }
 
     private companion object {

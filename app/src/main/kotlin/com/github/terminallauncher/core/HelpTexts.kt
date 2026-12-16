@@ -9,6 +9,8 @@ object HelpTexts {
         "  app               elenca le app",
         "  cronologia        ultimi comandi",
         "  pulisci           svuota lo schermo",
+        "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
+        "  privato [apri|chiudi]            spazio privato (lo sblocco lo chiede il sistema)",
         "  aiuto [argomento] questa guida",
         "Tab completa, frecce su e giù scorrono la cronologia",
     )

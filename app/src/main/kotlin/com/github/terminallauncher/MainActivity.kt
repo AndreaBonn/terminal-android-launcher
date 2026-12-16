@@ -10,16 +10,18 @@ import androidx.activity.viewModels
 import com.github.terminallauncher.core.Dispatcher
 import com.github.terminallauncher.platform.AppCatalog
 import com.github.terminallauncher.platform.AppLauncher
+import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemLauncherGateway
 import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.TerminalViewModel
 
 class MainActivity : ComponentActivity() {
-    private val catalog by lazy { AppCatalog(applicationContext) }
+    private val profiles by lazy { ProfileManager(applicationContext) }
+    private val catalog by lazy { AppCatalog(applicationContext, profiles) }
 
     private val viewModel: TerminalViewModel by viewModels {
         val launcher = AppLauncher(SystemLauncherGateway(getSystemService(LauncherApps::class.java)), catalog::resolve)
-        TerminalViewModel.Factory(Dispatcher(apps = { catalog.apps.value }, opener = launcher)) { catalog.apps.value }
+        TerminalViewModel.Factory(Dispatcher(apps = { catalog.apps.value }, opener = launcher, profiles = profiles)) { catalog.apps.value }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

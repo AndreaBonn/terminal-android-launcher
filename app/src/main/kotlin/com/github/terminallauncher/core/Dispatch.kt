@@ -12,6 +12,7 @@ fun interface AppOpener {
 class Dispatcher(
     private val apps: () -> List<AppEntry>,
     private val opener: AppOpener,
+    private val profiles: ProfileControl,
 ) : CommandHandler {
 
     override fun handle(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
@@ -21,6 +22,7 @@ class Dispatcher(
         Command.History -> historyReply(history)
         is Command.Help -> helpReply(command.topic)
         is Command.Open -> openByName(command.query)
+        is Command.Profile, is Command.Private -> ProfileCommands.reply(command, profiles)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
         else -> Reply.error(Messages.NOT_YET_AVAILABLE)
     }
