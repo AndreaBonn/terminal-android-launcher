@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Every launchable activity of every profile the launcher can see (main, work, Private space), system and
- * third-party alike; apps of a paused or locked profile are left out. Kept current between [start] and [stop]
+ * third-party alike; apps of a paused or locked profile are left out, and so is the launcher itself: opening it
+ * from itself does nothing, while its name made short queries ambiguous ("chr" matched "Terminal Launcher").
+ * Kept current between [start] and [stop]
  * by a LauncherApps.Callback and by the profile availability broadcasts.
  */
 class AppCatalog(private val context: Context, private val profiles: ProfileManager = ProfileManager(context)) {
@@ -73,7 +75,7 @@ class AppCatalog(private val context: Context, private val profiles: ProfileMana
                 val serial = userManager.getSerialNumberForUser(user)
                 val kind = profiles.kindOf(user)
                 launcherApps.getActivityList(null, user).map { it.toEntry(serial, kind) }
-            },
+            }.filterNot { it.packageName == context.packageName },
         )
     }
 

@@ -39,12 +39,21 @@ class AppCatalogTest {
     }
 
     @Test
-    fun apps_nonSyntheticCount_equalsLauncherActivitiesOfPackageManager() {
-        val header = shell(
+    fun apps_nonSyntheticCount_equalsLauncherActivitiesOfOtherPackages() {
+        val output = shell(
             "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER",
-        ).lineSequence().first()
-        val expected = Regex("^(\\d+) activities found").find(header)!!.groupValues[1].toInt()
-        assertEquals(expected, catalog.apps.value.count { !it.isSynthetic && it.profile == ProfileKind.MAIN })
+        )
+        val all = Regex("^(\\d+) activities found").find(output.lineSequence().first())!!.groupValues[1].toInt()
+        // The launcher's own LAUNCHER activity is in PackageManager's count but deliberately not in the catalog
+        val own = output.lines().count { it.trim().startsWith("${context.packageName}/") }
+        assertEquals(1, own)
+        assertEquals(all - own, catalog.apps.value.count { !it.isSynthetic && it.profile == ProfileKind.MAIN })
+    }
+
+    @Test
+    fun apps_doNotListTheLauncherItself() {
+        assertTrue(waitFor(TIMEOUT_MS) { "com.android.settings" in packages() })
+        assertTrue(packages().toString(), context.packageName !in packages())
     }
 
     @Test
