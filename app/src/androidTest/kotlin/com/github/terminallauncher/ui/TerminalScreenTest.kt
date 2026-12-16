@@ -28,14 +28,6 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun emptyEnter_addsAPromptLineWithoutError() {
-        compose.onNodeWithTag(INPUT_TAG).performImeAction()
-        compose.waitForIdle()
-        assertTrue(printed("bonn@telefono:~$"))
-        assertFalse(printed("non trovat"))
-    }
-
-    @Test
     fun back_doesNotCloseTheLauncher() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()

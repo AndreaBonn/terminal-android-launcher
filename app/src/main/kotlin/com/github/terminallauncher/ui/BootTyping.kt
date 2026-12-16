@@ -1,5 +1,6 @@
 package com.github.terminallauncher.ui
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,4 +40,10 @@ object BootGate {
     private var played = false
 
     fun claim(): Boolean = !played.also { played = true }
+
+    /** Tests run many screens in one process; each boot test starts from a fresh process state. */
+    @VisibleForTesting
+    fun reset() {
+        played = false
+    }
 }

@@ -35,7 +35,17 @@ class BootSequenceTest {
     }
 
     @Test
+    fun firstScreenOfTheProcess_withAnimations_plays() {
+        BootGate.reset()
+        val viewModel = viewModel()
+        compose.setContent { TerminalScreen(viewModel, animationsEnabled = true) }
+        compose.waitForIdle()
+        assertTrue(shown(BootSequence.LINES.last()))
+    }
+
+    @Test
     fun animationsOff_noBootLines() {
+        BootGate.reset()
         val viewModel = viewModel()
         compose.setContent { TerminalScreen(viewModel, animationsEnabled = false) }
         compose.waitForIdle()
