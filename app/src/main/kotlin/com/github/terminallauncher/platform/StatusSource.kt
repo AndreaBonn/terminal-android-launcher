@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import androidx.core.content.ContextCompat
+import com.github.terminallauncher.core.BatteryOrder
 import com.github.terminallauncher.core.BatteryStatus
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -22,9 +23,17 @@ data class StatusSnapshot(val now: LocalDateTime, val battery: BatteryStatus?)
  */
 fun statusFlow(context: Context): Flow<StatusSnapshot> = callbackFlow {
     var battery: BatteryStatus? = null
+    var sequence: Int? = null
+    // A battery intent older than the one already shown is dropped (core/BatteryOrder)
+    fun apply(intent: Intent) {
+        val incoming = intent.getIntExtra(EXTRA_SEQUENCE, -1).takeIf { it >= 0 }
+        if (BatteryOrder.isStale(incoming, sequence)) return
+        incoming?.let { sequence = it }
+        battery = batteryOf(intent)
+    }
     val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_BATTERY_CHANGED) battery = batteryOf(intent)
+            if (intent.action == Intent.ACTION_BATTERY_CHANGED) apply(intent)
             trySend(StatusSnapshot(LocalDateTime.now(), battery))
         }
     }
@@ -36,7 +45,7 @@ fun statusFlow(context: Context): Flow<StatusSnapshot> = callbackFlow {
     }
     // The battery intent is sticky: registering returns the last value at once
     ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        ?.let { battery = batteryOf(it) }
+        ?.let(::apply)
     trySend(StatusSnapshot(LocalDateTime.now(), battery))
     awaitClose { context.unregisterReceiver(receiver) }
 }
@@ -50,3 +59,6 @@ private fun batteryOf(intent: Intent): BatteryStatus? {
 }
 
 private const val PERCENT = 100
+
+// BatteryService puts its sequence number under this key; there is no public constant for it
+private const val EXTRA_SEQUENCE = "seq"
