@@ -1,6 +1,8 @@
 package com.github.terminallauncher.platform
 
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.terminallauncher.MainActivity
 import com.github.terminallauncher.core.BatteryStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -26,10 +28,16 @@ class StatusSourceTest {
     /**
      * One collector for the whole test, registered before any change: a collector registered while the level is
      * being changed can miss that broadcast (it reads the sticky value of before the change and is not in the
-     * receiver list of the change), which is how the test failed once in the full suite.
+     * receiver list of the change), which is how the test failed once in the full suite. The launcher shows in
+     * front while it collects, as in use: ACTION_BATTERY_CHANGED is deferred to a process in the background
+     * (DEFERRAL_POLICY_UNTIL_ACTIVE), which made this test time out without an activity.
      */
     @Test
-    fun batteryLevelChange_isEmittedWithinFiveSeconds() = runBlocking<Unit> {
+    fun batteryLevelChange_isEmittedWithinFiveSeconds() = ActivityScenario.launch(MainActivity::class.java).use {
+        collectBatteryChanges()
+    }
+
+    private fun collectBatteryChanges() = runBlocking<Unit> {
         val latest = MutableStateFlow<BatteryStatus?>(null)
         val collector = launch(Dispatchers.Default) { statusFlow(context).collect { latest.value = it.battery } }
         try {
