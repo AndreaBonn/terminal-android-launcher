@@ -4,8 +4,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import com.github.terminallauncher.MainActivity
+import com.github.terminallauncher.platform.awaitBatterySettled
+import com.github.terminallauncher.platform.resetBattery
+import com.github.terminallauncher.platform.setBatteryLevel
 import com.github.terminallauncher.platform.shell
-import com.github.terminallauncher.platform.waitFor
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -23,18 +25,20 @@ class StatusLineTest {
 
     @Before
     fun fixBatteryLevel() {
-        shell("dumpsys battery set level $LEVEL")
+        awaitBatterySettled()
+        setBatteryLevel(LEVEL)
     }
 
     @After
-    fun resetBattery() {
-        shell("dumpsys battery reset")
-    }
+    fun restoreBattery() = resetBattery()
 
     @Test
     fun statusLine_showsFixedBatteryLevelAndCurrentHour() {
-        val shown = waitFor(TIMEOUT_MS) { statusText().contains("$LEVEL%") }
-        assertTrue(diagnosis(), shown)
+        try {
+            compose.waitUntil(TIMEOUT_MS) { statusText().contains("$LEVEL%") }
+        } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError(diagnosis(), timeout)
+        }
         // The clock is not injectable through MainActivity: accept the hour read just before and just after
         val before = LocalTime.now().format(HOUR)
         val text = statusText()

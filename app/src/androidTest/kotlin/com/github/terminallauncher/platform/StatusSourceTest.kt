@@ -10,16 +10,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StatusSourceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Before
+    fun settleBattery() = awaitBatterySettled()
+
     @After
-    fun resetBattery() {
-        shell("dumpsys battery reset")
-    }
+    fun restoreBattery() = resetBattery()
 
     /**
      * One collector for the whole test, registered before any change: a collector registered while the level is
@@ -33,9 +35,9 @@ class StatusSourceTest {
         try {
             withTimeout(TIMEOUT_MS) { latest.first { it != null } }
             shell("dumpsys battery unplug")
-            shell("dumpsys battery set level 41")
+            setBatteryLevel(41)
             withTimeout(TIMEOUT_MS) { latest.first { it?.level == 41 } }
-            shell("dumpsys battery set level 42")
+            setBatteryLevel(42)
             val seen = withTimeout(TIMEOUT_MS) { latest.first { it?.level == 42 } }
             assertEquals(false, seen?.charging)
         } finally {
