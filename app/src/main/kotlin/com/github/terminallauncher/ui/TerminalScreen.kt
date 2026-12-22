@@ -73,7 +73,7 @@ fun TerminalScreen(
             value = clock()
         }
     }
-    val prompt = PromptFormat.render(settings.prompt, now)
+    val prompt = PromptFormat.render(settings.prompt, now, settings.user, viewModel.host)
     CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) {
         TerminalContent(viewModel, prompt, animationsEnabled, status, notifications)
     }

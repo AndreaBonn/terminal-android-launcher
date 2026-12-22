@@ -18,6 +18,7 @@ import com.github.terminallauncher.platform.FileStore
 import com.github.terminallauncher.platform.HistoryRepository
 import com.github.terminallauncher.platform.LauncherShortcutSource
 import com.github.terminallauncher.platform.SettingsRepository
+import com.github.terminallauncher.platform.deviceName
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.SystemLauncherGateway
 import com.github.terminallauncher.platform.WidgetRepository
@@ -54,6 +55,8 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         widgetSlots = { widgets.board.slots },
         pruneWidgets = widgets::prune,
         history = HistoryRepository(store),
+        settingsControl = settings,
+        deviceName = { deviceName(app) },
         voice = VoiceDeps(
             recognizer = AndroidVoiceRecognizer(app) { VoiceHints.of(catalog.apps.value, aliases.book.entries.keys.toList()) },
             probe = app.voice,

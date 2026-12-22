@@ -54,7 +54,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Uninstall -> withApp(command.app, MatchRank.WORD_PREFIX) { SystemCommands.uninstall(it, system) }
         is Command.Settings -> SystemCommands.settings(command.page, system)
         is Command.Profile, is Command.Private -> ProfileCommands.reply(command, services.profiles)
-        is Command.Theme, is Command.Prompt, is Command.Boot -> SettingsCommands.reply(command, services.settings)
+        is Command.Theme, is Command.Prompt, is Command.User, is Command.Boot -> SettingsCommands.reply(command, services.settings)
         is Command.Alias, is Command.Unalias -> AliasCommands.reply(command, services.aliases)
         is Command.Shortcut -> ShortcutCommands.reply(command, apps(), services.shortcuts)
         is Command.Widget -> WidgetCommands.reply(command.action, services.widgets)

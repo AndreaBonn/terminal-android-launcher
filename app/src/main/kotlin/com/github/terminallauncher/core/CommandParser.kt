@@ -21,6 +21,7 @@ object CommandParser {
         CommandNames.PRIVATE to ::parsePrivate,
         CommandNames.THEME to { args -> Command.Theme(restOf(args)?.lowercase()) },
         CommandNames.PROMPT to { args -> Command.Prompt(restOf(args)) },
+        CommandNames.USER to { args -> Command.User(restOf(args)) },
         CommandNames.BOOT to { args -> parseBoot(restOf(args)?.lowercase()) },
         CommandNames.ALIAS to { args -> parseAlias(restOf(args)) },
         CommandNames.UNALIAS to { args -> restOf(args)?.let(Command::Unalias) },

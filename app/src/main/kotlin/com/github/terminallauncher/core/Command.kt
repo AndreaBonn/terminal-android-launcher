@@ -72,6 +72,7 @@ sealed interface Command {
     data class Theme(val name: String?) : ToolCommand
     data class Prompt(val template: String?) : ToolCommand
     data class Boot(val enabled: Boolean?) : ToolCommand
+    data class User(val name: String?) : ToolCommand
 
     /** `alias` lists; `alias nome=destinazione` defines (both null when listing). */
     data class Alias(val name: String?, val destination: String?) : ToolCommand
@@ -121,6 +122,7 @@ object CommandNames {
     const val PRIVATE = "privato"
     const val THEME = "tema"
     const val PROMPT = "prompt"
+    const val USER = "utente"
     const val BOOT = "avvio"
     const val ALIAS = "alias"
     const val UNALIAS = "togli-alias"
@@ -173,7 +175,7 @@ object CommandNames {
     val SYNONYMS: Map<String, String> = mapOf(SYNONYM_CLEAR to CLEAR, SYNONYM_HISTORY to HISTORY, SYNONYM_LS to APPS)
 
     val ALL: List<String> = listOf(
-        OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
+        OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, USER, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
         CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX, NOTIFICATIONS,
         REMOVE,

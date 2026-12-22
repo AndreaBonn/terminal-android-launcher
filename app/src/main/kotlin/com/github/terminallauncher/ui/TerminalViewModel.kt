@@ -11,6 +11,7 @@ import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.Completer
 import com.github.terminallauncher.core.Contact
 import com.github.terminallauncher.core.HistoryStore
+import com.github.terminallauncher.core.HostName
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.Messages
@@ -18,6 +19,7 @@ import com.github.terminallauncher.core.QuickRun
 import com.github.terminallauncher.core.PromptFormat
 import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.Scrollback
+import com.github.terminallauncher.core.SettingsControl
 import com.github.terminallauncher.core.SystemScreen
 import com.github.terminallauncher.core.UiEffect
 import com.github.terminallauncher.core.VoiceAction
@@ -40,6 +42,8 @@ data class TerminalExtras(
     val pruneWidgets: () -> List<String> = { emptyList() },
     val voice: VoiceDeps = VoiceDeps(),
     val history: HistoryStore = HistoryStore.None,
+    val settingsControl: SettingsControl? = null,
+    val deviceName: () -> String? = { null },
 )
 
 /**
@@ -72,6 +76,9 @@ class TerminalViewModel(
     private val memory = CommandMemory(extras.history)
     private val state = MutableStateFlow(TerminalUiState(widgetSlots = extras.widgetSlots(), suggestions = suggestionsFor("")))
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
+    /** The device name as the prompt draws it; read once, the name does not change while the launcher runs. */
+    val host: String = HostName.normalize(extras.deviceName())
+    private val nameQuestion = NameQuestionController(extras.settingsControl, extras.aliasNames, settings.value.userAsked)
     private var pendingRequest: UiEffect.SystemRequest? = null
     val voice = VoiceController(extras.voice, ::onVoiceStep)
 
@@ -98,11 +105,13 @@ class TerminalViewModel(
         val line = state.value.input
         // The echo shows the prompt the user saw while typing, even if this line changes it
         val echo = TerminalLine("${promptText()} $line", LineKind.ECHO)
-        memory.add(line)
-        val reply = handler.handle(line, memory.entries)
+        // The answer to the first-start question is not a command: it skips history and the dispatcher
+        val answered = nameQuestion.answer(line)
+        if (answered == null) memory.add(line)
+        val reply = answered ?: handler.handle(line, memory.entries)
         // A reply that opens with an error failed; a later error line is a warning on a command that worked.
         // `cronologia pulisci` is not settled: it would be written to the file it is about to empty
-        if (reply.effect != UiEffect.ClearHistory) memory.settle(line, hasFailed = reply.lines.firstOrNull()?.kind == LineKind.ERROR)
+        if (answered == null && reply.effect != UiEffect.ClearHistory) memory.settle(line, hasFailed = reply.lines.firstOrNull()?.kind == LineKind.ERROR)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
             it.copy(lines = base, input = "", suggestions = suggestionsFor(""), chips = emptyList(), ghost = "")
@@ -161,6 +170,7 @@ class TerminalViewModel(
     /** Decision N1: the spoken line runs; what the user had typed goes back in the prompt. */
     private fun runSpoken(line: String) {
         val typed = state.value.input
+        nameQuestion.closeForCommand()
         state.update { it.copy(input = line) }
         submit()
         if (typed.isNotBlank()) onInputChange(typed)
@@ -211,6 +221,13 @@ class TerminalViewModel(
     init {
         reportGoneWidgets()
         reportShadowedAliases()
+        askName()
+    }
+
+    /** First start after the update: the next line typed is the answer (Invio vuoto = salta), asked once. */
+    private fun askName() {
+        if (!nameQuestion.open) return
+        show(Reply.text(Messages.ASK_NAME))
     }
 
     /** Once at start: an alias saved before its name became a command never runs, and the user is told how to fix it. */
@@ -257,7 +274,7 @@ class TerminalViewModel(
     }
 
     /** The prompt as drawn now: the `prompt` setting with {utente} and {ora} filled in. */
-    fun promptText(): String = PromptFormat.render(settings.value.prompt, LocalTime.now())
+    fun promptText(): String = PromptFormat.render(settings.value.prompt, LocalTime.now(), settings.value.user, host)
 
     /** Empty input: the most recent distinct commands, newest first. Otherwise: completion candidates. */
     private fun suggestionsFor(text: String): List<String> =

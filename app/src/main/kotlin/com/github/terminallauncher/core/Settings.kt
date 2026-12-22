@@ -8,6 +8,8 @@ data class LauncherSettings(
     val theme: String = Themes.DEFAULT.name,
     val prompt: String = PromptFormat.DEFAULT,
     val bootEffect: Boolean = false,
+    val user: String? = null,
+    val userAsked: Boolean = false,
 )
 
 /** JSON codec; unknown or missing fields fall back to the defaults, invalid JSON throws IllegalArgumentException. */
@@ -15,12 +17,20 @@ object SettingsCodec {
     private const val THEME = "theme"
     private const val PROMPT = "prompt"
     private const val BOOT_EFFECT = "bootEffect"
+    private const val USER = "user"
+    private const val USER_ASKED = "userAsked"
+
+    // The default saved by the first versions, with its fixed name: kept only to recognize and migrate it.
+    // A prompt the person typed is never touched.
+    private const val LEGACY_DEFAULT_PROMPT = "bonn@telefono:~$"
     const val FILE_NAME = "settings.json"
 
     fun encode(settings: LauncherSettings): String = JSONObject()
         .put(THEME, settings.theme)
         .put(PROMPT, settings.prompt)
         .put(BOOT_EFFECT, settings.bootEffect)
+        .put(USER_ASKED, settings.userAsked)
+        .also { json -> settings.user?.let { json.put(USER, it) } }
         .toString()
 
     fun decode(text: String): LauncherSettings {
@@ -32,10 +42,14 @@ object SettingsCodec {
         val defaults = LauncherSettings()
         return LauncherSettings(
             theme = json.stringOr(THEME, defaults.theme),
-            prompt = json.stringOr(PROMPT, defaults.prompt),
-            bootEffect = if (json.isNull(BOOT_EFFECT)) defaults.bootEffect else json.optBoolean(BOOT_EFFECT),
+            prompt = json.stringOr(PROMPT, defaults.prompt).takeUnless { it == LEGACY_DEFAULT_PROMPT } ?: defaults.prompt,
+            bootEffect = json.booleanOr(BOOT_EFFECT, defaults.bootEffect),
+            user = json.stringOr(USER, "").let(UserName::parse),
+            userAsked = json.booleanOr(USER_ASKED, defaults.userAsked),
         )
     }
+
+    private fun JSONObject.booleanOr(key: String, default: Boolean): Boolean = if (isNull(key)) default else optBoolean(key)
 
     // isNull is true for a missing key and for JSON null, on Android and on the JVM test library alike
     private fun JSONObject.stringOr(key: String, default: String): String =
@@ -50,11 +64,12 @@ interface SettingsControl {
     fun update(settings: LauncherSettings): Boolean
 }
 
-/** `tema`, `prompt` and `avvio`. */
+/** `tema`, `prompt`, `utente` and `avvio`. */
 object SettingsCommands {
     fun reply(command: Command, settings: SettingsControl): Reply = when (command) {
         is Command.Theme -> theme(command.name, settings)
         is Command.Prompt -> prompt(command.template, settings)
+        is Command.User -> user(command.name, settings)
         is Command.Boot -> boot(command.enabled, settings)
         else -> Reply()
     }
@@ -62,6 +77,12 @@ object SettingsCommands {
     private fun boot(enabled: Boolean?, settings: SettingsControl): Reply {
         if (enabled == null) return Reply.text(Messages.bootStatus(settings.current.bootEffect))
         return saved(settings.update(settings.current.copy(bootEffect = enabled)), Messages.bootSet(enabled))
+    }
+
+    private fun user(name: String?, settings: SettingsControl): Reply {
+        if (name == null) return Reply.text(settings.current.user?.let(Messages::userIs) ?: Messages.USER_NONE)
+        val valid = UserName.parse(name) ?: return Reply.error(Messages.USER_INVALID)
+        return saved(settings.update(settings.current.copy(user = valid, userAsked = true)), Messages.userSet(valid))
     }
 
     private fun prompt(template: String?, settings: SettingsControl): Reply {

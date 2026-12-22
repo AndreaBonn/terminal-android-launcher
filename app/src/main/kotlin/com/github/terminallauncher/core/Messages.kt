@@ -70,6 +70,14 @@ object Messages {
 
     fun promptSet(template: String) = "prompt: $template"
 
+    fun userSet(name: String) = "utente: $name"
+
+    fun userIs(name: String) = "utente: $name"
+
+    const val USER_INVALID = "nome non valido: lettere, cifre, . _ - e al massimo 20 caratteri, senza spazi"
+    const val USER_NONE = "nessun nome impostato: il prompt mostra ${PromptFormat.FALLBACK_USER}; usa utente <nome>"
+    const val ASK_NAME = "come ti chiami? (Invio per saltare)"
+
     const val PROMPT_RESET = "prompt ripristinato: ${PromptFormat.DEFAULT}"
     const val PROMPT_TOO_LONG = "prompt troppo lungo: al massimo ${PromptFormat.MAX_LENGTH} caratteri"
 

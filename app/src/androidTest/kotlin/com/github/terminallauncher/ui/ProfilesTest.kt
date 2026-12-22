@@ -15,6 +15,7 @@ import com.github.terminallauncher.platform.userIdsByName
 import org.junit.AfterClass
 import org.junit.BeforeClass
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 
 /**
@@ -22,8 +23,10 @@ import org.junit.Test
  * the Home role and be in front: that is what lets it call requestQuietModeEnabled and see the Private space.
  */
 class ProfilesTest {
-    @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = NameAsked.before(compose)
 
     private fun type(line: String) {
         val input = compose.onNodeWithTag(INPUT_TAG)
