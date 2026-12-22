@@ -21,7 +21,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T115 "widget aggiungi" stampa l'elenco raggruppato, numerato, con riga guida e azioni | req: R4, R5 | dip: T112, T113 | par: seq | rollback: revert
 - [x] T116 "widget aggiungi <n>" per posizione, risposta che nomina il widget, fuori intervallo con 1-N | req: R6, R15 | dip: T115, T102 | par: seq | rollback: revert
 - [x] T117 Nome ambiguo o sconosciuto -> elenco dei candidati con i numeri completi, via i nomi di classe | req: R7 | dip: T116 | par: seq | rollback: revert
-- [ ] T118 Percorso reale AVD: tocco su una riga dell'elenco apre il bind o aggiunge il widget | req: R4, R5, R6 | dip: T114, T117 | par: seq | rollback: revert
+- [x] T118 Percorso reale AVD: tocco su una riga dell'elenco apre il bind o aggiunge il widget | req: R4, R5, R6 | dip: T114, T117 | par: seq | rollback: revert
 
 ## Fase 3: valori dinamici e menu di widget
 
