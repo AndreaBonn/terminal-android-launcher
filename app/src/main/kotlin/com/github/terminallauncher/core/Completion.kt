@@ -36,10 +36,12 @@ object Completer {
         return if (takesArgument) "$head $candidate" else candidate
     }
 
-    /** Names after `chiama`, `sms` or a chat app; after a chat app only who has that app's row. */
+    /** Names after `chiama`, `sms`, `chi`, a chat app (only who has its row) or a mail app (only who has an address). */
     private fun completeName(head: String, typed: String, kind: ContactKind, contacts: List<Contact>): Completion {
         val line = "$head $typed"
-        val names = ContactMatcher.match(typed, contacts.filter { kind.app == null || kind.app in it.messaging }).map { it.name }
+        // The work apps open by name of the app, never of a person
+        if (kind.work != null) return Completion(line, emptyList())
+        val names = ContactMatcher.match(typed, contacts.filter { reachable(kind, it) }).map { it.name }
         val candidates = names.take(MAX_CANDIDATES)
         if (candidates.isEmpty()) return Completion(line, emptyList())
         // The shared prefix covers every match: a sixth one the chips do not show still has to agree with it
@@ -50,6 +52,12 @@ object Completer {
             else -> typed
         }
         return Completion("$head $text", candidates)
+    }
+
+    private fun reachable(kind: ContactKind, contact: Contact): Boolean = when {
+        kind.app != null -> kind.app in contact.messaging
+        kind.mail != null -> contact.emails.isNotEmpty()
+        else -> true
     }
 
     private fun completeWord(typed: String, commands: List<String>, apps: List<AppEntry>): Completion {

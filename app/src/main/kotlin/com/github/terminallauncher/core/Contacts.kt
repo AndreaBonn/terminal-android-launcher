@@ -1,10 +1,30 @@
 package com.github.terminallauncher.core
 
+/** An installed app a contact command opens: found by its package, labelled in messages. */
+interface NamedApp {
+    val label: String
+    val packageName: String
+}
+
+/** Mail apps `gmail`, `protonmail` and `outlook` write to: ACTION_SENDTO mailto restricted to the package (docs/adr/006-contatti.md). */
+enum class MailApp(val word: String, override val label: String, override val packageName: String) : NamedApp {
+    GMAIL("gmail", "Gmail", "com.google.android.gm"),
+    PROTONMAIL("protonmail", "Proton Mail", "ch.protonmail.android"),
+    OUTLOOK("outlook", "Outlook", "com.microsoft.office.outlook"),
+}
+
+/** Work apps that have no way to open a chat by name: the command only opens the app. */
+enum class WorkApp(val word: String, override val label: String, override val packageName: String) : NamedApp {
+    SLACK("slack", "Slack", "com.Slack"),
+    WEBEX("webex", "Webex", "com.cisco.webex.meetings"),
+}
+
 /**
  * A messaging app that publishes a data row for each contact it knows (assets/plan.md A20). The mimetypes are
  * a convention of the apps, not an API: they live here, in one table (docs/adr/006-contatti.md).
  */
-enum class MessagingApp(val word: String, val label: String, val packageName: String, val mimetype: String) {
+enum class MessagingApp(val word: String, override val label: String, override val packageName: String, val mimetype: String) :
+    NamedApp {
     WHATSAPP("whatsapp", "WhatsApp", "com.whatsapp", "vnd.android.cursor.item/vnd.com.whatsapp.profile"),
     TELEGRAM(
         "telegram", "Telegram", "org.telegram.messenger",
@@ -29,6 +49,7 @@ data class Contact(
     val name: String,
     val phones: List<String>,
     val messaging: Map<MessagingApp, DataRow> = emptyMap(),
+    val emails: List<String> = emptyList(),
 )
 
 /** What the platform read: one `Data` row with the columns the launcher asks for. */
@@ -36,7 +57,10 @@ data class RawContactRow(val contactId: Long, val name: String, val rowId: Long,
 
 object Contacts {
     const val PHONE_MIMETYPE = "vnd.android.cursor.item/phone_v2"
-    val MIMETYPES: List<String> = listOf(PHONE_MIMETYPE) + MessagingApp.entries.map { it.mimetype }
+    const val EMAIL_MIMETYPE = "vnd.android.cursor.item/email_v2"
+    val MIMETYPES: List<String> = listOf(PHONE_MIMETYPE, EMAIL_MIMETYPE) + MessagingApp.entries.map { it.mimetype }
+    /** One bare mailbox: a list, a display name or a space would put more than one recipient in the `mailto:`. */
+    private val MAILBOX = Regex("^[^\\s,;<>@]+@[^\\s,;<>@]+$")
     private val PHONE_NUMBER = Regex("^\\+?[0-9 ()-]{3,}$")
 
     /** True for what can be dialled: digits with an optional leading plus, spaces, brackets and dashes. */
@@ -48,8 +72,9 @@ object Contacts {
 
     private fun build(id: Long, rows: List<RawContactRow>): Contact {
         val phones = rows.filter { it.mimetype == PHONE_MIMETYPE }.mapNotNull { it.data1?.takeIf(String::isNotBlank) }.distinct()
+        val emails = rows.filter { it.mimetype == EMAIL_MIMETYPE }.mapNotNull { it.data1?.trim()?.takeIf(MAILBOX::matches) }.distinct()
         val chats = rows.mapNotNull { row -> MessagingApp.forMimetype(row.mimetype)?.let { it to DataRow(row.rowId, row.mimetype) } }
-        return Contact(id, rows.first().name, phones, chats.toMap())
+        return Contact(id, rows.first().name, phones, chats.toMap(), emails)
     }
 }
 

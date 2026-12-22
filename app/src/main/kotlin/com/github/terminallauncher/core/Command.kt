@@ -12,13 +12,29 @@ sealed interface WidgetAction {
     data object Purge : WidgetAction
 }
 
-/** The contact commands: `chiama` and `sms` take a name or a number, the others open a messaging app's chat. */
-enum class ContactKind(val word: String, val app: MessagingApp? = null) {
+/**
+ * The contact commands: `chiama` and `sms` take a name or a number, `chi` prints a contact, the chat words open a
+ * messaging app's chat, the mail words write to the contact's address, the work words only open the app.
+ */
+enum class ContactKind(val word: String, val app: MessagingApp? = null, val mail: MailApp? = null, val work: WorkApp? = null) {
     CALL("chiama"),
     SMS("sms"),
     WHATSAPP("whatsapp", MessagingApp.WHATSAPP),
     TELEGRAM("telegram", MessagingApp.TELEGRAM),
     SIGNAL("signal", MessagingApp.SIGNAL),
+    WHO("chi"),
+    GMAIL("gmail", mail = MailApp.GMAIL),
+    PROTONMAIL("protonmail", mail = MailApp.PROTONMAIL),
+    OUTLOOK("outlook", mail = MailApp.OUTLOOK),
+    SLACK("slack", work = WorkApp.SLACK),
+    WEBEX("webex", work = WorkApp.WEBEX),
+    ;
+
+    /** The app the bare word opens, when there is one. */
+    val target: NamedApp? get() = app ?: mail ?: work
+
+    /** True for `chiama` and `sms`, the words that take a bare phone number. */
+    val isPhoneKind: Boolean get() = this == CALL || this == SMS
 }
 
 /** A parsed input line. User-facing command names live in [CommandNames]. */
@@ -58,7 +74,7 @@ sealed interface Command {
     data class Timer(val length: String?) : ToolCommand
     data class Alarm(val time: String?) : ToolCommand
 
-    /** `chiama|sms|whatsapp|telegram|signal [nome o numero] [n]`; the argument is the raw text, read by ContactCommands. */
+    /** `chiama|sms|whatsapp|telegram|signal|chi|gmail|protonmail|outlook|slack|webex [nome o numero] [n]`; the argument is the raw text, read by ContactCommands. */
     data class Reach(val kind: ContactKind, val argument: String?) : ToolCommand
     data object Voice : ToolCommand
     data object Empty : Command
@@ -106,6 +122,12 @@ object CommandNames {
     const val WHATSAPP = "whatsapp"
     const val TELEGRAM = "telegram"
     const val SIGNAL = "signal"
+    const val WHO = "chi"
+    const val GMAIL = "gmail"
+    const val PROTONMAIL = "protonmail"
+    const val OUTLOOK = "outlook"
+    const val SLACK = "slack"
+    const val WEBEX = "webex"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
     const val VPN_DOWN_ACCENTED = "giù"
@@ -130,6 +152,6 @@ object CommandNames {
     val ALL: List<String> = listOf(
         OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
-        CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL,
+        CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX,
     ) + SYNONYMS.keys
 }

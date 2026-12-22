@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Process
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.MailApp
 import com.github.terminallauncher.core.SettingsPage
 import com.github.terminallauncher.core.UninstallResult
 import com.github.terminallauncher.core.VpnIntent
@@ -28,6 +29,9 @@ class SystemIntentsTest {
     @Before
     fun closeSettings() {
         shell("am force-stop com.android.settings")
+        // force-stop alone can leave the task in recents: go Home and wait until Settings is no longer on top
+        shell("input keyevent KEYCODE_HOME")
+        assertTrue(topActivity(), waitFor(TIMEOUT_MS) { !topActivity().contains("com.android.settings") })
     }
 
     @After
@@ -105,6 +109,33 @@ class SystemIntentsTest {
     @Test
     fun sendVpn_activityAnswers_returnsTrue() {
         assertTrue(vpnSentThrough(RecordingContext(context, respond = true)))
+    }
+
+    @Test
+    fun composeEmail_isAMailtoSendToRestrictedToTheAppAndSendsNothing() {
+        val recording = RecordingContext(context, respond = true)
+        assertTrue(SystemIntents(recording) { null }.composeEmail(MailApp.GMAIL, "kasia@example.com"))
+        val intent = recording.started.single()
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        assertEquals("mailto:kasia@example.com", intent.dataString)
+        assertEquals("com.google.android.gm", intent.`package`)
+        assertTrue(intent.extras?.isEmpty ?: true)
+    }
+
+    @Test
+    fun composeEmail_encodesWhatIsNotAMailboxCharacter() {
+        fun dataFor(address: String): String? {
+            val recording = RecordingContext(context, respond = true)
+            SystemIntents(recording) { null }.composeEmail(MailApp.GMAIL, address)
+            return recording.started.single().dataString
+        }
+        assertEquals("mailto:a%2Bb@x.it", dataFor("a+b@x.it"))
+        assertEquals("mailto:j%C3%B6rg@x.it", dataFor("jörg@x.it"))
+    }
+
+    @Test
+    fun composeEmail_noActivityAnswers_returnsFalse() {
+        assertFalse(SystemIntents(RecordingContext(context, respond = false)) { null }.composeEmail(MailApp.OUTLOOK, "a@b.it"))
     }
 
     private companion object {

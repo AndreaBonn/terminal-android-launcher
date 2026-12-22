@@ -61,7 +61,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Navigate -> Navigate.reply(command.place, system)
         is Command.Timer -> AlarmCommands.timer(command.length, system)
         is Command.Alarm -> AlarmCommands.alarm(command.time, system)
-        is Command.Reach -> ContactCommands.reply(command, ContactEnv(services.contacts, services.contactActions, apps, opener, ::openAliasOrApp))
+        is Command.Reach -> ContactCommands.reply(command, ContactEnv(services.contacts, services.contactActions, apps, opener))
         Command.Voice -> VoiceCommands.reply(services.voice)
         Command.SysInfo -> services.systemInfo?.let { Reply.text(*formatSystemFacts(it.read()).toTypedArray()) }
             ?: Reply.error("informazioni di sistema non disponibili")

@@ -32,6 +32,9 @@ interface ContactActions {
     /** Opens [row], a data row published by [app], with `ACTION_VIEW` and the row's mimetype. */
     fun openChat(app: MessagingApp, row: DataRow): Boolean
 
+    /** Opens [app]'s composer addressed to [address], never sends; false when the app does not answer. */
+    fun composeEmail(app: MailApp, address: String): Boolean = false
+
     object None : ContactActions {
         override fun dial(number: String) = false
         override fun composeSms(number: String) = false
@@ -46,11 +49,9 @@ class ContactEnv(
     val actions: ContactActions,
     val apps: () -> List<AppEntry>,
     val opener: AppOpener,
-    /** Opens what the user typed as an alias or an app name, exactly as the bare word would. */
-    val openByName: (String) -> Reply,
 )
 
-/** `chiama`, `sms`, `whatsapp`, `telegram`, `signal` (assets/plan.md, fase 14). Nothing here calls or sends (I8). */
+/** `chiama`, `sms`, the chat words, `chi` and the mail and work words (assets/plan.md, fase 14). Nothing here calls or sends (I8). */
 object ContactCommands {
     const val PERMISSION_DENIED =
         "serve il permesso Contatti per i nomi: usa un numero, oppure concedilo da info terminal launcher"
@@ -59,18 +60,38 @@ object ContactCommands {
 
     fun reply(command: Command.Reach, env: ContactEnv): Reply {
         val argument = command.argument ?: return withoutArgument(command.kind, env)
-        if (command.kind.app == null && Contacts.isPhoneNumber(argument)) return byNumber(command.kind, argument.trim(), env)
+        if (command.kind.work != null) return workApp(command.kind, env)
+        if (command.kind.isPhoneKind && Contacts.isPhoneNumber(argument)) return byNumber(command.kind, argument.trim(), env)
         if (env.directory.state() == ContactsState.DENIED) return askPermission(command, env)
         if (!env.directory.isLoaded()) return Reply.error("contatti in caricamento, riprova")
         return byName(command.kind, argument, env)
     }
 
     private fun withoutArgument(kind: ContactKind, env: ContactEnv): Reply {
-        val app = kind.app ?: return if (kind == ContactKind.CALL) done(env.actions.dial(""), kind.word) else openSmsApp(env)
+        if (kind == ContactKind.WHO) return Reply.error("uso: chi <nome>")
+        val app = kind.target ?: return if (kind == ContactKind.CALL) done(env.actions.dial(""), kind.word) else openSmsApp(env)
+        return openApp(kind, app, env)
+    }
+
+    private fun openApp(kind: ContactKind, app: NamedApp, env: ContactEnv): Reply {
         val installed = installed(app, env)
         if (installed != null) return Reply(listOf(env.opener.open(installed)))
-        // Only a variant installed (WhatsApp Business): the bare word opens it, as typing the word did before
-        return env.openByName(kind.word).takeUnless { it.lines.firstOrNull()?.kind == LineKind.ERROR } ?: Reply.error(notInstalled(app))
+        // Only a variant installed (WhatsApp Business): a strong match opens it; a weak one never does ("slack" is not "Clock")
+        val strong = AppMatcher.match(kind.word, env.apps()).filter { it.rank <= MatchRank.WORD_PREFIX }
+        val variant = strong.filter { it.rank == MatchRank.EXACT }.singleOrNull() ?: strong.singleOrNull()
+        return when {
+            variant != null -> Reply(listOf(env.opener.open(variant.entry)))
+            strong.isEmpty() -> Reply.error(notInstalled(app))
+            // An error line, so a work word does not announce "apro l'app" above a list
+            else -> Reply(listOf(TerminalLine(Messages.closeMatches(kind.word), LineKind.ERROR)) + strong.map { TerminalLine("  ${it.entry.label}") })
+        }
+    }
+
+    /** Slack and Webex publish no way to open a chat by name: say so and open the app, whatever the name. */
+    private fun workApp(kind: ContactKind, env: ContactEnv): Reply {
+        val opened = openApp(kind, requireNotNull(kind.work), env)
+        if (opened.lines.firstOrNull()?.kind == LineKind.ERROR) return opened
+        return opened.copy(lines = listOf(TerminalLine("${kind.word} non apre chat per nome: apro l'app")) + opened.lines)
     }
 
     private fun openSmsApp(env: ContactEnv): Reply {
@@ -91,7 +112,7 @@ object ContactCommands {
 
     private fun byName(kind: ContactKind, argument: String, env: ContactEnv): Reply {
         val numbered = INDEX.matchEntire(argument.trim())
-        val withIndex = numbered?.let { match(it.groupValues[1], env) to it.groupValues[2].toInt() }
+        val withIndex = numbered?.takeIf { kind != ContactKind.WHO }?.let { match(it.groupValues[1], env) to it.groupValues[2].toInt() }
         // "kasia 2" is a name and an index only if the name alone finds a contact and the whole text does not
         val (found, index) = if (withIndex != null && match(argument, env).isEmpty()) withIndex else match(argument, env) to null
         return when {
@@ -113,6 +134,8 @@ object ContactCommands {
     private fun match(query: String, env: ContactEnv) = ContactMatcher.match(query, env.directory.contacts())
 
     private fun act(kind: ContactKind, contact: Contact, index: Int?, env: ContactEnv): Reply {
+        if (kind == ContactKind.WHO) return describe(contact)
+        kind.mail?.let { return mailAction(it, contact, index, env) }
         val app = kind.app ?: return phoneAction(kind, contact, index, env)
         val installed = installed(app, env) ?: return Reply.error(notInstalled(app))
         val row = contact.messaging[app] ?: return Reply.error("${contact.name} non ha ${app.label} nei contatti")
@@ -121,6 +144,24 @@ object ContactCommands {
         } else {
             Reply.error(Messages.launchFailed(installed.label))
         }
+    }
+
+    /** `chi`: the name, then one line per number and per address. */
+    private fun describe(contact: Contact): Reply {
+        val details = contact.phones.map { "  tel    $it" } + contact.emails.map { "  email  $it" }
+        return Reply.text(contact.name, *details.ifEmpty { listOf("  nessun numero né email") }.toTypedArray())
+    }
+
+    private fun mailAction(app: MailApp, contact: Contact, index: Int?, env: ContactEnv): Reply {
+        val installed = installed(app, env) ?: return Reply.error(notInstalled(app))
+        val emails = contact.emails
+        if (emails.isEmpty()) return Reply.error("${contact.name} non ha email")
+        if (emails.size > 1 && index == null) {
+            val list = emails.mapIndexed { i, address -> "  ${i + 1}  $address" }
+            return Reply.text("${contact.name} ha ${emails.size} email, scegli: ${app.word} ${contact.name.lowercase()} <n>", *list.toTypedArray())
+        }
+        val address = emails.getOrNull((index ?: 1) - 1) ?: return Reply.error("${contact.name} ha ${emails.size} email: scegli da 1 a ${emails.size}")
+        return if (env.actions.composeEmail(app, address)) Reply.text("${app.label}: ${contact.name} $address") else Reply.error(Messages.launchFailed(installed.label))
     }
 
     private fun phoneAction(kind: ContactKind, contact: Contact, index: Int?, env: ContactEnv): Reply {
@@ -134,9 +175,9 @@ object ContactCommands {
         return byNumber(kind, number, env).let { if (it.lines.firstOrNull()?.kind == LineKind.ERROR) it else Reply.text("${kind.word} ${contact.name}: $number") }
     }
 
-    private fun installed(app: MessagingApp, env: ContactEnv): AppEntry? = env.apps().firstOrNull { it.packageName == app.packageName }
+    private fun installed(app: NamedApp, env: ContactEnv): AppEntry? = env.apps().firstOrNull { it.packageName == app.packageName }
 
-    private fun notInstalled(app: MessagingApp) = "${app.label} non è installata"
+    private fun notInstalled(app: NamedApp) = "${app.label} non è installata"
 
     private fun done(ok: Boolean, what: String): Reply = if (ok) Reply.text(what) else Reply.error(UNAVAILABLE)
 }

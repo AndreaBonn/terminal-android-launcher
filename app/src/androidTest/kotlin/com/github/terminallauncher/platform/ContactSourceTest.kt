@@ -36,6 +36,7 @@ class ContactSourceTest {
             data(PHONE, ContactsContract.Data.DATA1 to "+39 333 000 1111")
             data(PHONE, ContactsContract.Data.DATA1 to "06 2222222")
             data(MIMETYPE_TELEGRAM, ContactsContract.Data.DATA1 to "tg-1")
+            data(ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE, ContactsContract.Data.DATA1 to "kasia@example.com")
         }
     }
 
@@ -83,11 +84,12 @@ class ContactSourceTest {
     }
 
     @Test
-    fun contacts_granted_returnsTheInsertedContactWithBothNumbersAndTheChatRow() {
+    fun contacts_granted_returnsTheInsertedContactWithNumbersEmailAndTheChatRow() {
         val source = loaded()
         assertEquals(ContactsState.GRANTED, source.state())
         val kasia = source.contacts().single { it.name == "Kasia Test" }
         assertEquals(setOf("+39 333 000 1111", "06 2222222"), kasia.phones.toSet())
+        assertEquals(listOf("kasia@example.com"), kasia.emails)
         assertEquals(setOf(MessagingApp.TELEGRAM), kasia.messaging.keys)
         assertEquals(MIMETYPE_TELEGRAM, kasia.messaging.values.single().mimetype)
     }

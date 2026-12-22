@@ -18,6 +18,7 @@ import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.ClockRequest
 import com.github.terminallauncher.core.ContactActions
 import com.github.terminallauncher.core.DataRow
+import com.github.terminallauncher.core.MailApp
 import com.github.terminallauncher.core.MessagingApp
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -85,6 +86,10 @@ class SystemIntents(
         return start(Intent(Intent.ACTION_VIEW).setDataAndType(data, row.mimetype).setPackage(app.packageName))
     }
 
+    /** ACTION_SENDTO mailto restricted to the mail app's package: its composer opens with the address, nothing is sent. */
+    override fun composeEmail(app: MailApp, address: String): Boolean =
+        start(Intent(Intent.ACTION_SENDTO, Uri.parse("$MAILTO_SCHEME:${Uri.encode(address, "@")}")).setPackage(app.packageName))
+
     /**
      * The VPN app's automation action, restricted to its package with setPackage (docs/adr/004-vpn.md): only an
      * activity of that package can answer. No broadcast, no extras.
@@ -125,8 +130,9 @@ class SystemIntents(
         false
     } catch (error: RuntimeException) {
         // SecurityException, an oversized URI (TransactionTooLargeException wrapped by the system) or any other
-        // refusal of startActivity: a failed system page must never close the Home screen
-        LOG.log(Level.WARNING, "system page refused", error)
+        // refusal of startActivity: a failed system page must never close the Home screen. Only the class is
+        // logged, the message can carry the intent and so a mailto address
+        LOG.log(Level.WARNING, "system page refused: ${error.javaClass.name}")
         false
     }
 
@@ -134,6 +140,7 @@ class SystemIntents(
         const val PACKAGE_SCHEME = "package"
         const val TEL_SCHEME = "tel"
         const val SMS_SCHEME = "smsto"
+        const val MAILTO_SCHEME = "mailto"
         val LOG: Logger = Logger.getLogger("SystemIntents")
     }
 }

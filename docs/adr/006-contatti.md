@@ -74,3 +74,25 @@ per WhatsApp e va deciso allora.
 
 - Il permesso è `READ_CONTACTS`, chiesto al primo comando che usa un nome. Mai `WRITE_CONTACTS` nel launcher (I8).
 - La query è a colonne esplicite su `Data`: `_ID`, `CONTACT_ID`, `DISPLAY_NAME`, `MIMETYPE`, `DATA1`.
+
+## Email, `chi` e app di lavoro (T1407, T1408)
+
+`chi <nome>` e `gmail|protonmail|outlook <contatto>` leggono le email dalla stessa query di `ContactSource`
+(mimetype `vnd.android.cursor.item/email_v2`, che `androidTest` confronta con `CommonDataKinds.Email.CONTENT_ITEM_TYPE`
+inserendo una riga vera). L'apertura è `ACTION_SENDTO` con `mailto:<indirizzo>` e `setPackage` dell'app: nessun testo,
+nessun destinatario in più, nulla viene inviato.
+
+| App | Pacchetto | BASIS |
+|---|---|---|
+| Gmail | `com.google.android.gm` | measured (presente sull'AVD; con `gmail kasia` va in primo piano, sull'AVD senza account mostra il tour di benvenuto) |
+| Proton Mail | `ch.protonmail.android` | inferred finché T1401b non lo conferma sul telefono dell'utente |
+| Outlook | `com.microsoft.office.outlook` | inferred (stessa condizione) |
+| Slack | `com.Slack` | inferred (stessa condizione) |
+| Webex | `com.cisco.webex.meetings` | inferred (stessa condizione) |
+
+| Fatto | Fonte | BASIS |
+|---|---|---|
+| `Uri.fromParts("mailto", "a@b.it", null)` scrive `mailto:a%40b.it`: l'indirizzo si codifica con `Uri.encode(address, "@")` | `SystemIntentsTest.composeEmail_...` sull'AVD, fallito al primo giro | measured |
+| Sull'AVD `Kasia Prova` aveva già l'email `kasia.prova@example.com`: nessuna riga inserita | `content query` su `data` | measured |
+| `slack kasia` con Slack non installata: il ripiego per nome accetta solo match forti (esatto, prefisso, prefisso di parola), quindi stampa `Slack non è installata` e non apre altre app (prima del fix apriva `Clock` per somiglianza) | prova sull'AVD e `ContactCommandTest.fallback_aWeakMatchNeverOpensAnotherApp_aStrongOneDoes` | measured |
+| Slack e Webex non aprono chat per nome: il comando lo dice e apre l'app | decisione di T1408 | measured (unit test) |
