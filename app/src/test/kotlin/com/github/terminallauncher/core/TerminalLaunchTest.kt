@@ -112,6 +112,7 @@ object NoSystem : SystemActions {
     override fun uninstall(app: AppEntry) = UninstallResult.FAILED
     override fun openSettings(page: SettingsPage) = false
     override fun view(link: LinkIntent) = false
+    override fun navigate(request: NavigationRequest): String? = null
 }
 
 /** Settings kept in memory only. */

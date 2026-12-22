@@ -17,6 +17,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
     </queries>
 
     <!-- Below Android 12 allowBackup="false" already excludes every backup: fullBackupContent is not needed -->

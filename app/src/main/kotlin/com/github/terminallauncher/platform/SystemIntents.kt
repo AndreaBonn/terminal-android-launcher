@@ -15,6 +15,7 @@ import com.github.terminallauncher.core.AppEntry
 import java.util.logging.Level
 import java.util.logging.Logger
 import com.github.terminallauncher.core.LinkIntent
+import com.github.terminallauncher.core.NavigationRequest
 import com.github.terminallauncher.core.SettingsPage
 import com.github.terminallauncher.core.SystemActions
 import com.github.terminallauncher.core.UninstallResult
@@ -50,6 +51,13 @@ class SystemIntents(
     override fun view(link: LinkIntent): Boolean {
         val intent = Intent(link.action, Uri.parse(link.uri))
         return start(intent)
+    }
+
+    override fun navigate(request: NavigationRequest): String? {
+        val geo = Intent(Intent.ACTION_VIEW, Uri.parse(request.geoUri))
+        val handler = geo.resolveActivity(context.packageManager) ?: return null
+        val uri = request.uriFor(handler.packageName)
+        return uri.takeIf { start(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
     }
 
     /**

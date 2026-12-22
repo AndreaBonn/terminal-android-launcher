@@ -29,6 +29,8 @@ interface SystemActions {
 
     /** Opens an alias link; false when no installed app handles its scheme. */
     fun view(link: LinkIntent): Boolean
+    /** Opens the default maps app on [request]; returns the URI it opened, or null when none could. */
+    fun navigate(request: NavigationRequest): String?
 }
 
 /** `info`, `disinstalla`, `impostazioni`. */

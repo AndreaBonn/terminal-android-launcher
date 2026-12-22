@@ -42,6 +42,8 @@ sealed interface Command {
     data class Shortcut(val args: List<String>) : ToolCommand
     data class Widget(val action: WidgetAction) : ToolCommand
     data class Vpn(val action: VpnAction) : ToolCommand
+    data class Search(val query: String?) : ToolCommand
+    data class Navigate(val place: String?) : ToolCommand
     data object Voice : ToolCommand
     data object Empty : Command
 
@@ -78,6 +80,8 @@ object CommandNames {
     const val WIDGET_REMOVE = "rimuovi"
     const val WIDGET_PURGE = "pulisci"
     const val VPN = "vpn"
+    const val SEARCH = "cerca"
+    const val NAVIGATE = "naviga"
     const val VOICE = "voce"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
@@ -102,6 +106,6 @@ object CommandNames {
 
     val ALL: List<String> = listOf(
         OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
-        UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO,
+        UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE,
     ) + SYNONYMS.keys
 }

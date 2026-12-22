@@ -130,11 +130,11 @@ class TerminalViewModelTest {
     fun appsChanged_updatesTheChipsOfTheTypedText() {
         var apps = listOf(AppEntry("Camera", "pkg.camera", "pkg.Main", 0))
         val vm = TerminalViewModel({ _, _ -> Reply() }, { apps }, settings)
-        vm.onInputChange("c")
+        vm.onInputChange("ch")
         apps = apps + AppEntry("Chrome", "pkg.chrome", "pkg.Main", 0)
         vm.onAppsChanged()
         assertTrue("Chrome" in vm.ui.value.suggestions)
-        assertEquals("c", vm.ui.value.input)
+        assertEquals("ch", vm.ui.value.input)
     }
 
     /** Walk M5 trace `add`: assets/plan.md:135, the added widget is shown in the panel above the prompt. */

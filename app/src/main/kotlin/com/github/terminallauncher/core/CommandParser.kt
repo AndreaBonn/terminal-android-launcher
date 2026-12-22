@@ -27,6 +27,8 @@ object CommandParser {
         CommandNames.SHORTCUT to { args -> Command.Shortcut(args) },
         CommandNames.WIDGET to { args -> parseWidget(args)?.let(Command::Widget) },
         CommandNames.VPN to { args -> parseVpn(restOf(args)?.lowercase())?.let(Command::Vpn) },
+        CommandNames.SEARCH to { args -> Command.Search(restOf(args)) },
+        CommandNames.NAVIGATE to { args -> Command.Navigate(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
     )
 
