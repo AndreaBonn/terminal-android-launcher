@@ -77,6 +77,29 @@ class CompletionTest {
         assertEquals("timer", Completer.complete("tim", apps).text)
         assertEquals("sveglia", Completer.complete("sve", apps).text)
     }
+
+    @Test
+    fun complete_widgetSpace_offersSubcommands() {
+        val result = Completer.complete("widget ", apps)
+        assertEquals(listOf("aggiungi", "rimuovi", "pulisci"), result.candidates)
+        assertEquals("widget ", result.text)
+    }
+
+    @Test
+    fun complete_widgetPrefix_filtersAndGhostsTheSubcommand() {
+        val result = Completer.complete("widget ri", apps)
+        assertEquals(listOf("rimuovi"), result.candidates)
+        assertEquals("widget rimuovi", result.text)
+        assertEquals(emptyList<String>(), Completer.complete("widget zz", apps).candidates)
+        assertEquals(emptyList<String>(), Completer.complete("widget aggiungi me", apps).candidates)
+    }
+
+    @Test
+    fun replaceWord_tableSubcommand_keepsTheCommand() {
+        assertEquals("widget pulisci", Completer.replaceWord("widget ", "pulisci"))
+        assertEquals("widget rimuovi ", Completer.replaceWord("widget ri", "rimuovi"))
+        assertEquals("widget aggiungi ", Completer.replaceWord("  widget ", "aggiungi"))
+    }
 }
 
 class ReplaceWordTest {

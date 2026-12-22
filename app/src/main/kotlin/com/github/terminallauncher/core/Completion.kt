@@ -18,6 +18,7 @@ object Completer {
         // Not a command at all: the whole line is an app name with spaces ("google ma")
         if (head.lowercase() !in CommandNames.ALL) return completeWord(input, emptyList(), apps)
         val typed = input.substring(firstSpace + 1).trimStart()
+        CommandTable.spec(head)?.let { return completeSubcommand(head, typed, it) }
         ContactKind.entries.firstOrNull { it.word == head.lowercase() }?.let { return completeName(head, typed, it, contacts) }
         if (head.lowercase() !in APP_ARGUMENT_COMMANDS) return Completion(input, emptyList())
         val argument = completeWord(typed, emptyList(), apps)
@@ -32,9 +33,21 @@ object Completer {
         val firstSpace = line.indexOf(' ')
         if (firstSpace < 0) return candidate
         val head = line.substring(0, firstSpace)
+        CommandTable.spec(head)?.let { return "$head $candidate" + continuation(it, candidate) }
         val takesArgument = head.lowercase() in APP_ARGUMENT_COMMANDS || ContactKind.entries.any { it.word == head.lowercase() }
         return if (takesArgument) "$head $candidate" else candidate
     }
+
+    /** The first word after a command of the table: its subcommands filtered by what is typed. */
+    private fun completeSubcommand(head: String, typed: String, spec: CommandSpec): Completion {
+        val words = CommandTable.words(spec).map { it.word }.filter { it.startsWith(typed.lowercase()) }
+        if (' ' in typed || words.isEmpty()) return Completion("$head $typed", emptyList())
+        return Completion("$head ${longestCommonPrefix(words)}", words)
+    }
+
+    /** A space after a subcommand that takes an argument, so the next word starts right away. */
+    private fun continuation(spec: CommandSpec, candidate: String): String =
+        if (CommandTable.subcommand(spec, candidate)?.next != null) " " else ""
 
     /** Names after `chiama`, `sms`, `chi`, a chat app (only who has its row) or a mail app (only who has an address). */
     private fun completeName(head: String, typed: String, kind: ContactKind, contacts: List<Contact>): Completion {
