@@ -5,8 +5,22 @@ enum class LineKind { ECHO, OUTPUT, ERROR }
 /** Which app a line names, without Android types: `platform/` turns it back into an activity and a profile. */
 data class AppRef(val packageName: String, val activityName: String, val userSerial: Long)
 
-/** One line of the scrollback. ECHO is the prompt plus what the user typed; [app] is set on the lines of the app list. */
-data class TerminalLine(val text: String, val kind: LineKind = LineKind.OUTPUT, val app: AppRef? = null)
+/**
+ * What a tap on a line does: [command] is the text for the prompt, [runsAtOnce] says whether it is also submitted
+ * (decided in `core/` by [TapRun]), [label] is what a screen reader says for the tap.
+ */
+data class LineAction(val command: String, val runsAtOnce: Boolean, val label: String)
+
+/**
+ * One line of the scrollback. ECHO is the prompt plus what the user typed; [app] is set on the lines of the app list;
+ * [action] makes the line tappable.
+ */
+data class TerminalLine(
+    val text: String,
+    val kind: LineKind = LineKind.OUTPUT,
+    val app: AppRef? = null,
+    val action: LineAction? = null,
+)
 
 /** A system screen the Activity must open for a command to go on (widget bind permission, configuration). */
 sealed interface SystemScreen {
