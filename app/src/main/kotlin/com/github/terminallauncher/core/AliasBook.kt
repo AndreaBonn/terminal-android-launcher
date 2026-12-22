@@ -40,6 +40,10 @@ data class AliasBook(val entries: Map<String, AliasTarget> = emptyMap()) {
         /** Longer destinations would be saved, reloaded at every start and fail anyway in startActivity. */
         const val MAX_DESTINATION = 2_048
 
+        /** The names among [names] that are also commands; the viewmodel only has the names, not the book. */
+        /** Alias names saved before they became a command: the command now wins, the alias stays until removed. */
+        fun shadowedBy(names: Iterable<String>): List<String> = names.filter { it in CommandNames.ALL }
+
         private val NAME = Regex("[a-z0-9_-]{1,20}")
         private val WHITESPACE = Regex("\\s")
         private val URI_AUTHORITY_END = charArrayOf('/', '?', '#')

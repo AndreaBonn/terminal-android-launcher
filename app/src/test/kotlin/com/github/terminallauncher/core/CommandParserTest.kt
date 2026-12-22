@@ -111,4 +111,21 @@ class CommandParserTest {
         assertEquals(Command.Widget(WidgetAction.Purge), parse("widget pulisci"))
         assertEquals(Command.Unknown("widget pulisci tutto"), parse("widget pulisci tutto"))
     }
+
+    @Test
+    fun parse_englishSynonyms_actLikeTheItalianNames() {
+        assertEquals(Command.Clear, parse("clear"))
+        assertEquals(Command.History, parse("history"))
+        assertEquals(Command.ListApps, parse("ls"))
+        assertEquals(Command.ListApps, parse("LS"))
+    }
+
+    @Test
+    fun parse_historyClear_isClearHistoryOnlyUnderTheEnglishName() {
+        assertEquals(Command.ClearHistory, parse("history clear"))
+        assertEquals(Command.ClearHistory, parse("history pulisci"))
+        assertEquals(Command.ClearHistory, parse("cronologia pulisci"))
+        assertEquals(Command.Unknown("cronologia clear"), parse("cronologia clear"))
+        assertEquals(Command.Unknown("history foo"), parse("history foo"))
+    }
 }

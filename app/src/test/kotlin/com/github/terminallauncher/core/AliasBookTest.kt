@@ -132,4 +132,18 @@ class AliasBookTest {
         assertEquals(mapOf("wa" to AliasTarget.App("whatsapp")), result.book.entries)
     }
 
+    @Test
+    fun shadowed_aliasNamedLikeACommand_isReported() {
+        assertEquals(listOf("ls"), AliasBook.shadowedBy(listOf("ls")))
+    }
+
+    @Test
+    fun shadowed_aliasWithAFreeName_isNotReported() {
+        assertEquals(emptyList<String>(), AliasBook.shadowedBy(listOf("wa")))
+    }
+
+    @Test
+    fun add_englishSynonym_isRefusedAsACommandName() {
+        assertEquals(AliasRejection.COMMAND_NAME, reason("ls", "files"))
+    }
 }

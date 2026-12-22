@@ -18,6 +18,8 @@ object Messages {
 
     fun noHelp(topic: String) = "nessun aiuto su \"$topic\" (aiuto)"
 
+    fun aliasShadowed(name: String) = "alias $name oscurato dal comando $name: togli-alias $name e ridefiniscilo con un altro nome"
+
     const val NO_HISTORY = "cronologia vuota"
     const val HISTORY_CLEARED = "cronologia cancellata, anche dal telefono"
     const val HISTORY_NOT_CLEARED = "cronologia cancellata solo fino al riavvio: memoria del telefono non scrivibile"

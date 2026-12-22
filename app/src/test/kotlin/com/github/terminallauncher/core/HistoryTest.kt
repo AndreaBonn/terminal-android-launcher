@@ -59,4 +59,10 @@ class HistoryTest {
         assertNull(History().add("a").up().add("").current)
     }
 
+    @Test
+    fun up_after55Adds_reachesTheOldestOfTheKept50() {
+        var history = (1..55).fold(History()) { h, i -> h.add("cmd$i") }
+        repeat(60) { history = history.up() }
+        assertEquals("cmd6", history.current)
+    }
 }

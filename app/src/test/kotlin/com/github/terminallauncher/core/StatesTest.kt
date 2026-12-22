@@ -42,8 +42,8 @@ class StatesTest {
 
     @Test
     fun severalWordsWithoutAnyMatch_isCommandNotFound() {
-        val reply = run("ls -la")
-        assertEquals(listOf(Messages.commandNotFound("ls")), reply.lines.map { it.text })
+        val reply = run("ps -ef")
+        assertEquals(listOf(Messages.commandNotFound("ps")), reply.lines.map { it.text })
         assertEquals(LineKind.ERROR, reply.lines.single().kind)
     }
 }

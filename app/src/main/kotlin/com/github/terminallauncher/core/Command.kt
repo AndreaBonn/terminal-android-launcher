@@ -20,27 +20,30 @@ sealed interface Command {
     data object Clear : Command
     data object History : Command
 
-    /** `cronologia pulisci`: forgets the history in memory and on the phone. */
+    /** `cronologia pulisci` or `history clear`: forgets the history in memory and on the phone. */
     data object ClearHistory : Command
-    data class Info(val app: String) : Command
-    data class Uninstall(val app: String) : Command
-    data class Settings(val page: String?) : Command
-    data class Profile(val action: ProfileAction?) : Command
-    data class Private(val action: PrivateAction?) : Command
-    data class Theme(val name: String?) : Command
-    data class Prompt(val template: String?) : Command
-    data class Boot(val enabled: Boolean?) : Command
+    data class Info(val app: String) : ToolCommand
+    data class Uninstall(val app: String) : ToolCommand
+    data class Settings(val page: String?) : ToolCommand
+    data class Profile(val action: ProfileAction?) : ToolCommand
+    data class Private(val action: PrivateAction?) : ToolCommand
+    data class Theme(val name: String?) : ToolCommand
+    data class Prompt(val template: String?) : ToolCommand
+    data class Boot(val enabled: Boolean?) : ToolCommand
 
     /** `alias` lists; `alias nome=destinazione` defines (both null when listing). */
-    data class Alias(val name: String?, val destination: String?) : Command
-    data class Unalias(val name: String) : Command
+    data class Alias(val name: String?, val destination: String?) : ToolCommand
+    data class Unalias(val name: String) : ToolCommand
 
     /** `sc [app] [numero|nome]`; arguments are resolved against the installed shortcuts by ShortcutCommands. */
-    data class Shortcut(val args: List<String>) : Command
-    data class Widget(val action: WidgetAction) : Command
-    data class Vpn(val action: VpnAction) : Command
-    data object Voice : Command
+    data class Shortcut(val args: List<String>) : ToolCommand
+    data class Widget(val action: WidgetAction) : ToolCommand
+    data class Vpn(val action: VpnAction) : ToolCommand
+    data object Voice : ToolCommand
     data object Empty : Command
+
+    /** Commands that act on the phone or the launcher's settings; the dispatcher routes them as one group. */
+    sealed interface ToolCommand : Command
 
     /** A known command used with arguments it does not accept; `line` is what the user typed. */
     data class Unknown(val line: String) : Command
@@ -79,11 +82,21 @@ object CommandNames {
     const val YES_ACCENTED = "sì"
     const val NO = "no"
 
+    const val SYNONYM_CLEAR = "clear"
+    const val SYNONYM_HISTORY = "history"
+    const val SYNONYM_LS = "ls"
+
     const val PROFILE_WORK = "lavoro"
     const val PAUSE = "pausa"
     const val RESUME = "riprendi"
     const val PRIVATE_OPEN = "apri"
     const val PRIVATE_CLOSE = "chiudi"
 
-    val ALL: List<String> = listOf(OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS, UNALIAS, SHORTCUT, WIDGET, VPN, VOICE)
+    /** English synonym to the Italian command it stands for. */
+    val SYNONYMS: Map<String, String> = mapOf(SYNONYM_CLEAR to CLEAR, SYNONYM_HISTORY to HISTORY, SYNONYM_LS to APPS)
+
+    val ALL: List<String> = listOf(
+        OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
+        UNALIAS, SHORTCUT, WIDGET, VPN, VOICE,
+    ) + SYNONYMS.keys
 }

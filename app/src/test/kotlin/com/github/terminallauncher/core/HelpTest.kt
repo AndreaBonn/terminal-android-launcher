@@ -38,4 +38,12 @@ class HelpTest {
     fun unknownTopic_hasNoPage() {
         assertNull(HelpTexts.page("cucina"))
     }
+
+    @Test
+    fun generalHelp_showsTheEnglishSynonymsNextToTheCommands() {
+        val lines = HelpTexts.GENERAL
+        listOf("pulisci (clear)", "cronologia (history)", "app (ls)").forEach { entry ->
+            assertTrue("missing $entry", lines.any { it.trimStart().startsWith(entry) })
+        }
+    }
 }

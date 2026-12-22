@@ -2,6 +2,7 @@ package com.github.terminallauncher.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.github.terminallauncher.core.AliasBook
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
@@ -199,6 +200,13 @@ class TerminalViewModel(
 
     init {
         reportGoneWidgets()
+        reportShadowedAliases()
+    }
+
+    /** Once at start: an alias saved before its name became a command never runs, and the user is told how to fix it. */
+    private fun reportShadowedAliases() {
+        val shadowed = AliasBook.shadowedBy(extras.aliasNames())
+        if (shadowed.isNotEmpty()) show(Reply.text(*shadowed.map(Messages::aliasShadowed).toTypedArray()))
     }
 
     /** Home pressed while already home: empty prompt, newest line in view, keyboard open again. */

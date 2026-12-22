@@ -51,4 +51,21 @@ class DispatchRoutingTest {
     @Test fun dispatch_emptyHistory_reportsEmpty() {
         assertEquals(listOf("cronologia vuota"), texts("cronologia"))
     }
+
+    @Test fun dispatch_historyShowsOnlyTheLast30WithTheirRealNumbers() {
+        val history = (1..45).map { "cmd$it" }
+        val lines = dispatcher.handle("cronologia", history).lines.map { it.text }
+        assertEquals(30, lines.size)
+        assertEquals("16  cmd16", lines.first())
+        assertEquals("45  cmd45", lines.last())
+    }
+    @Test fun dispatch_shortHistory_isShownWhole() {
+        val lines = dispatcher.handle("history", listOf("a", "b")).lines.map { it.text }
+        assertEquals(listOf("1  a", "2  b"), lines)
+    }
+    @Test fun dispatch_unaliasOfAShadowedName_stillRemovesIt() {
+        aliases.save(AliasBook(mapOf("ls" to AliasTarget.App("files"))))
+        assertEquals(listOf(Messages.aliasRemoved("ls")), texts("togli-alias ls"))
+        assertEquals(emptyMap<String, AliasTarget>(), aliases.book.entries)
+    }
 }

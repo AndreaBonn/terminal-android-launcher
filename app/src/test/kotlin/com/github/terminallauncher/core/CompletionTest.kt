@@ -65,6 +65,12 @@ class CompletionTest {
         assertEquals(emptyList<String>(), result.candidates)
     }
 
+    @Test
+    fun complete_englishHistory_completesFromHist() {
+        val result = Completer.complete("hist", apps)
+        assertEquals("history", result.text)
+        assertEquals(listOf("history"), result.candidates)
+    }
 }
 
 class ReplaceWordTest {

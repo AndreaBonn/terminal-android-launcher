@@ -203,4 +203,23 @@ class TerminalViewModelTest {
         vm.onAppsChanged()
         assertEquals("", vm.ui.value.ghost)
     }
+
+    @Test
+    fun start_aliasShadowedByACommand_isReportedOnceAndKept() {
+        val extras = TerminalExtras(aliasNames = { listOf("wa", "ls") })
+        val vm = TerminalViewModel({ _, _ -> Reply() }, apps = { emptyList() }, settings = settings, extras = extras)
+        vm.onHome()
+        assertEquals(listOf(Messages.aliasShadowed("ls")), vm.ui.value.lines.map { it.text })
+        assertEquals(
+            "alias ls oscurato dal comando ls: togli-alias ls e ridefiniscilo con un altro nome",
+            Messages.aliasShadowed("ls"),
+        )
+    }
+
+    @Test
+    fun start_noShadowedAlias_printsNothing() {
+        val extras = TerminalExtras(aliasNames = { listOf("wa") })
+        val vm = TerminalViewModel({ _, _ -> Reply() }, apps = { emptyList() }, settings = settings, extras = extras)
+        assertEquals(emptyList<String>(), vm.ui.value.lines.map { it.text })
+    }
 }

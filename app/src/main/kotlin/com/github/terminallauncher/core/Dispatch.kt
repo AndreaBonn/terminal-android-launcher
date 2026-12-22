@@ -35,6 +35,12 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         Command.ClearHistory -> Reply(effect = UiEffect.ClearHistory)
         is Command.Help -> helpReply(command.topic)
         is Command.Open -> openAliasOrApp(command.query)
+        is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
+        is Command.ToolCommand -> handleTool(command)
+    }
+
+    /** The commands that act on the phone or the launcher's own settings, as opposed to the terminal's screen. */
+    private fun handleTool(command: Command.ToolCommand): Reply = when (command) {
         is Command.Info -> withApp(command.app) { SystemCommands.info(it, system) }
         is Command.Uninstall -> withApp(command.app, MatchRank.WORD_PREFIX) { SystemCommands.uninstall(it, system) }
         is Command.Settings -> SystemCommands.settings(command.page, system)
@@ -45,7 +51,6 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Widget -> WidgetCommands.reply(command.action, services.widgets)
         is Command.Vpn -> VpnCommands.reply(command, apps(), opener, services.vpn)
         Command.Voice -> VoiceCommands.reply(services.voice)
-        is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
     }
 
     /** Commands are matched first by the parser; then an alias with this exact name; then an app. */
@@ -99,7 +104,8 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
 
     private fun historyReply(history: List<String>): Reply {
         if (history.isEmpty()) return Reply.text(Messages.NO_HISTORY)
-        return Reply.text(*history.mapIndexed { index, line -> "${index + 1}  $line" }.toTypedArray())
+        val first = (history.size - HISTORY_SHOWN).coerceAtLeast(0)
+        return Reply.text(*history.drop(first).mapIndexed { index, line -> "${first + index + 1}  $line" }.toTypedArray())
     }
 
     private fun helpReply(topic: String?): Reply {
@@ -109,6 +115,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
 
     private companion object {
         const val MAX_SUGGESTIONS = 3
+        const val HISTORY_SHOWN = 30
         val WHITESPACE = Regex("\\s+")
     }
 }

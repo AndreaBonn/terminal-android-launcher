@@ -6,36 +6,48 @@ object CommandParser {
     private const val SINGLE_QUOTE = "'"
     private const val ALIAS_SEPARATOR = '='
 
+    private val table: Map<String, (List<String>) -> Command?> = mapOf(
+        CommandNames.OPEN to { args -> restOf(args)?.let(Command::Open) },
+        CommandNames.APPS to { Command.ListApps },
+        CommandNames.HELP to { args -> Command.Help(restOf(args)?.lowercase()) },
+        CommandNames.CLEAR to { Command.Clear },
+        CommandNames.HISTORY to { args -> parseHistory(restOf(args)?.lowercase(), setOf(CommandNames.HISTORY_CLEAR)) },
+        CommandNames.INFO to { args -> restOf(args)?.let(Command::Info) },
+        CommandNames.UNINSTALL to { args -> restOf(args)?.let(Command::Uninstall) },
+        CommandNames.SETTINGS to { args -> Command.Settings(restOf(args)?.lowercase()) },
+        CommandNames.PROFILE to ::parseProfile,
+        CommandNames.PRIVATE to ::parsePrivate,
+        CommandNames.THEME to { args -> Command.Theme(restOf(args)?.lowercase()) },
+        CommandNames.PROMPT to { args -> Command.Prompt(restOf(args)) },
+        CommandNames.BOOT to { args -> parseBoot(restOf(args)?.lowercase()) },
+        CommandNames.ALIAS to { args -> parseAlias(restOf(args)) },
+        CommandNames.UNALIAS to { args -> restOf(args)?.let(Command::Unalias) },
+        CommandNames.SHORTCUT to { args -> Command.Shortcut(args) },
+        CommandNames.WIDGET to { args -> parseWidget(args)?.let(Command::Widget) },
+        CommandNames.VPN to { args -> parseVpn(restOf(args)?.lowercase())?.let(Command::Vpn) },
+        CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
+    )
+
+    /** Each synonym acts as its target; `history` also takes the English `clear`, `cronologia clear` stays unknown. */
+    private val entries: Map<String, (List<String>) -> Command?> = buildMap {
+        putAll(table)
+        CommandNames.SYNONYMS.forEach { (synonym, name) -> put(synonym, getValue(name)) }
+        put(CommandNames.SYNONYM_HISTORY) { args ->
+            parseHistory(restOf(args)?.lowercase(), setOf(CommandNames.HISTORY_CLEAR, CommandNames.SYNONYM_CLEAR))
+        }
+    }
+
+    /** Every word the parser treats as a command. */
+    internal val commandWords: Set<String> get() = entries.keys
+
     fun parse(line: String): Command {
         val tokens = tokenize(line)
         if (tokens.isEmpty()) return Command.Empty
-        val name = tokens.first().lowercase()
-        val args = tokens.drop(1)
-        val rest = args.joinToString(" ").ifEmpty { null }
-        val unknown = Command.Unknown(line.trim())
-        return when (name) {
-            CommandNames.OPEN -> rest?.let(Command::Open) ?: unknown
-            CommandNames.APPS -> Command.ListApps
-            CommandNames.HELP -> Command.Help(rest?.lowercase())
-            CommandNames.CLEAR -> Command.Clear
-            CommandNames.HISTORY -> parseHistory(rest?.lowercase()) ?: unknown
-            CommandNames.INFO -> rest?.let(Command::Info) ?: unknown
-            CommandNames.UNINSTALL -> rest?.let(Command::Uninstall) ?: unknown
-            CommandNames.SETTINGS -> Command.Settings(rest?.lowercase())
-            CommandNames.PROFILE -> parseProfile(args) ?: unknown
-            CommandNames.PRIVATE -> parsePrivate(args) ?: unknown
-            CommandNames.THEME -> Command.Theme(rest?.lowercase())
-            CommandNames.PROMPT -> Command.Prompt(rest)
-            CommandNames.BOOT -> parseBoot(rest?.lowercase()) ?: unknown
-            CommandNames.ALIAS -> parseAlias(rest) ?: unknown
-            CommandNames.UNALIAS -> rest?.let(Command::Unalias) ?: unknown
-            CommandNames.SHORTCUT -> Command.Shortcut(args)
-            CommandNames.WIDGET -> parseWidget(args)?.let(Command::Widget) ?: unknown
-            CommandNames.VPN -> parseVpn(rest?.lowercase())?.let(Command::Vpn) ?: unknown
-            CommandNames.VOICE -> Command.Voice.takeIf { rest == null } ?: unknown
-            else -> Command.Open(tokens.joinToString(" "))
-        }
+        val handler = entries[tokens.first().lowercase()] ?: return Command.Open(tokens.joinToString(" "))
+        return handler(tokens.drop(1)) ?: Command.Unknown(line.trim())
     }
+
+    private fun restOf(args: List<String>): String? = args.joinToString(" ").ifEmpty { null }
 
     /** Splits on whitespace; a double-quoted run is one token, an unclosed quote runs to the end of the line. */
     fun tokenize(line: String): List<String> {
@@ -97,9 +109,9 @@ object CommandParser {
         }
     }
 
-    private fun parseHistory(word: String?): Command? = when (word) {
-        null -> Command.History
-        CommandNames.HISTORY_CLEAR -> Command.ClearHistory
+    private fun parseHistory(word: String?, clearWords: Set<String>): Command? = when {
+        word == null -> Command.History
+        word in clearWords -> Command.ClearHistory
         else -> null
     }
 
