@@ -48,11 +48,18 @@ class NotificationDismissTest {
 
     @Test fun list_printsNumberedRowsAndOffersOneChipEach_plusAllOfThem() {
         val result = reply("rm alert", phone(rowA, rowB))
-        assertEquals(listOf("1  wa Kasia (2)", "2  ⚠ Mamma"), result.lines.map { it.text })
+        assertEquals(listOf("tocca una riga per toglierla, poi premi Invio", "1  wa Kasia (2)", "2  ⚠ Mamma"), result.lines.map { it.text })
         assertEquals(
             listOf(Chip("1 wa Kasia (2)", "rm alert 1"), Chip("2 ⚠ Mamma", "rm alert 2"), Chip("tutto", "rm alert tutto")),
             result.chips,
         )
+    }
+
+    @Test fun list_rowsCarryTheRemoveCommandAndWaitInThePrompt() {
+        val rows = reply("rm alert", phone(rowA, rowB)).lines
+        assertEquals(null, rows[0].action)
+        assertEquals(LineAction("rm alert 1", false, "togli notifica wa Kasia (2)"), rows[1].action)
+        assertEquals(LineAction("rm alert 2", false, "togli notifica ⚠ Mamma"), rows[2].action)
     }
 
     @Test fun list_withoutRows_saysSoAndOffersNoChips() {
@@ -63,7 +70,11 @@ class NotificationDismissTest {
 
     @Test fun list_remainderLine_isNotNumberedNorAChip() {
         val result = reply("rm alert", phone(rowA, NotificationRow("+2 altre", emptyList())))
-        assertEquals(listOf("1  wa Kasia (2)", "+2 altre"), result.lines.map { it.text })
+        assertEquals(
+            listOf("tocca una riga per toglierla, poi premi Invio", "1  wa Kasia (2)", "+2 altre"),
+            result.lines.map { it.text },
+        )
+        assertEquals(null, result.lines.last().action)
         assertEquals(listOf("rm alert 1", "rm alert tutto"), result.chips.map { it.text })
     }
 

@@ -57,6 +57,8 @@ object NotificationCommands {
     private const val NONE = "nessuna notifica"
     private const val OPENING_SETTINGS = "apro le impostazioni dell'accesso alle notifiche"
     private const val UNAVAILABLE = "questa azione non è disponibile su questo telefono"
+    private const val OPEN_GUIDE = "tocca una riga per aprirla"
+    private const val REMOVE_GUIDE = "tocca una riga per toglierla, poi premi Invio"
 
     /** The line for a tap that opened nothing; null when it opened. */
     fun failure(outcome: OpenOutcome): String? = when (outcome) {
@@ -76,9 +78,22 @@ object NotificationCommands {
     private fun list(rows: List<NotificationRow>, memory: NotificationList): Reply {
         memory.rows = rows.filter { it.keys.isNotEmpty() }
         if (rows.isEmpty()) return Reply.text(GRANTED, NONE)
-        var number = 0
-        val lines = rows.map { row -> if (row.keys.isEmpty()) row.text else "${++number}  ${row.text}" }
-        return Reply.text(GRANTED, *lines.toTypedArray())
+        val lines = numberedLines(rows, OPEN_GUIDE, "apri notifica") { "notifiche $it" }
+        return Reply(listOf(TerminalLine(GRANTED)) + lines)
+    }
+
+    /**
+     * The rows that stand for notifications, numbered like [NotificationList]; the `+N altre` line stays a plain line
+     * after them. Each numbered row carries [command] of its number, run or waiting as [TapRun] says.
+     */
+    private fun numberedLines(rows: List<NotificationRow>, guide: String, verb: String, command: (Int) -> String): List<TerminalLine> {
+        val listed = rows.filter { it.keys.isNotEmpty() }
+        val items = listed.mapIndexed { index, row ->
+            val text = command(index + 1)
+            NumberedRows.Item(row.text, LineAction(text, TapRun.runsAtOnce(text), "$verb ${row.description}"))
+        }
+        val remainder = rows.filter { it.keys.isEmpty() }.map { TerminalLine(it.text) }
+        return NumberedRows.format(listOf(NumberedRows.Group(null, items)), guide.takeIf { items.isNotEmpty() }) + remainder
     }
 
     /**
@@ -112,18 +127,9 @@ object NotificationCommands {
     private fun listToRemove(rows: List<NotificationRow>, memory: NotificationList): Reply {
         memory.rows = rows.filter { it.keys.isNotEmpty() }
         if (memory.rows.isEmpty()) return Reply.text(NONE)
-        val lines = mutableListOf<String>()
-        val chips = mutableListOf<Chip>()
-        for (row in rows) {
-            if (row.keys.isEmpty()) {
-                lines += row.text
-            } else {
-                val number = chips.size + 1
-                lines += "$number  ${row.text}"
-                chips += Chip("$number ${row.text}", "rm alert $number")
-            }
-        }
-        return Reply(lines.map { TerminalLine(it) }, chips = chips + Chip("tutto", "rm alert tutto"))
+        val lines = numberedLines(rows, REMOVE_GUIDE, "togli notifica") { "rm alert $it" }
+        val chips = memory.rows.mapIndexed { index, row -> Chip("${index + 1} ${row.text}", "rm alert ${index + 1}") }
+        return Reply(lines, chips = chips + Chip("tutto", "rm alert tutto"))
     }
 
     /** The row is the one printed at that number, found again by its keys: what sits there now does not matter. */

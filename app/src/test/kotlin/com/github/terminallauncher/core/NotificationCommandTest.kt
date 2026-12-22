@@ -57,12 +57,31 @@ class NotificationCommandTest {
 
     @Test fun list_withAccessAndTwoRows_printsTheStateAndNumberedRows() {
         val lines = texts("notifiche", FakeAccess(rows = listOf(kasia, mamma)))
-        assertEquals(listOf("accesso alle notifiche attivo", "1  wa Kasia (2)", "2  ⚠ Mamma"), lines)
+        assertEquals(listOf("accesso alle notifiche attivo", "tocca una riga per aprirla", "1  wa Kasia (2)", "2  ⚠ Mamma"), lines)
+    }
+
+    @Test fun list_rowsCarryTheCommandThatOpensThem() {
+        val lines = run("notifiche", FakeAccess(rows = listOf(kasia, more, mamma)))
+        assertEquals(null, lines[0].action)
+        assertEquals(null, lines[1].action)
+        val first = lines[2].action!!
+        assertEquals("notifiche 1", first.command)
+        assertTrue(first.runsAtOnce)
+        assertEquals("apri notifica wa Kasia (2)", first.label)
+        assertEquals("notifiche 2", lines.single { it.text.endsWith("⚠ Mamma") }.action!!.command)
+    }
+
+    @Test fun list_tenRows_alignTheNumbersToTheRight() {
+        val rows = (1..10).map { NotificationRow("wa N$it", listOf("k$it")) }
+        val lines = texts("notifiche", FakeAccess(rows = rows))
+        assertEquals(" 1  wa N1", lines[2])
+        assertEquals("10  wa N10", lines.last())
     }
 
     @Test fun list_overflowLineHasNoNumber() {
         val lines = texts("notifiche", FakeAccess(rows = listOf(kasia, more)))
-        assertEquals(listOf("accesso alle notifiche attivo", "1  wa Kasia (2)", "+2 altre"), lines)
+        assertEquals(listOf("accesso alle notifiche attivo", "tocca una riga per aprirla", "1  wa Kasia (2)", "+2 altre"), lines)
+        assertEquals(null, run("notifiche", FakeAccess(rows = listOf(kasia, more))).last().action)
     }
 
     @Test fun list_withAccessAndNoRows_saysThereAreNone() {
