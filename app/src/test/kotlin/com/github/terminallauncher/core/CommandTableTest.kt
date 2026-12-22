@@ -143,4 +143,32 @@ class CommandTableTest {
         assertEquals(Command.Unknown("info"), CommandParser.parse("info"))
         assertEquals(Command.Unknown("togli-alias"), CommandParser.parse("togli-alias"))
     }
+
+    @Test
+    fun everyChoiceValueOfTheTable_parsesToAKnownCommand() {
+        val lines = CommandTable.specs.flatMap { spec ->
+            CommandTable.words(spec).flatMap { word ->
+                val choice = word.next as? ArgNode.Choice ?: return@flatMap emptyList()
+                choice.values.map { "${spec.name} ${word.word} $it" }
+            }
+        }
+        assertTrue("the table has no choice under a subcommand", lines.isNotEmpty())
+        assertEquals(emptyList<String>(), lines.filter { CommandParser.parse(it) is Command.Unknown })
+    }
+
+    @Test
+    fun helpPageOfEveryCommandWithSubcommands_listsTheTableSynopsisInOrder() {
+        CommandTable.specs.filter { CommandTable.words(it).isNotEmpty() }.forEach { spec ->
+            val lines = HelpTexts.page(spec.name)!!.map { it.trim() }
+            val positions = CommandTable.synopsis(spec).map { line -> lines.indexOf(line) }
+            assertTrue("${spec.name}: synopsis missing in $positions", positions.all { it >= 0 })
+            assertEquals("${spec.name}: synopsis out of order", positions.sorted(), positions)
+        }
+    }
+
+    @Test
+    fun helpPage_saysThatNumberedRowsCanBeTapped() {
+        val text = HelpTexts.page(CommandNames.HELP)!!.joinToString("\n")
+        assertTrue(text.contains("le righe numerate si toccano"))
+    }
 }

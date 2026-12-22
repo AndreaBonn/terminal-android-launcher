@@ -45,7 +45,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T143 Lotto C in tabella: cronologia (con history clear), rm (menu), notifiche | req: R9, R12 | dip: T142 | par: seq | rollback: revert
 - [x] T144 Lotto D in tabella: aiuto <comando>, impostazioni <pagina> | req: R12 | dip: T143 | par: seq | rollback: revert
 - [x] T145 Comandi ad argomento libero nudi -> menu invece di errore, APP_ARGUMENT_COMMANDS dalla tabella | req: R9 | dip: T144 | par: seq | rollback: revert
-- [ ] T146 Contract: via costanti dei sottocomandi e mappa vecchia, sinossi tutte dalla tabella, nota d'aiuto sui tocchi | req: R1, R14 | dip: T141, T142, T143, T144, T145 | par: seq | rollback: revert
+- [x] T146 Contract: via costanti dei sottocomandi e mappa vecchia, sinossi tutte dalla tabella, nota d'aiuto sui tocchi | req: R1, R14 | dip: T141, T142, T143, T144, T145 | par: seq | rollback: revert
 
 ## Fase 6: liste numerate ovunque
 
@@ -61,6 +61,10 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 ## Difetti trovati durante la notte
 
 - [ ] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) | req: R5 | rollback: revert
+
+## Documentazione
+
+- [ ] T170 Documentazione del repo con la skill repo-readme-generator (README, SECURITY, LICENSE secondo la skill, diagrammi, screenshot dall'emulatore), solo file locali: niente push né modifiche a GitHub (Sera: richiesta dell'utente "Al termine di questo piano, metti anche la creazione della documentazione del repo secondo le direttive di /repo-readme-generator") | req: R1 | dip: T146, T156, B1 | rollback: revert
 
 ## Verifica sul telefono
 

@@ -102,7 +102,7 @@ object CommandParser {
         return when (CommandTable.subcommand(spec, args.first())?.word) {
             CommandNames.WIDGET_ADD -> WidgetAction.Add(rest)
             CommandNames.WIDGET_REMOVE -> if (rest == null) WidgetAction.Remove(null) else rest.toIntOrNull()?.let(WidgetAction::Remove)
-            CommandNames.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
+            CommandTable.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
             else -> null
         }
     }
@@ -137,14 +137,14 @@ object CommandParser {
         if (args.isEmpty()) return Command.Boot(null)
         val value = args.singleOrNull()?.let(CommandTable::fold) ?: return null
         val choice = spec.args.filterIsInstance<ArgNode.Choice>().first()
-        return if (value in choice.values) Command.Boot(value == CommandNames.YES) else null
+        return if (value in choice.values) Command.Boot(value == CommandTable.YES) else null
     }
 
     private fun parsePrivate(spec: CommandSpec, args: List<String>): Command? {
         if (args.isEmpty()) return Command.Private(null)
         return when (CommandTable.spell(spec, args)?.takeIf { it.option == null }?.word) {
-            CommandNames.PRIVATE_OPEN -> Command.Private(PrivateAction.OPEN)
-            CommandNames.PRIVATE_CLOSE -> Command.Private(PrivateAction.CLOSE)
+            CommandTable.PRIVATE_OPEN -> Command.Private(PrivateAction.OPEN)
+            CommandTable.PRIVATE_CLOSE -> Command.Private(PrivateAction.CLOSE)
             else -> null
         }
     }
@@ -152,9 +152,9 @@ object CommandParser {
     private fun parseVpn(spec: CommandSpec, args: List<String>): VpnAction? {
         if (args.isEmpty()) return VpnAction.OPEN
         return when (CommandTable.spell(spec, args)?.takeIf { it.option == null }?.word) {
-            CommandNames.VPN_UP -> VpnAction.UP
-            CommandNames.VPN_DOWN -> VpnAction.DOWN
-            CommandNames.VPN_NORD -> VpnAction.NORD
+            CommandTable.VPN_UP -> VpnAction.UP
+            CommandTable.VPN_DOWN -> VpnAction.DOWN
+            CommandTable.VPN_NORD -> VpnAction.NORD
             else -> null
         }
     }
@@ -163,8 +163,8 @@ object CommandParser {
     private fun parseProfile(spec: CommandSpec, args: List<String>): Command? {
         if (args.isEmpty()) return Command.Profile(null)
         return when (CommandTable.spell(spec, args)?.option) {
-            CommandNames.PAUSE -> Command.Profile(ProfileAction.PAUSE)
-            CommandNames.RESUME -> Command.Profile(ProfileAction.RESUME)
+            CommandTable.PAUSE -> Command.Profile(ProfileAction.PAUSE)
+            CommandTable.RESUME -> Command.Profile(ProfileAction.RESUME)
             else -> null
         }
     }
@@ -173,7 +173,7 @@ object CommandParser {
         if (args.isEmpty()) return Command.Wallpaper(null)
         val spelled = CommandTable.spell(spec, args) ?: return null
         return when {
-            spelled.word == CommandNames.WALLPAPER_RESTORE -> Command.Wallpaper(WallpaperAction.RESTORE)
+            spelled.word == CommandTable.WALLPAPER_RESTORE -> Command.Wallpaper(WallpaperAction.RESTORE)
             spelled.option == null -> Command.Wallpaper(WallpaperAction.LOCK)
             else -> Command.Wallpaper(WallpaperAction.LOCK_CONFIRMED)
         }

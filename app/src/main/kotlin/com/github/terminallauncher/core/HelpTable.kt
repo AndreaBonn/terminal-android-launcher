@@ -20,8 +20,14 @@ private fun mail(name: String) = help(
 )
 
 /** Usage of a command of the table: the bare word, then each synopsis line from the table with its description. */
-private fun tableUsage(spec: CommandSpec, vararg descriptions: String): List<String> =
-    listOf(spec.name, "  ${spec.help}") + CommandTable.synopsis(spec).zip(descriptions).flatMap { (line, text) -> listOf(line, "  $text") }
+private fun tableUsage(spec: CommandSpec, head: List<String>, vararg descriptions: String): List<String> {
+    val synopsis = CommandTable.synopsis(spec)
+    require(synopsis.size == descriptions.size) { "${spec.name}: ${synopsis.size} synopsis lines, ${descriptions.size} descriptions" }
+    return head + synopsis.zip(descriptions).flatMap { (line, text) -> listOf(line) + text.split("\n").map { "  $it" } }
+}
+
+/** The opening of a page: the bare command and what it does. */
+private fun bare(spec: CommandSpec): List<String> = listOf(spec.name, "  ${spec.help}")
 
 /** Usage and examples of every command: one row each, rendered by [HelpTexts.page]. */
 internal val HELP_TABLE: List<CommandHelp> = listOf(
@@ -40,12 +46,16 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
         "help alias",
         "aiuto rm",
         "help sistema",
-        notes = listOf("[→] completa il nome in grigio; un tocco", "  su un suggerimento lo apre", "con una tastiera fisica: Tab completa,", "  le frecce scorrono la cronologia"),
+        notes = listOf(
+            "[→] completa il nome in grigio; un tocco", "  su un suggerimento lo apre",
+            "le righe numerate si toccano:", "  aprono subito o si scrivono", "  nel prompt",
+            "con una tastiera fisica: Tab completa,", "  le frecce scorrono la cronologia",
+        ),
     ),
     help(CommandNames.CLEAR, listOf("pulisci  (clear)", "  svuota lo schermo"), "pulisci", "clear"),
     help(
         CommandNames.HISTORY,
-        listOf("cronologia  (history)", "  gli ultimi 30 comandi, numerati", "cronologia pulisci", "  li cancella anche dal telefono"),
+        tableUsage(CommandTable.history, listOf("cronologia  (history)", "  gli ultimi 30 comandi, numerati"), "li cancella anche dal telefono"),
         "cronologia",
         "history",
         "cronologia pulisci",
@@ -65,14 +75,14 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.PROFILE,
-        listOf("profilo lavoro [pausa|riprendi]", "  da solo: stato del profilo di lavoro", "  pausa lo mette in pausa"),
+        tableUsage(CommandTable.profile, emptyList(), "da solo: stato del profilo di lavoro\npausa lo mette in pausa"),
         "profilo",
         "profilo lavoro pausa",
         "profilo lavoro riprendi",
     ),
     help(
         CommandNames.PRIVATE,
-        listOf("privato apri", "  apre lo spazio privato", "privato chiudi", "  lo richiude; lo sblocco lo chiede", "  il sistema, da solo ne dice lo stato"),
+        tableUsage(CommandTable.private, emptyList(), "apre lo spazio privato", "lo richiude; lo sblocco lo chiede\nil sistema, da solo ne dice lo stato"),
         "privato",
         "privato apri",
         "privato chiudi",
@@ -116,7 +126,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.WIDGET,
-        tableUsage(CommandTable.widget, "aggiunge un widget", "toglie il widget numero n", "toglie i widget rimasti orfani"),
+        tableUsage(CommandTable.widget, bare(CommandTable.widget), "aggiunge un widget", "toglie il widget numero n", "toglie i widget rimasti orfani"),
         "widget",
         "widget aggiungi meteo",
         "widget rimuovi 1",
@@ -124,7 +134,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.VPN,
-        listOf("vpn su", "  accende Tailscale", "vpn giu", "  la spegne", "vpn nord", "  apre NordVPN; da solo apre Tailscale"),
+        tableUsage(CommandTable.vpn, emptyList(), "accende Tailscale", "la spegne", "apre NordVPN; da solo apre Tailscale"),
         "vpn",
         "vpn su",
         "vpn giu",
@@ -172,10 +182,10 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     help(CommandNames.WEBEX, listOf("webex", "  apre l'app, non apre chat per nome"), "webex"),
     help(
         CommandNames.NOTIFICATIONS,
-        listOf(
-            "notifiche", "  stato dell'accesso e righe numerate",
-            "notifiche <n>", "  apre la notifica della riga n",
-            "notifiche accesso", "  apre la pagina di sistema dove", "  si attiva l'accesso",
+        tableUsage(
+            CommandTable.notifications,
+            listOf("notifiche", "  stato dell'accesso e righe numerate", "notifiche <n>", "  apre la notifica della riga n"),
+            "apre la pagina di sistema dove\nsi attiva l'accesso",
         ),
         "notifiche",
         "notifiche 2",
@@ -184,7 +194,11 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.REMOVE,
-        listOf("rm alert", "  le righe numerate", "rm alert <n>", "  toglie la riga n", "rm alert [tutto]", "  toglie la fascia intera", "  anche dalla tendina"),
+        tableUsage(
+            CommandTable.remove,
+            listOf("rm alert", "  le righe numerate", "rm alert <n>", "  toglie la riga n"),
+            "toglie la fascia intera\nanche dalla tendina",
+        ),
         "rm alert",
         "rm alert 2",
         "rm alert tutto",
@@ -192,7 +206,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     help(CommandNames.AGENDA, listOf("agenda", "  gli eventi delle prossime 48 ore;", "  il prossimo sta sotto la riga di stato"), "agenda"),
     help(
         CommandNames.WALLPAPER,
-        listOf("sfondo blocco [conferma]", "  sfondo del blocco schermo in stile", "  terminale", "sfondo ripristina", "  lo toglie; da solo mostra il menu"),
+        tableUsage(CommandTable.wallpaper, emptyList(), "sfondo del blocco schermo in stile\nterminale", "lo toglie; da solo mostra il menu"),
         "sfondo blocco",
         "sfondo ripristina",
     ),

@@ -2,13 +2,35 @@ package com.github.terminallauncher.core
 
 /** The commands migrated to the table so far: parser, completion and help read their subcommands from here. */
 internal object CommandTable {
+    /** The words the table owns: subcommands and the values of their choices. */
+    const val WIDGET_PURGE = "pulisci"
+    const val VPN_UP = "su"
+    const val VPN_DOWN = "giu"
+    const val VPN_DOWN_ACCENTED = "giù"
+    const val VPN_NORD = "nord"
+    const val WALLPAPER_LOCK = "blocco"
+    const val WALLPAPER_RESTORE = "ripristina"
+    const val WALLPAPER_CONFIRM = "conferma"
+    const val NOTIFICATIONS_ACCESS = "accesso"
+    const val REMOVE_ALERT = "alert"
+    const val REMOVE_ALL = "tutto"
+    const val YES = "si"
+    const val YES_ACCENTED = "sì"
+    const val NO = "no"
+    const val PROFILE_WORK = "lavoro"
+    const val PAUSE = "pausa"
+    const val RESUME = "riprendi"
+    const val PRIVATE_OPEN = "apri"
+    const val PRIVATE_CLOSE = "chiudi"
+    const val HISTORY_CLEAR = "pulisci"
+
     val widget = CommandSpec(
         name = CommandNames.WIDGET,
         synonyms = emptyList(),
         args = listOf(
             ArgNode.Word(CommandNames.WIDGET_ADD, next = ArgNode.FreeText("[nome|n]")),
             ArgNode.Word(CommandNames.WIDGET_REMOVE, next = ArgNode.Number),
-            ArgNode.Word(CommandNames.WIDGET_PURGE),
+            ArgNode.Word(WIDGET_PURGE),
         ),
         help = "mostra o nasconde il pannello",
     )
@@ -23,28 +45,28 @@ internal object CommandTable {
     val boot = CommandSpec(
         name = CommandNames.BOOT,
         synonyms = emptyList(),
-        args = listOf(ArgNode.Choice(listOf(CommandNames.YES, CommandNames.NO))),
+        args = listOf(ArgNode.Choice(listOf(YES, NO))),
         help = "l'effetto all'accensione",
     )
 
     val private = CommandSpec(
         name = CommandNames.PRIVATE,
         synonyms = emptyList(),
-        args = listOf(ArgNode.Word(CommandNames.PRIVATE_OPEN), ArgNode.Word(CommandNames.PRIVATE_CLOSE)),
+        args = listOf(ArgNode.Word(PRIVATE_OPEN), ArgNode.Word(PRIVATE_CLOSE)),
         help = "spazio privato",
     )
 
     val vpn = CommandSpec(
         name = CommandNames.VPN,
         synonyms = emptyList(),
-        args = listOf(ArgNode.Word(CommandNames.VPN_UP), ArgNode.Word(CommandNames.VPN_DOWN), ArgNode.Word(CommandNames.VPN_NORD)),
+        args = listOf(ArgNode.Word(VPN_UP), ArgNode.Word(VPN_DOWN), ArgNode.Word(VPN_NORD)),
         help = "da solo apre Tailscale",
     )
 
     val profile = CommandSpec(
         name = CommandNames.PROFILE,
         synonyms = emptyList(),
-        args = listOf(ArgNode.Word(CommandNames.PROFILE_WORK, next = ArgNode.Choice(listOf(CommandNames.PAUSE, CommandNames.RESUME)))),
+        args = listOf(ArgNode.Word(PROFILE_WORK, next = ArgNode.Choice(listOf(PAUSE, RESUME)))),
         help = "stato del profilo di lavoro",
     )
 
@@ -52,8 +74,8 @@ internal object CommandTable {
         name = CommandNames.WALLPAPER,
         synonyms = emptyList(),
         args = listOf(
-            ArgNode.Word(CommandNames.WALLPAPER_LOCK, next = ArgNode.Choice(listOf(CommandNames.WALLPAPER_CONFIRM))),
-            ArgNode.Word(CommandNames.WALLPAPER_RESTORE),
+            ArgNode.Word(WALLPAPER_LOCK, next = ArgNode.Choice(listOf(WALLPAPER_CONFIRM))),
+            ArgNode.Word(WALLPAPER_RESTORE),
         ),
         help = "sfondo del blocco schermo",
     )
@@ -62,14 +84,14 @@ internal object CommandTable {
     val history = CommandSpec(
         name = CommandNames.HISTORY,
         synonyms = listOf(CommandNames.SYNONYM_HISTORY),
-        args = listOf(ArgNode.Word(CommandNames.HISTORY_CLEAR)),
+        args = listOf(ArgNode.Word(HISTORY_CLEAR)),
         help = "gli ultimi comandi",
     )
 
     val remove = CommandSpec(
         name = CommandNames.REMOVE,
         synonyms = emptyList(),
-        args = listOf(ArgNode.Word(CommandNames.REMOVE_ALERT, next = ArgNode.Choice(listOf(CommandNames.REMOVE_ALL)))),
+        args = listOf(ArgNode.Word(REMOVE_ALERT, next = ArgNode.Choice(listOf(REMOVE_ALL)))),
         help = "toglie notifiche",
     )
 
@@ -77,7 +99,7 @@ internal object CommandTable {
     val notifications = CommandSpec(
         name = CommandNames.NOTIFICATIONS,
         synonyms = emptyList(),
-        args = listOf(ArgNode.Word(CommandNames.NOTIFICATIONS_ACCESS), ArgNode.Dynamic(ValueSource.NOTIFICATIONS)),
+        args = listOf(ArgNode.Word(NOTIFICATIONS_ACCESS), ArgNode.Dynamic(ValueSource.NOTIFICATIONS)),
         help = "le notifiche",
     )
 
@@ -132,10 +154,10 @@ internal object CommandTable {
 
     /** The words typed as [word] under [head]: `clear` is also read after `history`, never after `cronologia`. */
     fun spellings(head: String, word: String): List<String> =
-        if (head.lowercase() == CommandNames.SYNONYM_HISTORY && word == CommandNames.HISTORY_CLEAR) listOf(word, CommandNames.SYNONYM_CLEAR) else listOf(word)
+        if (head.lowercase() == CommandNames.SYNONYM_HISTORY && word == HISTORY_CLEAR) listOf(word, CommandNames.SYNONYM_CLEAR) else listOf(word)
 
     /** The accented spellings that mean the plain word of the table. */
-    private val ACCENTS = mapOf(CommandNames.YES_ACCENTED to CommandNames.YES, CommandNames.VPN_DOWN_ACCENTED to CommandNames.VPN_DOWN)
+    private val ACCENTS = mapOf(YES_ACCENTED to YES, VPN_DOWN_ACCENTED to VPN_DOWN)
 
     /** A typed token as the table spells it: lower case, and `sì` or `giù` as `si` or `giu`. */
     fun fold(token: String): String = token.lowercase().let { ACCENTS[it] ?: it }
