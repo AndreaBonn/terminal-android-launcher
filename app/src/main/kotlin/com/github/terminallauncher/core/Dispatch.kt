@@ -160,7 +160,8 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
     }
 
     private fun helpReply(topic: String?): Reply {
-        val page = HelpTexts.page(topic) ?: return Reply.error(Messages.noHelp(topic.orEmpty()))
+        val page = HelpTexts.page(topic)
+            ?: return Reply.error(Messages.noHelp(topic.orEmpty())).let { it.copy(lines = it.lines + HelpTexts.GENERAL.map(::TerminalLine)) }
         return Reply.text(*page.toTypedArray())
     }
 

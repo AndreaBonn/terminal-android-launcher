@@ -78,7 +78,14 @@ class TerminalLaunchTest {
 
     @Test
     fun help_unknownTopic_saysSo() {
-        assertEquals(listOf(Messages.noHelp("xyz")), texts(run("aiuto xyz")))
+        assertEquals(listOf(Messages.noHelp("xyz")) + HelpTexts.GENERAL, texts(run("aiuto xyz")))
+    }
+
+    @Test
+    fun help_withACommandOrItsSynonym_printsThatCommandsPage() {
+        assertEquals(HelpTexts.page("alias"), texts(run("help alias")))
+        assertEquals(HelpTexts.page("pulisci"), texts(run("help clear")))
+        assertEquals(HelpTexts.GENERAL, texts(run("help")))
     }
 
     @Test

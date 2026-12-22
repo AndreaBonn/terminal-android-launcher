@@ -29,6 +29,6 @@ class CalculatorRoutingTest {
     @Test fun sysinfoDisplaysFacts() {
         assertEquals(formatSystemFacts(facts), texts("sysinfo"))
         assertTrue(Completer.complete("sysi", emptyList()).candidates.contains("sysinfo"))
-        assertTrue(HelpTexts.GENERAL.any { it.contains("calc") && it.contains("espressione") })
+        assertTrue(HelpTexts.page("calc")!!.any { it.contains("calc") && it.contains("espressione") })
     }
 }

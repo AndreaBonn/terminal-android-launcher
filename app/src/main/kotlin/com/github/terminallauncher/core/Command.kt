@@ -185,6 +185,7 @@ object CommandNames {
     const val SYNONYM_CLEAR = "clear"
     const val SYNONYM_HISTORY = "history"
     const val SYNONYM_LS = "ls"
+    const val SYNONYM_HELP = "help"
 
     const val PROFILE_WORK = "lavoro"
     const val PAUSE = "pausa"
@@ -193,7 +194,7 @@ object CommandNames {
     const val PRIVATE_CLOSE = "chiudi"
 
     /** English synonym to the Italian command it stands for. */
-    val SYNONYMS: Map<String, String> = mapOf(SYNONYM_CLEAR to CLEAR, SYNONYM_HISTORY to HISTORY, SYNONYM_LS to APPS)
+    val SYNONYMS: Map<String, String> = mapOf(SYNONYM_CLEAR to CLEAR, SYNONYM_HISTORY to HISTORY, SYNONYM_LS to APPS, SYNONYM_HELP to HELP)
 
     val ALL: List<String> = listOf(
         OPEN, APPS, HELP, CLEAR, HISTORY, FAVORITES, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, USER, BOOT, ALIAS,

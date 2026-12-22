@@ -123,6 +123,8 @@ class WallpaperCommandTest {
     }
 
     @Test fun aiuto_listsSfondo() {
-        assertTrue(reply("aiuto").lines.any { it.text.contains("sfondo blocco") && it.text.contains("sfondo ripristina") })
+        val page = reply("aiuto sfondo").lines.map { it.text }
+        assertTrue(page.any { it.contains("sfondo blocco") })
+        assertTrue(page.any { it.contains("sfondo ripristina") })
     }
 }

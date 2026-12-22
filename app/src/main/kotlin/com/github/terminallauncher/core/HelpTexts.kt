@@ -1,48 +1,63 @@
 package com.github.terminallauncher.core
 
-/** Help pages printed by `aiuto [argomento]`. */
+/** Help pages printed by `aiuto [argomento]` and its synonym `help`. */
 object HelpTexts {
+    private const val NAME_WIDTH = 13
+
+    private fun row(name: String, what: String) = "  ${name.padEnd(NAME_WIDTH)} $what"
+
+    /** The index: one short line per command, grouped; `help <comando>` has the details. */
     val GENERAL = listOf(
-        "comandi:",
-        "  <nome app>        apre l'app, anche con errori di battitura",
-        "  apri <app>        apre l'app",
-        "  app (ls) [testo]  elenca le app, o solo quelle il cui nome o pacchetto contiene il testo",
-        "  info <app>        informazioni app del sistema",
-        "  disinstalla <app> conferma di disinstallazione del sistema",
-        "  impostazioni [wifi|bluetooth|schermo|suoni|batteria|app|home]",
-        "  tema [verde|ambra|mono]  colori del terminale",
-        "  prompt [testo]    cambia il prompt ({utente}, {host}, {ora}); da solo torna al default",
-        "  utente [nome]     il nome nel prompt; da solo lo mostra",
-        "  avvio [si|no]     effetto di avvio",
-        "  alias [nome=app|link]  scorciatoie per nome; togli-alias <nome>",
-        "  sc <app> [n|nome] scorciatoie dell'app (serve Terminal Launcher come Home)",
-        "  widget [aggiungi <nome>|rimuovi <n>|pulisci]  pannello dei widget",
-        "  vpn [su|giu|nord] Tailscale accesa o spenta, NordVPN aperta",
-        "  voce              quale riconoscimento vocale usa il microfono",
-        "  calc <espressione>  calcola un’espressione",
-        "  sysinfo           informazioni di sistema",
-        "  cerca <testo>     cerca sul web",
-        "  naviga <luogo>    apre le indicazioni stradali",
-        "  chiama [nome|numero] [n]  apre il compositore, non chiama; n sceglie fra più numeri",
-        "  sms [nome|numero] [n]     apre la composizione del messaggio, non lo invia",
-        "  whatsapp|telegram|signal [nome]  apre la chat del contatto; da soli, l'app",
-        "  chi <nome>        numeri ed email del contatto",
-        "  gmail|protonmail|outlook <nome> [n]  apre la bozza di email al contatto, non la invia",
-        "  slack|webex       apre l'app (non aprono chat per nome)",
-        "  agenda            gli eventi delle prossime 48 ore; il prossimo sta sotto la riga di stato",
-        "  sfondo blocco     sfondo del blocco schermo in stile terminale; sfondo ripristina lo toglie",
-        "  notifiche [n|accesso]  conversazioni in attesa; n apre la n-esima",
-        "  rm alert [n|tutto]  toglie le notifiche della fascia, anche dalla tendina",
-        "  timer [10m|1h30m]  avvia un timer (max 24 h)",
-        "  sveglia [7:30]    imposta una sveglia",
-        "  cronologia (history) [pulisci]  ultimi 30 comandi; pulisci li cancella anche dal telefono",
-        "  fav               i 5 comandi più lanciati; un tocco li rilancia",
-        "  pulisci (clear)   svuota lo schermo",
-        "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
-        "  privato [apri|chiudi]            spazio privato (lo sblocco lo chiede il sistema)",
-        "  aiuto [argomento] questa guida; aiuto sistema, aiuto licenze",
-        "[→] completa il nome in grigio; un tocco su un suggerimento apre l'app o lo mette nel prompt",
-        "con una tastiera fisica: Tab completa, frecce su e giù scorrono la cronologia",
+        "help <comando>: uso ed esempi",
+        "app:",
+        row("apri", "apre un'app"),
+        row("app", "(ls) elenca le app"),
+        row("info", "informazioni dell'app"),
+        row("disinstalla", "toglie un'app"),
+        row("sc", "scorciatoie dell'app"),
+        row("alias", "scorciatoie per nome"),
+        row("togli-alias", "toglie un alias"),
+        "contatti e messaggi:",
+        row("chiama", "apre il compositore"),
+        row("sms", "scrive un messaggio"),
+        row("whatsapp", "chat del contatto"),
+        row("telegram", "chat del contatto"),
+        row("signal", "chat del contatto"),
+        row("chi", "numeri ed email"),
+        row("gmail", "bozza di email"),
+        row("protonmail", "bozza di email"),
+        row("outlook", "bozza di email"),
+        row("slack", "apre l'app"),
+        row("webex", "apre l'app"),
+        "strumenti:",
+        row("calc", "calcola"),
+        row("cerca", "cerca sul web"),
+        row("naviga", "indicazioni stradali"),
+        row("timer", "avvia un timer"),
+        row("sveglia", "imposta una sveglia"),
+        row("agenda", "eventi delle 48 ore"),
+        row("widget", "pannello dei widget"),
+        "notifiche:",
+        row("notifiche", "conversazioni in attesa"),
+        row("rm", "toglie le notifiche"),
+        "terminale:",
+        row("tema", "colori"),
+        row("prompt", "cambia il prompt"),
+        row("utente", "il nome nel prompt"),
+        row("avvio", "effetto di avvio"),
+        row("sfondo", "sfondo del blocco"),
+        row("pulisci", "(clear) svuota schermo"),
+        row("cronologia", "(history) ultimi comandi"),
+        row("fav", "i 5 comandi più usati"),
+        row("aiuto", "(help) questa guida"),
+        "sistema:",
+        row("impostazioni", "pagine di sistema"),
+        row("profilo", "profilo di lavoro"),
+        row("privato", "spazio privato"),
+        row("vpn", "Tailscale e NordVPN"),
+        row("voce", "riconoscimento vocale"),
+        row("sysinfo", "informazioni di sistema"),
+        "altro: help sistema, help licenze",
     )
 
     val SYSTEM = listOf(
@@ -85,13 +100,19 @@ object HelpTexts {
         "  info terminal launcher, menu con i tre puntini, consenti impostazioni con restrizioni",
     )
 
-    fun page(topic: String?): List<String>? = when (topic) {
-        null -> GENERAL
-        SYSTEM_TOPIC -> SYSTEM
-        LICENSES_TOPIC -> LICENSES
-        CommandNames.SHORTCUT -> SHORTCUTS
-        CommandNames.NOTIFICATIONS, CommandNames.REMOVE -> NOTIFICATIONS
-        else -> null
+    val COMMANDS: List<CommandHelp> get() = HELP_TABLE
+
+    private fun render(help: CommandHelp) =
+        help.usage + help.notes + "esempi:" + help.examples.map { "  $it" }
+
+    fun page(topic: String?): List<String>? {
+        val name = topic?.let { CommandNames.SYNONYMS[it] ?: it }
+        return when (name) {
+            null -> GENERAL
+            SYSTEM_TOPIC -> SYSTEM
+            LICENSES_TOPIC -> LICENSES
+            else -> COMMANDS.firstOrNull { it.name == name }?.let(::render)
+        }
     }
 
     private const val SYSTEM_TOPIC = "sistema"

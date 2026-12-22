@@ -18,7 +18,7 @@ object Messages {
 
     fun commandNotFound(line: String) = "comando non trovato: $line (aiuto)"
 
-    fun noHelp(topic: String) = "nessun aiuto su \"$topic\" (aiuto)"
+    fun noHelp(topic: String) = "nessun aiuto su \"$topic\": ecco i comandi"
 
     fun aliasShadowed(name: String) = "alias $name oscurato dal comando $name: togli-alias $name e ridefiniscilo con un altro nome"
 

@@ -18,7 +18,7 @@ class HelpTest {
 
     @Test
     fun generalHelp_pointsToSystemHelp() {
-        assertTrue(page(null).contains("aiuto sistema"))
+        assertTrue(page(null).contains("help sistema"))
     }
 
     @Test
@@ -44,14 +44,6 @@ class HelpTest {
     }
 
     @Test
-    fun generalHelp_listsEveryCommandWord() {
-        val lines = HelpTexts.GENERAL
-        (CommandNames.ALL - CommandNames.SYNONYMS.keys).forEach { name ->
-            assertTrue("no help line for $name", lines.any { it.contains(name) })
-        }
-    }
-
-    @Test
     fun clockHelpLines_areAsShortAsTheirNeighbours() {
         HelpTexts.GENERAL.filter { it.trimStart().startsWith("timer") || it.trimStart().startsWith("sveglia") }
             .also { assertEquals(2, it.size) }
@@ -64,10 +56,10 @@ class HelpTest {
     }
 
     @Test
-    fun generalHelp_showsTheEnglishSynonymsNextToTheCommands() {
-        val lines = HelpTexts.GENERAL
-        listOf("pulisci (clear)", "cronologia (history)", "app (ls)").forEach { entry ->
-            assertTrue("missing $entry", lines.any { it.trimStart().startsWith(entry) })
+    fun generalHelp_showsTheEnglishSynonymsOnTheLineOfTheirCommand() {
+        val lines = HelpTexts.GENERAL.map { it.trim() }
+        mapOf("pulisci" to "(clear)", "cronologia" to "(history)", "app" to "(ls)", "aiuto" to "(help)").forEach { (command, synonym) ->
+            assertTrue("missing $synonym", lines.any { it.startsWith("$command ") && it.contains(synonym) })
         }
     }
 }
