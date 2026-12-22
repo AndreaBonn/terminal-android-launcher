@@ -90,4 +90,11 @@ class CommandMenuTest {
         val spec = CommandSpec(name = "tema", synonyms = emptyList(), args = listOf(ArgNode.Dynamic(ValueSource.THEMES)), help = "fake")
         assertEquals(1, CommandMenu.lines(spec).size)
     }
+
+    @Test
+    fun rmEntry_isOneRowThatWaitsForItsArgument() {
+        val lines = CommandMenu.lines(CommandTable.remove)
+        assertEquals(listOf("tocca una riga o scrivi rm <azione>", "1  alert [tutto]"), texts(lines))
+        assertEquals(LineAction("rm alert ", false, "alert"), lines[1].action)
+    }
 }

@@ -61,6 +61,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         aliasNames = { aliases.book.entries.keys.toList() },
         contacts = app.contacts::contacts,
         widgetSlots = { widgets.board.slots },
+        widgetProviders = { widgets.catalog().entries.map { it.provider } },
         pruneWidgets = widgets::prune,
         history = HistoryRepository(store),
         usage = usage,

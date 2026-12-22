@@ -73,4 +73,25 @@ class CommandTableTest {
         assertTrue(CommandParser.parse("avvio forse") is Command.Unknown)
         assertTrue(CommandParser.parse("avvio si no") is Command.Unknown)
     }
+
+    @Test
+    fun batchC_historyRemoveAndNotifications_areInTheTable() {
+        assertEquals(listOf("pulisci"), CommandTable.words(CommandTable.spec("cronologia")!!).map { it.word })
+        assertEquals(CommandTable.history, CommandTable.spec("history"))
+        assertEquals(ArgNode.Choice(listOf("tutto")), CommandTable.words(CommandTable.spec("rm")!!).single().next)
+        assertEquals(listOf("accesso"), CommandTable.words(CommandTable.spec("notifiche")!!).map { it.word })
+    }
+
+    @Test
+    fun batchC_parserReadsTheTable() {
+        assertEquals(Command.ClearHistory, CommandParser.parse("history clear"))
+        assertEquals(Command.ClearHistory, CommandParser.parse("cronologia Pulisci"))
+        assertTrue(CommandParser.parse("cronologia clear") is Command.Unknown)
+        assertEquals(Command.Remove(AlertAction.All), CommandParser.parse("RM alert Tutto"))
+        assertEquals(Command.Remove(AlertAction.One(3)), CommandParser.parse("rm alert 3"))
+        assertEquals(Command.Remove(null), CommandParser.parse("rm alert tutto 2"))
+        assertEquals(Command.Notifications(NotificationAction.Access), CommandParser.parse("notifiche ACCESSO"))
+        assertEquals(Command.Notifications(NotificationAction.Open(4)), CommandParser.parse("notifiche 4"))
+        assertTrue(CommandParser.parse("notifiche 0") is Command.Unknown)
+    }
 }

@@ -3,6 +3,7 @@ package com.github.terminallauncher.ui
 import com.github.terminallauncher.core.Chip
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.Reply
+import com.github.terminallauncher.core.WidgetSlot
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -49,6 +50,17 @@ class TerminalViewModelChipsTest {
         assertEquals(listOf("aggiungi", "rimuovi", "pulisci"), vm.ui.value.suggestions)
         vm.tapChip("aggiungi")
         assertEquals("widget aggiungi ", vm.ui.value.input)
+        assertEquals(emptyList<String>(), runs)
+    }
+
+    @Test fun typingWidgetRimuoviSpace_showsNumberedChips_andTappingOneFillsThePromptWithoutRunning() {
+        val runs = mutableListOf<String>()
+        val slots = listOf(WidgetSlot(7, "com.clock/.W", 100), WidgetSlot(8, "com.maps/.W", 100))
+        val vm = TerminalViewModel({ line, _ -> runs += line; Reply.text("ok") }, { emptyList() }, settings, TerminalExtras(widgetSlots = { slots }))
+        vm.onInputChange("widget rimuovi ")
+        assertEquals(listOf("1 widget non più installato (com.clock)", "2 widget non più installato (com.maps)"), vm.ui.value.suggestions)
+        vm.tapChip("2 widget non più installato (com.maps)")
+        assertEquals("widget rimuovi 2", vm.ui.value.input)
         assertEquals(emptyList<String>(), runs)
     }
 }

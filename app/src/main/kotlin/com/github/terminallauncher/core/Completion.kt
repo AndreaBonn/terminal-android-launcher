@@ -9,6 +9,8 @@ data class CompletionSources(
     val aliases: List<String> = emptyList(),
     val contacts: List<Contact> = emptyList(),
     val themes: List<String> = Themes.ALL.map { it.name },
+    val widgetProviders: List<WidgetProvider> = emptyList(),
+    val widgetSlots: List<WidgetSlot> = emptyList(),
 )
 
 /** Completes the first word against commands and apps, or the argument of a command that takes an app. */
@@ -48,7 +50,11 @@ object Completer {
         val head = line.substring(0, firstSpace)
         CommandTable.spec(head)?.let { spec ->
             // Only the last word is replaced: `profilo lavoro pa` keeps `lavoro`
-            val done = line.substring(firstSpace + 1).trimStart().split(' ').dropLast(1)
+            val typed = line.substring(firstSpace + 1).trimStart().split(' ')
+            // A subcommand taking widgets owns everything after it: the name being typed may be several words
+            val source = typed.takeIf { it.size > 1 }?.let { CommandTable.subcommand(spec, it[0]) }?.let { CommandTable.argumentSource(spec, it.word) }
+            if (source != null) return "$head ${typed[0]} ${WidgetChips.textOf(source, candidate)}"
+            val done = typed.dropLast(1)
             return (listOf(head) + done + candidate).joinToString(" ") + continuation(spec, done, candidate)
         }
         val takesArgument = head.lowercase() in APP_ARGUMENT_COMMANDS || ContactKind.entries.any { it.word == head.lowercase() }
@@ -60,13 +66,30 @@ object Completer {
         val tokens = typed.split(' ')
         val done = tokens.dropLast(1)
         val partial = CommandTable.fold(tokens.last())
-        val values = CommandTable.levelAfter(spec, done).flatMap { valuesOf(it, sources) }.filter { it.startsWith(partial) }
+        sourcedArgument(tokens, spec)?.let { (word, source) -> return completeSourced(head, word, tokens.drop(1).joinToString(" "), source, sources) }
+        val values = CommandTable.levelAfter(spec, done).flatMap { valuesOf(head, it, sources) }.filter { it.startsWith(partial) }
         if (values.isEmpty()) return Completion("$head $typed", emptyList())
         return Completion((listOf(head) + done + longestCommonPrefix(values)).joinToString(" "), values)
     }
 
-    private fun valuesOf(node: ArgNode, sources: CompletionSources): List<String> = when (node) {
-        is ArgNode.Word -> listOf(node.word)
+    /** The subcommand typed first and where its argument comes from, once the user is past it (`widget aggiungi `). */
+    private fun sourcedArgument(tokens: List<String>, spec: CommandSpec): Pair<String, ValueSource>? {
+        if (tokens.size < 2) return null
+        val word = CommandTable.subcommand(spec, tokens[0]) ?: return null
+        return CommandTable.argumentSource(spec, word.word)?.let { word.word to it }
+    }
+
+    /** Chips for the widgets to add, or the panel slots to remove; the line is kept unless one chip is the whole answer. */
+    private fun completeSourced(head: String, word: String, query: String, source: ValueSource, sources: CompletionSources): Completion {
+        val chips = WidgetChips.chips(source, query, sources)
+        val line = "$head $word $query"
+        if (chips.isEmpty()) return Completion(line, emptyList())
+        val only = chips.singleOrNull()?.takeIf { source == ValueSource.WIDGET_SLOTS || !WidgetChips.isNumbered(it) }
+        return Completion(if (only != null) "$head $word ${WidgetChips.textOf(source, only)}" else line, chips.take(MAX_CANDIDATES))
+    }
+
+    private fun valuesOf(head: String, node: ArgNode, sources: CompletionSources): List<String> = when (node) {
+        is ArgNode.Word -> CommandTable.spellings(head, node.word)
         is ArgNode.Choice -> node.values
         is ArgNode.Dynamic -> if (node.source == ValueSource.THEMES) sources.themes else emptyList()
         else -> emptyList()

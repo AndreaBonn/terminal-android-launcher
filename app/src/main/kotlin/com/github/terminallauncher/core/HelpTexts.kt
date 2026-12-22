@@ -87,14 +87,8 @@ object HelpTexts {
         "funzionano solo con Terminal Launcher come Home (impostazioni home)",
     )
 
-    val NOTIFICATIONS = listOf(
-        "notifiche: sotto la riga di stato, una riga per conversazione, chiamata persa o app in elenco (mail, SMS)",
-        "  notifiche           stato dell'accesso e righe numerate",
-        "  notifiche <n>       apre la notifica della riga n, come dalla tendina",
-        "  notifiche accesso   apre la pagina di sistema dove si attiva l'accesso",
-        "  rm alert            righe numerate, un tasto per riga (poi Invio)",
-        "  rm alert <n>        toglie la riga n dell'ultimo elenco, anche dalla tendina",
-        "  rm alert tutto      toglie tutte le righe della fascia e nient'altro",
+    /** Notes under the `notifiche` help page: what the launcher reads, and how to unlock a greyed-out access. */
+    val NOTIFICATION_NOTES = listOf(
         "il launcher legge titolo e mittente, mai il testo dei messaggi, e non scrive niente su file",
         "se l'accesso risulta grigio nella pagina di sistema: impostazioni con restrizioni",
         "  info terminal launcher, menu con i tre puntini, consenti impostazioni con restrizioni",

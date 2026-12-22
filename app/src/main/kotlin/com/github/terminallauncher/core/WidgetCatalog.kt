@@ -61,3 +61,44 @@ class WidgetCatalog(providers: List<WidgetProvider>) {
         }
     }
 }
+
+/**
+ * The chips after `widget aggiungi ` (widgets to add) and `widget rimuovi ` (slots of the panel). A chip is a
+ * string: a widget name, or `<n> <name (app)>` when its name is shared or it is a numbered slot; [textOf] is what
+ * the tap puts in the prompt, the name or just the number. A widget whose own label looks like `2 Do (x)` would be
+ * read as numbered: a collision accepted for a label no app ships.
+ */
+internal object WidgetChips {
+    private val NUMBERED = Regex("^\\d+ .+\\)$")
+
+    fun chips(source: ValueSource, query: String, sources: CompletionSources): List<String> = when (source) {
+        ValueSource.WIDGET_PROVIDERS -> providerChips(query, sources.widgetProviders)
+        ValueSource.WIDGET_SLOTS -> slotChips(query, sources)
+        else -> emptyList()
+    }
+
+    fun isNumbered(chip: String): Boolean = NUMBERED.matches(chip)
+
+    /** What a tap on [chip] leaves after the subcommand: slots and shared names by number, the rest by name. */
+    fun textOf(source: ValueSource, chip: String): String =
+        if (source == ValueSource.WIDGET_SLOTS || isNumbered(chip)) chip.substringBefore(' ') else chip
+
+    private fun providerChips(query: String, providers: List<WidgetProvider>): List<String> {
+        val catalog = WidgetCatalog(providers)
+        val shared = catalog.entries.groupingBy { AppNames.normalize(it.name) }.eachCount().filterValues { it > 1 }.keys
+        val entries = if (query.isBlank()) catalog.entries else catalog.search(query)
+        return entries.map { if (AppNames.normalize(it.name) in shared) "${it.number} ${it.fullName}" else it.name }
+    }
+
+    private fun slotChips(query: String, sources: CompletionSources): List<String> {
+        val names = WidgetCatalog(sources.widgetProviders).entries.associate { it.provider.component to it.fullName }
+        val labels = sources.widgetSlots.map { names[it.provider] ?: Messages.widgetUninstalled(it.provider.substringBefore('/')) }
+        val needle = AppNames.normalize(query)
+        return labels.mapIndexed { index, label -> index + 1 to label }
+            .filter { (number, label) -> needle.isEmpty() || number.toString().startsWith(needle) || matches(needle, label) }
+            .map { (number, label) -> "$number $label" }
+    }
+
+    private fun matches(needle: String, label: String): Boolean =
+        AppNames.normalize(label).startsWith(needle) || AppNames.words(label).any { it.startsWith(needle) }
+}

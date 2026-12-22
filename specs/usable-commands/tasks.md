@@ -26,8 +26,8 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 ## Fase 3: valori dinamici e menu di widget
 
 - [x] T120 CompletionSources al posto dei parametri di Completer.complete | req: R3 | dip: T110 | par: ok | rollback: revert
-- [ ] T121 Chip dei widget filtrati dopo "widget aggiungi " | req: R3 | dip: T120, T112 | par: seq | rollback: revert
-- [ ] T122 Chip "1 Meteo" dopo "widget rimuovi ", tocco riempie senza eseguire | req: R3 | dip: T121 | par: seq | rollback: revert
+- [x] T121 Chip dei widget filtrati dopo "widget aggiungi " | req: R3 | dip: T120, T112 | par: seq | rollback: revert
+- [x] T122 Chip "1 Meteo" dopo "widget rimuovi ", tocco riempie senza eseguire | req: R3 | dip: T121 | par: seq | rollback: revert
 - [x] T123 "widget rimuovi" nudo -> pannello numerato, vuoto -> [+ aggiungi] | req: R8, R9 | dip: T113, T102 | par: ok | rollback: revert
 
 ## Fase 4: pagina widget
@@ -42,7 +42,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T140 CommandMenu: menu O3 generato dalla tabella | req: R9 | dip: T101, T113 | par: ok | rollback: revert
 - [x] T141 Lotto A in tabella: tema (menu numerato), avvio, privato | req: R9, R12, R13 | dip: T140 | par: seq | rollback: revert
 - [x] T142 Lotto B in tabella: vpn, profilo a due livelli, sfondo (menu) | req: R9, R12 | dip: T141 | par: seq | rollback: revert
-- [ ] T143 Lotto C in tabella: cronologia (con history clear), rm (menu), notifiche | req: R9, R12 | dip: T142 | par: seq | rollback: revert
+- [x] T143 Lotto C in tabella: cronologia (con history clear), rm (menu), notifiche | req: R9, R12 | dip: T142 | par: seq | rollback: revert
 - [ ] T144 Lotto D in tabella: aiuto <comando>, impostazioni <pagina> | req: R12 | dip: T143 | par: seq | rollback: revert
 - [ ] T145 Comandi ad argomento libero nudi -> menu invece di errore, APP_ARGUMENT_COMMANDS dalla tabella | req: R9 | dip: T144 | par: seq | rollback: revert
 - [ ] T146 Contract: via costanti dei sottocomandi e mappa vecchia, sinossi tutte dalla tabella, nota d'aiuto sui tocchi | req: R1, R14 | dip: T141, T142, T143, T144, T145 | par: seq | rollback: revert

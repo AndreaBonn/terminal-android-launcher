@@ -3,6 +3,8 @@ package com.github.terminallauncher.ui
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.Completer
+import com.github.terminallauncher.core.CommandNames
+import com.github.terminallauncher.core.Completion
 import com.github.terminallauncher.core.CompletionSources
 import com.github.terminallauncher.core.LineAction
 import com.github.terminallauncher.core.QuickRun
@@ -54,5 +56,14 @@ class InputAssist(
         if (action.runsAtOnce) line.submit()
     }
 
-    private fun completion(text: String) = Completer.complete(text, CompletionSources(apps(), extras.aliasNames(), extras.contacts()))
+    /** Widgets are read only for a `widget` line: listing providers asks the system, too slow for every key press. */
+    private fun completion(text: String): Completion {
+        val widgetLine = text.trimStart().startsWith(CommandNames.WIDGET, ignoreCase = true)
+        val sources = CompletionSources(
+            apps(), extras.aliasNames(), extras.contacts(),
+            widgetSlots = if (widgetLine) extras.widgetSlots() else emptyList(),
+            widgetProviders = if (widgetLine) extras.widgetProviders() else emptyList(),
+        )
+        return Completer.complete(text, sources)
+    }
 }

@@ -242,4 +242,57 @@ class TableValueCompletionTest {
         assertEquals("avvio si", Completer.replaceWord("avvio ", "si"))
         assertEquals("vpn su", Completer.replaceWord("vpn ", "su"))
     }
+
+    private val providers = listOf(
+        WidgetProvider("Meteo", "com.g/.W", 100, "Google", "4x2"),
+        WidgetProvider("Orologio", "com.c/.W", 100, "Clock", "2x2"),
+        WidgetProvider("Meteo", "com.o/.W", 100, "Other", "2x2"),
+    )
+    private val widgetSources = CompletionSources(
+        widgetProviders = providers,
+        widgetSlots = listOf(WidgetSlot(1, "com.c/.W", 100), WidgetSlot(2, "com.g/.W", 100), WidgetSlot(3, "gone.app/.W", 100)),
+    )
+
+    @Test
+    fun complete_widgetAddPrefix_offersMatchingWidgets() {
+        val one = Completer.complete("widget aggiungi o", widgetSources)
+        assertEquals(listOf("Orologio"), one.candidates)
+        assertEquals("widget aggiungi Orologio", one.text)
+        // Two widgets named alike: the chip carries the number, and the line is left as typed
+        val dup = Completer.complete("widget aggiungi me", widgetSources)
+        assertEquals(listOf("2 Meteo (Google)", "3 Meteo (Other)"), dup.candidates)
+        assertEquals("widget aggiungi me", dup.text)
+        assertEquals(listOf("Orologio", "2 Meteo (Google)", "3 Meteo (Other)"), Completer.complete("widget aggiungi ", widgetSources).candidates)
+        assertEquals(emptyList<String>(), Completer.complete("widget aggiungi zz", widgetSources).candidates)
+    }
+
+    @Test
+    fun complete_widgetAddWithSeveralWords_filtersOnTheWholeQuery() {
+        assertEquals(listOf("Orologio"), Completer.complete("widget aggiungi orol", widgetSources).candidates)
+        assertEquals(emptyList<String>(), Completer.complete("widget aggiungi meteo zz", widgetSources).candidates)
+    }
+
+    @Test
+    fun replaceWord_widgetAdd_putsTheNameOrTheNumberAfterTheSubcommand() {
+        assertEquals("widget aggiungi Orologio", Completer.replaceWord("widget aggiungi o", "Orologio"))
+        assertEquals("widget aggiungi Orologio", Completer.replaceWord("widget aggiungi orologio 2", "Orologio"))
+        assertEquals("widget aggiungi 2", Completer.replaceWord("widget aggiungi me", "2 Meteo (Google)"))
+    }
+
+    @Test
+    fun complete_widgetRemoveSpace_offersTheNumberedSlots() {
+        val all = Completer.complete("widget rimuovi ", widgetSources)
+        assertEquals(listOf("1 Orologio (Clock)", "2 Meteo (Google)", "3 widget non più installato (gone.app)"), all.candidates)
+        val one = Completer.complete("widget rimuovi me", widgetSources)
+        assertEquals(listOf("2 Meteo (Google)"), one.candidates)
+        assertEquals("widget rimuovi 2", one.text)
+        assertEquals(listOf("2 Meteo (Google)"), Completer.complete("widget rimuovi 2", widgetSources).candidates)
+        assertEquals(emptyList<String>(), Completer.complete("widget rimuovi ", CompletionSources()).candidates)
+    }
+
+    @Test
+    fun replaceWord_widgetRemove_keepsOnlyTheNumberOfTheChip() {
+        assertEquals("widget rimuovi 1", Completer.replaceWord("widget rimuovi ", "1 Orologio (Clock)"))
+        assertEquals("widget rimuovi 2", Completer.replaceWord("widget rimuovi me", "2 Meteo (Google)"))
+    }
 }

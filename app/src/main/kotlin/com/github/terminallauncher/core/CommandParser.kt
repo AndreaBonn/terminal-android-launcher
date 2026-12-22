@@ -13,7 +13,6 @@ object CommandParser {
         CommandNames.APPS to { args -> Command.ListApps(restOf(args)) },
         CommandNames.HELP to { args -> Command.Help(restOf(args)?.lowercase()) },
         CommandNames.CLEAR to { Command.Clear },
-        CommandNames.HISTORY to { args -> parseHistory(restOf(args)?.lowercase(), setOf(CommandNames.HISTORY_CLEAR)) },
         CommandNames.FAVORITES to { args -> Command.Favorites.takeIf { args.isEmpty() } },
         CommandNames.INFO to { args -> restOf(args)?.let(Command::Info) },
         CommandNames.UNINSTALL to { args -> restOf(args)?.let(Command::Uninstall) },
@@ -29,8 +28,6 @@ object CommandParser {
         CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
         CommandNames.AGENDA to { args -> Command.Agenda.takeIf { args.isEmpty() } },
-        CommandNames.NOTIFICATIONS to { args -> parseNotifications(args)?.let(Command::Notifications) },
-        CommandNames.REMOVE to { args -> Command.Remove(parseAlert(args)) },
     ) + ContactKind.entries.associate { kind -> kind.word to { args: List<String> -> Command.Reach(kind, restOf(args)) } }
 
     /** Each synonym acts as its target; `history` also takes the English `clear`, `cronologia clear` stays unknown. */
@@ -39,9 +36,7 @@ object CommandParser {
         // The words of the command table parse through it, not through the map above
         CommandTable.specs.forEach { spec -> put(spec.name) { args -> parseTable(spec, args) } }
         CommandNames.SYNONYMS.forEach { (synonym, name) -> put(synonym, getValue(name)) }
-        put(CommandNames.SYNONYM_HISTORY) { args ->
-            parseHistory(restOf(args)?.lowercase(), setOf(CommandNames.HISTORY_CLEAR, CommandNames.SYNONYM_CLEAR))
-        }
+        put(CommandNames.SYNONYM_HISTORY) { args -> parseHistory(CommandNames.SYNONYM_HISTORY, args) }
     }
 
     /** Every word the parser treats as a command. */
@@ -95,6 +90,9 @@ object CommandParser {
         CommandNames.VPN -> parseVpn(spec, args)?.let(Command::Vpn)
         CommandNames.PROFILE -> parseProfile(spec, args)
         CommandNames.WALLPAPER -> parseWallpaper(spec, args)
+        CommandNames.HISTORY -> parseHistory(spec.name, args)
+        CommandNames.REMOVE -> Command.Remove(parseAlert(spec, args))
+        CommandNames.NOTIFICATIONS -> parseNotifications(spec, args)?.let(Command::Notifications)
         else -> null
     }
 
@@ -109,28 +107,30 @@ object CommandParser {
         }
     }
 
-    private fun parseNotifications(args: List<String>): NotificationAction? = when {
+    private fun parseNotifications(spec: CommandSpec, args: List<String>): NotificationAction? = when {
         args.isEmpty() -> NotificationAction.List
         args.size != 1 -> null
-        args[0].lowercase() == CommandNames.NOTIFICATIONS_ACCESS -> NotificationAction.Access
+        CommandTable.subcommand(spec, args[0]) != null -> NotificationAction.Access
         else -> args[0].toIntOrNull()?.takeIf { it > 0 }?.let(NotificationAction::Open)
     }
 
-    private fun parseAlert(args: List<String>): AlertAction? {
-        if (args.firstOrNull()?.lowercase() != CommandNames.REMOVE_ALERT) return null
+    private fun parseAlert(spec: CommandSpec, args: List<String>): AlertAction? {
+        val alert = args.firstOrNull()?.let { CommandTable.subcommand(spec, it) } ?: return null
         val rest = args.drop(1)
         return when {
             rest.isEmpty() -> AlertAction.List
             rest.size != 1 -> null
-            rest[0].lowercase() == CommandNames.REMOVE_ALL -> AlertAction.All
+            CommandTable.fold(rest[0]) in (alert.next as ArgNode.Choice).values -> AlertAction.All
             else -> rest[0].toIntOrNull()?.takeIf { it > 0 }?.let(AlertAction::One)
         }
     }
 
-    private fun parseHistory(word: String?, clearWords: Set<String>): Command? = when {
-        word == null -> Command.History
-        word in clearWords -> Command.ClearHistory
-        else -> null
+    /** [head] is the word typed: `history clear` is read, `cronologia clear` stays unknown. */
+    private fun parseHistory(head: String, args: List<String>): Command? {
+        if (args.isEmpty()) return Command.History
+        val word = args.singleOrNull()?.lowercase() ?: return null
+        val clear = CommandTable.words(CommandTable.history).single().word
+        return Command.ClearHistory.takeIf { word in CommandTable.spellings(head, clear) }
     }
 
     private fun parseBoot(spec: CommandSpec, args: List<String>): Command? {

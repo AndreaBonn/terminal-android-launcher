@@ -163,12 +163,14 @@ class NotificationDismissTest {
         assertEquals(listOf("tolta wa Kasia (2)"), texts("rm alert 1", access))
     }
 
-    @Test fun otherWordsAfterRm_printTheUsage_andRemoveNothing() {
+    @Test fun otherWordsAfterRm_showTheMenu_andRemoveNothing() {
         val access = phone(rowA)
         reply("rm alert", access)
+        val menu = listOf("tocca una riga o scrivi rm <azione>", "1  alert [tutto]")
         listOf("rm", "rm altro", "rm alert x", "rm alert 0", "rm alert 1 2", "rm alert -1").forEach {
             val result = reply(it, access)
-            assertEquals(it, listOf(TerminalLine("uso: rm alert [n|tutto]", LineKind.ERROR)), result.lines)
+            assertEquals(it, menu, result.lines.map { line -> line.text })
+            assertEquals(it, LineAction("rm alert ", false, "alert"), result.lines[1].action)
         }
         assertEquals(emptyList<String>(), access.dismissed)
     }

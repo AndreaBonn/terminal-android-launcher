@@ -3,6 +3,8 @@ package com.github.terminallauncher.core
 private fun help(name: String, usage: List<String>, vararg examples: String, notes: List<String> = emptyList()) =
     CommandHelp(name = name, usage = usage, examples = examples.toList(), notes = notes)
 
+/** The last lines of the notifications text: privacy line and the restricted-settings hint. */
+
 private fun reach(name: String, what: String) = help(
     name,
     listOf("$name [nome]", "  $what", "  da solo apre l'app"),
@@ -43,7 +45,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     help(CommandNames.CLEAR, listOf("pulisci  (clear)", "  svuota lo schermo"), "pulisci", "clear"),
     help(
         CommandNames.HISTORY,
-        listOf("cronologia [pulisci]  (history)", "  gli ultimi 30 comandi, numerati", "  pulisci li cancella anche dal", "  telefono"),
+        listOf("cronologia  (history)", "  gli ultimi 30 comandi, numerati", "cronologia pulisci", "  li cancella anche dal telefono"),
         "cronologia",
         "history",
         "cronologia pulisci",
@@ -170,14 +172,19 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     help(CommandNames.WEBEX, listOf("webex", "  apre l'app, non apre chat per nome"), "webex"),
     help(
         CommandNames.NOTIFICATIONS,
-        HelpTexts.NOTIFICATIONS,
+        listOf(
+            "notifiche", "  stato dell'accesso e righe numerate",
+            "notifiche <n>", "  apre la notifica della riga n",
+            "notifiche accesso", "  apre la pagina di sistema dove", "  si attiva l'accesso",
+        ),
         "notifiche",
         "notifiche 2",
         "notifiche accesso",
+        notes = HelpTexts.NOTIFICATION_NOTES,
     ),
     help(
         CommandNames.REMOVE,
-        listOf("rm alert [n|tutto]", "  da solo: le righe numerate", "  n toglie la riga n", "  tutto toglie la fascia intera", "  anche dalla tendina"),
+        listOf("rm alert", "  le righe numerate", "rm alert <n>", "  toglie la riga n", "rm alert [tutto]", "  toglie la fascia intera", "  anche dalla tendina"),
         "rm alert",
         "rm alert 2",
         "rm alert tutto",

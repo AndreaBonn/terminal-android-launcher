@@ -58,7 +58,43 @@ internal object CommandTable {
         help = "sfondo del blocco schermo",
     )
 
-    val specs: List<CommandSpec> = listOf(widget, theme, boot, private, vpn, profile, wallpaper)
+    /** `history` is the English name of the same command; its one subcommand also reads `clear` (see [spellings]). */
+    val history = CommandSpec(
+        name = CommandNames.HISTORY,
+        synonyms = listOf(CommandNames.SYNONYM_HISTORY),
+        args = listOf(ArgNode.Word(CommandNames.HISTORY_CLEAR)),
+        help = "gli ultimi comandi",
+    )
+
+    val remove = CommandSpec(
+        name = CommandNames.REMOVE,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Word(CommandNames.REMOVE_ALERT, next = ArgNode.Choice(listOf(CommandNames.REMOVE_ALL)))),
+        help = "toglie notifiche",
+    )
+
+    /** The notification numbers are not known to the table: a positive number is read by the parser. */
+    val notifications = CommandSpec(
+        name = CommandNames.NOTIFICATIONS,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Word(CommandNames.NOTIFICATIONS_ACCESS), ArgNode.Dynamic(ValueSource.NOTIFICATIONS)),
+        help = "le notifiche",
+    )
+
+    val specs: List<CommandSpec> = listOf(widget, theme, boot, private, vpn, profile, wallpaper, history, remove, notifications)
+
+    /** Subcommands whose argument is chosen among values read at run time, and where the values come from. */
+    private val ARGUMENT_SOURCES = mapOf(
+        (CommandNames.WIDGET to CommandNames.WIDGET_ADD) to ValueSource.WIDGET_PROVIDERS,
+        (CommandNames.WIDGET to CommandNames.WIDGET_REMOVE) to ValueSource.WIDGET_SLOTS,
+    )
+
+    /** Where the argument of the subcommand [word] of [spec] comes from, null when it is typed freely. */
+    fun argumentSource(spec: CommandSpec, word: String): ValueSource? = ARGUMENT_SOURCES[spec.name to word]
+
+    /** The words typed as [word] under [head]: `clear` is also read after `history`, never after `cronologia`. */
+    fun spellings(head: String, word: String): List<String> =
+        if (head.lowercase() == CommandNames.SYNONYM_HISTORY && word == CommandNames.HISTORY_CLEAR) listOf(word, CommandNames.SYNONYM_CLEAR) else listOf(word)
 
     /** The accented spellings that mean the plain word of the table. */
     private val ACCENTS = mapOf(CommandNames.YES_ACCENTED to CommandNames.YES, CommandNames.VPN_DOWN_ACCENTED to CommandNames.VPN_DOWN)

@@ -7,6 +7,7 @@ import com.github.terminallauncher.core.SettingsControl
 import com.github.terminallauncher.core.SystemScreen
 import com.github.terminallauncher.core.TerminalLine
 import com.github.terminallauncher.core.UsageBook
+import com.github.terminallauncher.core.WidgetProvider
 import com.github.terminallauncher.core.WidgetSlot
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,8 @@ data class TerminalExtras(
     /** Empty without the permission: names are only offered when the contacts may be read. */
     val contacts: () -> List<Contact> = { emptyList() },
     val widgetSlots: () -> List<WidgetSlot> = { emptyList() },
+    /** Installed widget providers, for the chips after `widget aggiungi ` and the names of the panel's widgets. */
+    val widgetProviders: () -> List<WidgetProvider> = { emptyList() },
     /** Drops widgets whose app was uninstalled; returns a line for each one dropped. */
     val pruneWidgets: () -> List<String> = { emptyList() },
     val voice: VoiceDeps = VoiceDeps(),

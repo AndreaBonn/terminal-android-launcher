@@ -114,7 +114,7 @@ object NotificationCommands {
 
     /** `rm alert [n|tutto]`: the number counts on the last printed list, like `notifiche <n>` (plan, fase 15). */
     fun remove(action: AlertAction?, access: NotificationAccess, memory: NotificationList): Reply = when {
-        action == null -> Reply.error(REMOVE_USAGE)
+        action == null -> Reply(CommandMenu.lines(CommandTable.remove))
         !access.isGranted() -> Reply.error(NOT_GRANTED)
         else -> when (action) {
             AlertAction.List -> listToRemove(access.rows(), memory)
@@ -152,6 +152,5 @@ object NotificationCommands {
         }
     }
 
-    const val REMOVE_USAGE = "uso: rm alert [n|tutto]"
     const val ALREADY_GONE = "notifica già sparita"
 }
