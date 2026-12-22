@@ -57,7 +57,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         Command.ClearHistory -> Reply(effect = UiEffect.ClearHistory)
         Command.Favorites -> favoritesReply()
         is Command.Help -> helpReply(command.topic)
-        is Command.Open -> openAliasOrApp(command.query)
+        is Command.Open -> openByNumber(line, command.query) ?: openAliasOrApp(command.query)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
         is Command.ToolCommand -> handleTool(command)
     }
@@ -68,7 +68,12 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Uninstall -> withApp(command.app, MatchRank.WORD_PREFIX) { SystemCommands.uninstall(it, system) }
         is Command.Settings -> SystemCommands.settings(command.page, system)
         is Command.Profile, is Command.Private -> ProfileCommands.reply(command, services.profiles)
-        is Command.Theme, is Command.Prompt, is Command.User, is Command.Boot -> SettingsCommands.reply(command, services.settings)
+        is Command.Theme -> if (command.name == null) {
+            Reply(ThemeMenu.lines(services.settings.current.theme))
+        } else {
+            SettingsCommands.reply(command, services.settings)
+        }
+        is Command.Prompt, is Command.User, is Command.Boot -> SettingsCommands.reply(command, services.settings)
         is Command.Alias, is Command.Unalias -> AliasCommands.reply(command, services.aliases)
         is Command.Shortcut -> ShortcutCommands.reply(command, apps(), services.shortcuts)
         is Command.Widget -> WidgetCommands.reply(command.action, services.widgets)
@@ -85,6 +90,15 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Wallpaper -> WallpaperCommands.reply(command.action, services.lockWallpaper)
         Command.SysInfo -> services.systemInfo?.let { Reply.text(*formatSystemFacts(it.read()).toTypedArray()) }
             ?: Reply.error("informazioni di sistema non disponibili")
+    }
+
+    /** `apri <n>` opens app n of the full `ls` list, unless an alias or an app is named exactly that (D11). */
+    private fun openByNumber(line: String, query: String): Reply? {
+        val number = AppList.numberOf(line) ?: return null
+        if (services.aliases.book.entries.containsKey(query.trim().lowercase())) return null
+        if (AppMatcher.match(query, apps()).any { it.rank == MatchRank.EXACT }) return null
+        val app = AppList.byNumber(apps(), number) ?: return Reply.error(AppList.outOfRange(apps()))
+        return Reply(listOf(opener.open(app)))
     }
 
     /** Commands are matched first by the parser; then an alias with this exact name; then an app. */
@@ -138,14 +152,14 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
 
     private fun listApps(filter: String?): Reply {
         val matches = AppFilter.filter(apps(), filter)
-        if (matches.isEmpty() && filter != null) return Reply.text(Messages.noAppContains(filter))
-        return Reply(matches.map { TerminalLine(it.label, app = it.ref) })
+        if (matches.isEmpty()) return if (filter != null) Reply.text(Messages.noAppContains(filter)) else Reply()
+        return Reply(AppList.rows(apps(), filter))
     }
 
     private fun historyReply(history: List<String>): Reply {
         if (history.isEmpty()) return Reply.text(Messages.NO_HISTORY)
         val first = (history.size - HISTORY_SHOWN).coerceAtLeast(0)
-        return Reply.text(*history.drop(first).mapIndexed { index, line -> "${first + index + 1}  $line" }.toTypedArray())
+        return Reply(HistoryRows.rows(firstNumber = first + 1, lines = history.drop(first)))
     }
 
     /** `1  whatsapp kasia  (23)`: lines padded to the longest, counts right-aligned; the chips run them again. */
@@ -155,8 +169,8 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         val width = top.maxOf { it.line.length }
         val counts = top.map { "(${it.count})" }
         val countWidth = counts.maxOf { it.length }
-        val rows = top.mapIndexed { index, entry -> "${index + 1}  ${entry.line.padEnd(width)}  ${counts[index].padStart(countWidth)}" }
-        return Reply(rows.map { TerminalLine(it) }, chips = top.map { Chip(it.line) })
+        val texts = top.mapIndexed { index, entry -> "${entry.line.padEnd(width)}  ${counts[index].padStart(countWidth)}" }
+        return Reply(HistoryRows.rows(firstNumber = 1, lines = top.map { it.line }, texts = texts), chips = top.map { Chip(it.line) })
     }
 
     private fun helpReply(topic: String?): Reply {

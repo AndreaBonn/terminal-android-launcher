@@ -1,5 +1,7 @@
 package com.github.terminallauncher.ui
 
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,7 +27,12 @@ class AppFilterScreenTest {
         compose.onNodeWithTag(INPUT_TAG).performImeAction()
     }
 
-    private fun shown(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    /** A numbered row of the app list for [name] ("3  Chrome", R13), and nothing else: not the echo, not "Chrome [lavoro]". */
+    private fun appRow(name: String) = SemanticsMatcher("app row $name") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { Regex("""\s*\d+  ${Regex.escape(name)}""").matches(it.text) }
+    }
+
+    private fun shown(name: String) = compose.onAllNodes(appRow(name)).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun ls_withFilter_listsOnlyTheMatchingApp_andPlainLsListsThemAll() {
@@ -50,7 +57,7 @@ class AppFilterScreenTest {
             shown("Chrome")
         }
         val density = compose.activity.resources.displayMetrics.density
-        val nameLeft = leftOf(hasText("Chrome"))
+        val nameLeft = leftOf(appRow("Chrome"))
         val plainLeft = leftOf(hasText("ls chr", substring = true))
         assertTrue(
             "no icon slot: name at $nameLeft px, plain text at $plainLeft px",

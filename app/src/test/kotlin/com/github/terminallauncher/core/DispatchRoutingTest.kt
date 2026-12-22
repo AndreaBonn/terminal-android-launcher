@@ -57,13 +57,13 @@ class DispatchRoutingTest {
 
     @Test fun dispatch_historyShowsOnlyTheLast30WithTheirRealNumbers() {
         val history = (1..45).map { "cmd$it" }
-        val lines = dispatcher.handle("cronologia", history).lines.map { it.text }
+        val lines = dispatcher.handle("cronologia", history).lines.drop(1).map { it.text }
         assertEquals(30, lines.size)
         assertEquals("16  cmd16", lines.first())
         assertEquals("45  cmd45", lines.last())
     }
     @Test fun dispatch_shortHistory_isShownWhole() {
-        val lines = dispatcher.handle("history", listOf("a", "b")).lines.map { it.text }
+        val lines = dispatcher.handle("history", listOf("a", "b")).lines.drop(1).map { it.text }
         assertEquals(listOf("1  a", "2  b"), lines)
     }
     @Test fun dispatch_unaliasOfAShadowedName_stillRemovesIt() {
@@ -73,12 +73,12 @@ class DispatchRoutingTest {
     }
 
     @Test fun dispatch_appWithoutFilter_listsEverythingAlphabetically() {
-        assertEquals(listOf("Chrome", "Chrome [lavoro]", "Maps", "Tailscale"), texts("app"))
+        assertEquals(listOf("1  Chrome", "2  Chrome [lavoro]", "3  Maps", "4  Tailscale"), texts("app").drop(1))
         assertEquals(texts("app"), texts("ls"))
     }
     @Test fun dispatch_appWithFilter_listsOnlyTheMatches() {
-        assertEquals(listOf("Chrome", "Chrome [lavoro]"), texts("ls CHR"))
-        assertEquals(listOf("Maps"), texts("app com.google"))
+        assertEquals(listOf("1  Chrome", "2  Chrome [lavoro]"), texts("ls CHR").drop(1))
+        assertEquals(listOf("3  Maps"), texts("app com.google").drop(1))
     }
     @Test fun dispatch_appFilterWithoutMatches_saysSo() {
         val reply = run("ls zzz")
@@ -87,11 +87,11 @@ class DispatchRoutingTest {
         assertEquals(listOf(null), reply.lines.map { it.app })
     }
     @Test fun dispatch_listedLines_carryTheirAppReference() {
-        val lines = run("app").lines
+        val lines = run("app").lines.drop(1)
         assertEquals(listOf(chrome, chromeWork, maps, tailscale).map { AppRef(it.packageName, it.activityName, it.userSerial) }, lines.map { it.app })
     }
     @Test fun dispatch_otherOutput_carriesNoAppReference() {
-        assertEquals(listOf(null), run("cronologia").lines.map { it.app })
+        assertEquals(listOf(null, null), dispatcher.handle("cronologia", listOf("ls")).lines.map { it.app })
         assertEquals(HelpTexts.GENERAL.map { null }, run("aiuto").lines.map { it.app })
     }
     @Test fun dispatch_openingAnApp_carriesNoAppReference() {

@@ -38,4 +38,35 @@ class ThemeCommandTest {
         assertEquals(listOf(Messages.themeSet("mono"), Messages.NOT_SAVED), texts)
         assertEquals("mono", failing.current.theme)
     }
+
+    private fun handle(line: String) = Dispatcher({ emptyList() }, Services({ TerminalLine("") }, NoProfiles, NoSystem, settings,
+        MemoryAliasStore(), NoShortcuts, NoWidgets.controller(), { true })).handle(line, emptyList())
+
+    @Test
+    fun tema_alone_throughTheDispatcher_isANumberedMenuMarkingTheCurrentTheme() {
+        val lines = handle("tema").lines
+        assertEquals(
+            listOf("tocca una riga o scrivi tema <azione>", "1  verde (attuale)", "2  ambra", "3  mono"),
+            lines.map { it.text },
+        )
+        assertEquals(LineAction("tema ambra", false, "ambra"), lines[2].action)
+        assertEquals(LineAction("tema verde", false, "verde"), lines[1].action)
+    }
+
+    @Test
+    fun tema_menu_marksTheThemeThatIsCurrentNow() {
+        run("tema mono")
+        assertEquals(listOf("verde", "ambra", "mono (attuale)"), handle("tema").lines.drop(1).map { it.text.substring(3) })
+    }
+
+    @Test
+    fun tema_menuRow_changesNothingUntilTheLineIsSent() {
+        handle("tema")
+        assertEquals("verde", settings.current.theme)
+    }
+
+    @Test
+    fun tema_withAName_stillSwitchesThroughTheDispatcher() {
+        assertEquals(listOf(Messages.themeSet("mono")), handle("tema mono").lines.map { it.text })
+    }
 }

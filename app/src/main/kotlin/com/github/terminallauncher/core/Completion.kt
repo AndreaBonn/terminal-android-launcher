@@ -3,13 +3,26 @@ package com.github.terminallauncher.core
 /** Result of a Tab press: the rewritten input and up to [Completer.MAX_CANDIDATES] names to show as chips. */
 data class Completion(val text: String, val candidates: List<String>)
 
+/** What completion draws its candidates from, so a new kind of value is a field here and not another parameter. */
+data class CompletionSources(
+    val apps: List<AppEntry> = emptyList(),
+    val aliases: List<String> = emptyList(),
+    val contacts: List<Contact> = emptyList(),
+    val themes: List<String> = Themes.ALL.map { it.name },
+)
+
 /** Completes the first word against commands and apps, or the argument of a command that takes an app. */
 object Completer {
     const val MAX_CANDIDATES = 5
     private val APP_ARGUMENT_COMMANDS =
         setOf(CommandNames.OPEN, CommandNames.INFO, CommandNames.UNINSTALL, CommandNames.SHORTCUT)
 
-    fun complete(line: String, apps: List<AppEntry>, aliasNames: List<String> = emptyList(), contacts: List<Contact> = emptyList()): Completion {
+    /** Kept so the callers that pass the pieces one by one still compile; the sources are the one real entry. */
+    fun complete(line: String, apps: List<AppEntry>, aliasNames: List<String> = emptyList(), contacts: List<Contact> = emptyList()): Completion =
+        complete(line, CompletionSources(apps, aliasNames, contacts))
+
+    fun complete(line: String, sources: CompletionSources): Completion {
+        val (apps, aliasNames, contacts) = sources
         // The parser ignores leading spaces, so completion does too
         val input = line.trimStart()
         val firstSpace = input.indexOf(' ')
@@ -18,7 +31,7 @@ object Completer {
         // Not a command at all: the whole line is an app name with spaces ("google ma")
         if (head.lowercase() !in CommandNames.ALL) return completeWord(input, emptyList(), apps)
         val typed = input.substring(firstSpace + 1).trimStart()
-        CommandTable.spec(head)?.let { return completeSubcommand(head, typed, it) }
+        CommandTable.spec(head)?.let { return completeArguments(head, typed, it, sources) }
         ContactKind.entries.firstOrNull { it.word == head.lowercase() }?.let { return completeName(head, typed, it, contacts) }
         if (head.lowercase() !in APP_ARGUMENT_COMMANDS) return Completion(input, emptyList())
         val argument = completeWord(typed, emptyList(), apps)
@@ -33,21 +46,37 @@ object Completer {
         val firstSpace = line.indexOf(' ')
         if (firstSpace < 0) return candidate
         val head = line.substring(0, firstSpace)
-        CommandTable.spec(head)?.let { return "$head $candidate" + continuation(it, candidate) }
+        CommandTable.spec(head)?.let { spec ->
+            // Only the last word is replaced: `profilo lavoro pa` keeps `lavoro`
+            val done = line.substring(firstSpace + 1).trimStart().split(' ').dropLast(1)
+            return (listOf(head) + done + candidate).joinToString(" ") + continuation(spec, done, candidate)
+        }
         val takesArgument = head.lowercase() in APP_ARGUMENT_COMMANDS || ContactKind.entries.any { it.word == head.lowercase() }
         return if (takesArgument) "$head $candidate" else candidate
     }
 
-    /** The first word after a command of the table: its subcommands filtered by what is typed. */
-    private fun completeSubcommand(head: String, typed: String, spec: CommandSpec): Completion {
-        val words = CommandTable.words(spec).map { it.word }.filter { it.startsWith(typed.lowercase()) }
-        if (' ' in typed || words.isEmpty()) return Completion("$head $typed", emptyList())
-        return Completion("$head ${longestCommonPrefix(words)}", words)
+    /** The next word after a command of the table, at the level reached by the words already typed. */
+    private fun completeArguments(head: String, typed: String, spec: CommandSpec, sources: CompletionSources): Completion {
+        val tokens = typed.split(' ')
+        val done = tokens.dropLast(1)
+        val partial = CommandTable.fold(tokens.last())
+        val values = CommandTable.levelAfter(spec, done).flatMap { valuesOf(it, sources) }.filter { it.startsWith(partial) }
+        if (values.isEmpty()) return Completion("$head $typed", emptyList())
+        return Completion((listOf(head) + done + longestCommonPrefix(values)).joinToString(" "), values)
+    }
+
+    private fun valuesOf(node: ArgNode, sources: CompletionSources): List<String> = when (node) {
+        is ArgNode.Word -> listOf(node.word)
+        is ArgNode.Choice -> node.values
+        is ArgNode.Dynamic -> if (node.source == ValueSource.THEMES) sources.themes else emptyList()
+        else -> emptyList()
     }
 
     /** A space after a subcommand that takes an argument, so the next word starts right away. */
-    private fun continuation(spec: CommandSpec, candidate: String): String =
-        if (CommandTable.subcommand(spec, candidate)?.next != null) " " else ""
+    private fun continuation(spec: CommandSpec, done: List<String>, candidate: String): String {
+        val word = CommandTable.levelAfter(spec, done).filterIsInstance<ArgNode.Word>().firstOrNull { it.word == candidate }
+        return if (word?.next != null) " " else ""
+    }
 
     /** Names after `chiama`, `sms`, `chi`, a chat app (only who has its row) or a mail app (only who has an address). */
     private fun completeName(head: String, typed: String, kind: ContactKind, contacts: List<Contact>): Completion {

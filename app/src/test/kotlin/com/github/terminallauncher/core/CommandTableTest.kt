@@ -34,15 +34,43 @@ class CommandTableTest {
 
     @Test
     fun spec_ofACommandNotInTheTable_isNull() {
-        assertEquals(null, CommandTable.spec(CommandNames.THEME))
+        assertEquals(null, CommandTable.spec(CommandNames.PROMPT))
     }
 
     @Test
     fun everyTableSynopsis_parsesToAKnownCommand() {
         // A word added to the table but not to the parser would show in chips and help and answer Unknown
         val lines = CommandTable.specs.flatMap(CommandTable::synopsis)
-            .map { it.replace("<n>", "1").replace("[nome|n]", "meteo") }
+            .map { it.replace("<n>", "1").replace(Regex("\\[([^|\\]]+)[^\\]]*\\]"), "$1") }
         val unknown = lines.filter { CommandParser.parse(it) is Command.Unknown }
         assertEquals(emptyList<String>(), unknown)
+    }
+
+    @Test
+    fun batchA_themeBootAndPrivate_areInTheTable() {
+        assertEquals(listOf(ArgNode.Dynamic(ValueSource.THEMES)), CommandTable.spec("tema")!!.args)
+        assertEquals(listOf(ArgNode.Choice(listOf("si", "no"))), CommandTable.spec("avvio")!!.args)
+        assertEquals(listOf("apri", "chiudi"), CommandTable.words(CommandTable.spec("privato")!!).map { it.word })
+    }
+
+    @Test
+    fun batchB_vpnProfileAndWallpaper_areInTheTable() {
+        assertEquals(listOf("su", "giu", "nord"), CommandTable.words(CommandTable.spec("vpn")!!).map { it.word })
+        val work = CommandTable.words(CommandTable.spec("profilo")!!).single()
+        assertEquals("lavoro", work.word)
+        assertEquals(ArgNode.Choice(listOf("pausa", "riprendi")), work.next)
+        val wallpaper = CommandTable.words(CommandTable.spec("sfondo")!!)
+        assertEquals(listOf("blocco", "ripristina"), wallpaper.map { it.word })
+        assertEquals(ArgNode.Choice(listOf("conferma")), wallpaper[0].next)
+    }
+
+    @Test
+    fun accentedSpellings_parseAsTheTableWord() {
+        assertEquals(Command.Boot(true), CommandParser.parse("avvio sì"))
+        assertEquals(Command.Boot(true), CommandParser.parse("AVVIO Si"))
+        assertEquals(Command.Boot(false), CommandParser.parse("avvio no"))
+        assertEquals(Command.Vpn(VpnAction.DOWN), CommandParser.parse("vpn giù"))
+        assertTrue(CommandParser.parse("avvio forse") is Command.Unknown)
+        assertTrue(CommandParser.parse("avvio si no") is Command.Unknown)
     }
 }

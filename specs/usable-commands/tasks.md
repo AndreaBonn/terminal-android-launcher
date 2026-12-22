@@ -25,7 +25,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Fase 3: valori dinamici e menu di widget
 
-- [ ] T120 CompletionSources al posto dei parametri di Completer.complete | req: R3 | dip: T110 | par: ok | rollback: revert
+- [x] T120 CompletionSources al posto dei parametri di Completer.complete | req: R3 | dip: T110 | par: ok | rollback: revert
 - [ ] T121 Chip dei widget filtrati dopo "widget aggiungi " | req: R3 | dip: T120, T112 | par: seq | rollback: revert
 - [ ] T122 Chip "1 Meteo" dopo "widget rimuovi ", tocco riempie senza eseguire | req: R3 | dip: T121 | par: seq | rollback: revert
 - [x] T123 "widget rimuovi" nudo -> pannello numerato, vuoto -> [+ aggiungi] | req: R8, R9 | dip: T113, T102 | par: ok | rollback: revert
@@ -40,8 +40,8 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 ## Fase 5: migrazione degli altri comandi
 
 - [x] T140 CommandMenu: menu O3 generato dalla tabella | req: R9 | dip: T101, T113 | par: ok | rollback: revert
-- [ ] T141 Lotto A in tabella: tema (menu numerato), avvio, privato | req: R9, R12, R13 | dip: T140 | par: seq | rollback: revert
-- [ ] T142 Lotto B in tabella: vpn, profilo a due livelli, sfondo (menu) | req: R9, R12 | dip: T141 | par: seq | rollback: revert
+- [x] T141 Lotto A in tabella: tema (menu numerato), avvio, privato | req: R9, R12, R13 | dip: T140 | par: seq | rollback: revert
+- [x] T142 Lotto B in tabella: vpn, profilo a due livelli, sfondo (menu) | req: R9, R12 | dip: T141 | par: seq | rollback: revert
 - [ ] T143 Lotto C in tabella: cronologia (con history clear), rm (menu), notifiche | req: R9, R12 | dip: T142 | par: seq | rollback: revert
 - [ ] T144 Lotto D in tabella: aiuto <comando>, impostazioni <pagina> | req: R12 | dip: T143 | par: seq | rollback: revert
 - [ ] T145 Comandi ad argomento libero nudi -> menu invece di errore, APP_ARGUMENT_COMMANDS dalla tabella | req: R9 | dip: T144 | par: seq | rollback: revert
@@ -50,13 +50,13 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 ## Fase 6: liste numerate ovunque
 
 - [x] T150 Test AVD che fissa l'icona sulle righe della lista app (I9), verde su HEAD | req: R13 | par: ok | rollback: revert
-- [ ] T151 app/ls numerata con azione "apri <etichetta>", icona conservata (Sera: D11, l'utente vuole apri 3 nella lista ls: vedi T157) | req: R13, R5 | dip: T150, T114 | par: ok | rollback: revert
-- [ ] T152 cronologia e fav con azione per riga secondo TapRun | req: R13, R5 | dip: T113, T151 | par: seq | rollback: revert
+- [x] T151 app/ls numerata con azione "apri <etichetta>", icona conservata (Sera: D11, l'utente vuole apri 3 nella lista ls: vedi T157) | req: R13, R5 | dip: T150, T114 | par: ok | rollback: revert
+- [x] T152 cronologia e fav con azione per riga secondo TapRun | req: R13, R5 | dip: T113, T151 | par: seq | rollback: revert
 - [x] T153 notifiche (parte) e rm alert (nel prompt) con NumberedRows | req: R13, R5 | dip: T113 | par: ok | rollback: revert
 - [x] T154 Numeri e indirizzi di un contatto come righe "<cmd> <nome> <n>" | req: R13, R5 | dip: T113 | par: ok | rollback: revert
 - [x] T155 agenda numerata senza azione | req: R13 | dip: T113 | par: ok | rollback: revert
 - [ ] T156 Click-through AVD di una riga per lista e TalkBack su una riga | req: R5, R13, R15 | dip: T151, T152, T153, T154, T155 | par: seq | rollback: revert
-- [ ] T157 "apri <n>" apre l'app numero n della lista completa di ls; ls filtrato mostra i numeri della lista completa; un'app che si chiama esattamente come il numero vince sul numero (Sera: D11 "apri 3 nella lista ls mi piace"; default, numeri della lista completa come R7) | req: R16 | dip: T151 | par: seq | rollback: revert
+- [x] T157 "apri <n>" apre l'app numero n della lista completa di ls; ls filtrato mostra i numeri della lista completa; un'app che si chiama esattamente come il numero vince sul numero (Sera: D11 "apri 3 nella lista ls mi piace"; default, numeri della lista completa come R7) | req: R16 | dip: T151 | par: seq | rollback: revert
 
 ## Verifica sul telefono
 

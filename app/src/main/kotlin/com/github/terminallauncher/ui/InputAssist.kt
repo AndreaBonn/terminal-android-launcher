@@ -3,6 +3,7 @@ package com.github.terminallauncher.ui
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.Completer
+import com.github.terminallauncher.core.CompletionSources
 import com.github.terminallauncher.core.LineAction
 import com.github.terminallauncher.core.QuickRun
 
@@ -53,5 +54,5 @@ class InputAssist(
         if (action.runsAtOnce) line.submit()
     }
 
-    private fun completion(text: String) = Completer.complete(text, apps(), extras.aliasNames(), extras.contacts())
+    private fun completion(text: String) = Completer.complete(text, CompletionSources(apps(), extras.aliasNames(), extras.contacts()))
 }

@@ -68,12 +68,12 @@ class TerminalLaunchTest {
 
     @Test
     fun apps_listsEveryLabelSorted() {
-        assertEquals(listOf("Calcio Live", "Calcolatrice", "Chrome"), texts(run("app")))
+        assertEquals(listOf(AppList.GUIDE, "1  Calcio Live", "2  Calcolatrice", "3  Chrome"), texts(run("app")))
     }
 
     @Test
     fun history_printsNumberedLines() {
-        assertEquals(listOf("1  chrome", "2  cronologia"), texts(run("cronologia", listOf("chrome", "cronologia"))))
+        assertEquals(listOf(HistoryRows.GUIDE, "1  chrome", "2  cronologia"), texts(run("cronologia", listOf("chrome", "cronologia"))))
     }
 
     @Test

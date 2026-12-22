@@ -75,4 +75,19 @@ class CommandMenuTest {
         val bare = CommandSpec(name = "aiuto", synonyms = emptyList(), args = emptyList(), help = "fake")
         assertEquals(1, CommandMenu.lines(bare).size)
     }
+
+    @Test
+    fun dynamicArgument_isOneRowPerValueWithItsNoteAndWaitsInThePrompt() {
+        val spec = CommandSpec(name = "tema", synonyms = emptyList(), args = listOf(ArgNode.Dynamic(ValueSource.THEMES)), help = "fake")
+        val lines = CommandMenu.lines(spec) { listOf(MenuValue("verde", "(attuale)"), MenuValue("ambra")) }
+        assertEquals(listOf("tocca una riga o scrivi tema <azione>", "1  verde (attuale)", "2  ambra"), texts(lines))
+        assertEquals(LineAction("tema verde", false, "verde"), lines[1].action)
+        assertEquals(LineAction("tema ambra", false, "ambra"), lines[2].action)
+    }
+
+    @Test
+    fun dynamicArgument_withoutValues_isJustTheGuide() {
+        val spec = CommandSpec(name = "tema", synonyms = emptyList(), args = listOf(ArgNode.Dynamic(ValueSource.THEMES)), help = "fake")
+        assertEquals(1, CommandMenu.lines(spec).size)
+    }
 }

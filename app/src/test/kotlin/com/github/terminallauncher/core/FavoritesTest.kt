@@ -54,8 +54,25 @@ class FavoritesTest {
                 "3  calc 2+2     (2)",
                 "4  aiuto        (1)",
             ),
-            reply.lines.map { it.text },
+            reply.lines.drop(1).map { it.text },
         )
+    }
+
+    @Test
+    fun fav_rowsCarryTheirLineAsAction_followingTapRun() {
+        val d = dispatcher(UsageBook())
+        repeat(3) { d.run("ls") }
+        repeat(2) { d.run("tema ambra") }
+        val reply = d.run("fav")
+        assertEquals(
+            "tocca una riga: i comandi che aprono o mostrano partono subito, gli altri si scrivono qui sotto e li confermi con Invio",
+            reply.lines.first().text,
+        )
+        assertEquals(null, reply.lines.first().action)
+        val rows = reply.lines.drop(1)
+        assertEquals(listOf("ls", "tema ambra"), rows.map { it.action?.command })
+        assertEquals(listOf(true, false), rows.map { it.action?.runsAtOnce })
+        assertEquals(listOf("ls", "tema ambra"), rows.map { it.action?.label })
     }
 
     @Test
@@ -95,7 +112,7 @@ class FavoritesTest {
         val d = dispatcher(UsageBook(store))
         d.run("ls", "ls", "calc 2+2")
         val after = dispatcher(UsageBook(store)).run("fav")
-        assertEquals(listOf("1  ls        (2)", "2  calc 2+2  (1)"), after.lines.map { it.text })
+        assertEquals(listOf("1  ls        (2)", "2  calc 2+2  (1)"), after.lines.drop(1).map { it.text })
     }
 
     @Test

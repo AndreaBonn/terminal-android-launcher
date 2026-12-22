@@ -13,7 +13,81 @@ internal object CommandTable {
         help = "mostra o nasconde il pannello",
     )
 
-    val specs: List<CommandSpec> = listOf(widget)
+    val theme = CommandSpec(
+        name = CommandNames.THEME,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Dynamic(ValueSource.THEMES)),
+        help = "cambia i colori del terminale",
+    )
+
+    val boot = CommandSpec(
+        name = CommandNames.BOOT,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Choice(listOf(CommandNames.YES, CommandNames.NO))),
+        help = "l'effetto all'accensione",
+    )
+
+    val private = CommandSpec(
+        name = CommandNames.PRIVATE,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Word(CommandNames.PRIVATE_OPEN), ArgNode.Word(CommandNames.PRIVATE_CLOSE)),
+        help = "spazio privato",
+    )
+
+    val vpn = CommandSpec(
+        name = CommandNames.VPN,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Word(CommandNames.VPN_UP), ArgNode.Word(CommandNames.VPN_DOWN), ArgNode.Word(CommandNames.VPN_NORD)),
+        help = "da solo apre Tailscale",
+    )
+
+    val profile = CommandSpec(
+        name = CommandNames.PROFILE,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Word(CommandNames.PROFILE_WORK, next = ArgNode.Choice(listOf(CommandNames.PAUSE, CommandNames.RESUME)))),
+        help = "stato del profilo di lavoro",
+    )
+
+    val wallpaper = CommandSpec(
+        name = CommandNames.WALLPAPER,
+        synonyms = emptyList(),
+        args = listOf(
+            ArgNode.Word(CommandNames.WALLPAPER_LOCK, next = ArgNode.Choice(listOf(CommandNames.WALLPAPER_CONFIRM))),
+            ArgNode.Word(CommandNames.WALLPAPER_RESTORE),
+        ),
+        help = "sfondo del blocco schermo",
+    )
+
+    val specs: List<CommandSpec> = listOf(widget, theme, boot, private, vpn, profile, wallpaper)
+
+    /** The accented spellings that mean the plain word of the table. */
+    private val ACCENTS = mapOf(CommandNames.YES_ACCENTED to CommandNames.YES, CommandNames.VPN_DOWN_ACCENTED to CommandNames.VPN_DOWN)
+
+    /** A typed token as the table spells it: lower case, and `sì` or `giù` as `si` or `giu`. */
+    fun fold(token: String): String = token.lowercase().let { ACCENTS[it] ?: it }
+
+    /** The nodes that may follow [tokens] typed after the command: the first level when none was typed yet. */
+    fun levelAfter(spec: CommandSpec, tokens: List<String>): List<ArgNode> =
+        tokens.fold(spec.args) { level, token -> level.flatMap { next(it, token) } }
+
+    private fun next(node: ArgNode, token: String): List<ArgNode> = when (node) {
+        is ArgNode.Word -> if (node.word == fold(token)) listOfNotNull(node.next) else emptyList()
+        is ArgNode.Choice -> if (fold(token) in node.values) listOfNotNull(node.next) else emptyList()
+        is ArgNode.Dynamic -> listOfNotNull(node.next)
+        else -> emptyList()
+    }
+
+    /** A subcommand of [spec] and the value of its choice, when [args] spell exactly that. */
+    data class Spelled(val word: String, val option: String?)
+
+    fun spell(spec: CommandSpec, args: List<String>): Spelled? {
+        val word = subcommand(spec, args.firstOrNull() ?: return null) ?: return null
+        val rest = args.drop(1)
+        if (rest.isEmpty()) return Spelled(word.word, null)
+        val choice = word.next as? ArgNode.Choice ?: return null
+        val option = rest.singleOrNull()?.let(::fold)?.takeIf { it in choice.values } ?: return null
+        return Spelled(word.word, option)
+    }
 
     /** The entry whose name or synonym is [word], case-insensitively; null for a command not migrated yet. */
     fun spec(word: String): CommandSpec? {
@@ -26,7 +100,7 @@ internal object CommandTable {
 
     /** The subcommand of [spec] that [token] spells, case-insensitively. */
     fun subcommand(spec: CommandSpec, token: String): ArgNode.Word? =
-        words(spec).firstOrNull { it.word == token.lowercase() }
+        words(spec).firstOrNull { it.word == fold(token) }
 
     /** The usage line of each subcommand, such as `widget aggiungi [nome|n]`; the help page shows them verbatim. */
     fun synopsis(spec: CommandSpec): List<String> = words(spec).map { word -> "${spec.name} ${usage(word)}" }

@@ -118,3 +118,12 @@ object Themes {
         hint = Oklch(HINT_LIGHTNESS, textChroma, hue).toArgb(),
     )
 }
+
+/** The menu of a bare `tema`: a row per theme, the current one marked; a tap fills the prompt, it never switches. */
+internal object ThemeMenu {
+    private const val CURRENT = "(attuale)"
+
+    fun lines(current: String): List<TerminalLine> = CommandMenu.lines(CommandTable.theme) { source ->
+        if (source == ValueSource.THEMES) Themes.ALL.map { MenuValue(it.name, CURRENT.takeIf { _ -> it.name == current }) } else emptyList()
+    }
+}

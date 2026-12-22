@@ -63,14 +63,14 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.PROFILE,
-        listOf("profilo [lavoro pausa|riprendi]", "  da solo: stato del profilo di lavoro", "  pausa lo mette in pausa"),
+        listOf("profilo lavoro [pausa|riprendi]", "  da solo: stato del profilo di lavoro", "  pausa lo mette in pausa"),
         "profilo",
         "profilo lavoro pausa",
         "profilo lavoro riprendi",
     ),
     help(
         CommandNames.PRIVATE,
-        listOf("privato [apri|chiudi]", "  spazio privato; lo sblocco lo", "  chiede il sistema"),
+        listOf("privato apri", "  apre lo spazio privato", "privato chiudi", "  lo richiude; lo sblocco lo chiede", "  il sistema, da solo ne dice lo stato"),
         "privato",
         "privato apri",
         "privato chiudi",
@@ -122,7 +122,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.VPN,
-        listOf("vpn [su|giu|nord]", "  da solo apre Tailscale; su la", "  accende, giu la spegne", "  nord apre NordVPN"),
+        listOf("vpn su", "  accende Tailscale", "vpn giu", "  la spegne", "vpn nord", "  apre NordVPN; da solo apre Tailscale"),
         "vpn",
         "vpn su",
         "vpn giu",
@@ -185,7 +185,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     help(CommandNames.AGENDA, listOf("agenda", "  gli eventi delle prossime 48 ore;", "  il prossimo sta sotto la riga di stato"), "agenda"),
     help(
         CommandNames.WALLPAPER,
-        listOf("sfondo blocco", "  sfondo del blocco schermo in stile", "  terminale", "sfondo ripristina", "  lo toglie"),
+        listOf("sfondo blocco [conferma]", "  sfondo del blocco schermo in stile", "  terminale", "sfondo ripristina", "  lo toglie; da solo mostra il menu"),
         "sfondo blocco",
         "sfondo ripristina",
     ),

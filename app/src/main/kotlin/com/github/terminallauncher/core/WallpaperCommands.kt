@@ -25,7 +25,6 @@ interface LockWallpaperControl {
 
 /** `sfondo`, `sfondo blocco`, `sfondo ripristina`. */
 object WallpaperCommands {
-    const val USAGE = "uso: sfondo blocco | sfondo ripristina"
     const val NOT_ALLOWED = "il sistema non consente di cambiare lo sfondo"
     const val LOCK_SET = "sfondo del blocco schermo impostato, la Home non cambia"
     const val LOCK_FAILED = "impossibile impostare lo sfondo del blocco schermo"
@@ -34,9 +33,9 @@ object WallpaperCommands {
     const val LOCK_CLEARED = "torna lo sfondo della Home; quello di prima non si recupera"
     const val CLEAR_FAILED = "impossibile ripristinare lo sfondo del blocco schermo"
 
-    /** The usage is printed at once; every other word draws or writes, so it runs off the main thread. */
+    /** The bare word shows the menu at once; every other word draws or writes, so it runs off the main thread. */
     fun reply(action: WallpaperAction?, control: LockWallpaperControl): Reply {
-        action ?: return Reply.text(USAGE)
+        action ?: return Reply(CommandMenu.lines(CommandTable.wallpaper))
         return Reply(effect = UiEffect.Background { run(action, control) })
     }
 

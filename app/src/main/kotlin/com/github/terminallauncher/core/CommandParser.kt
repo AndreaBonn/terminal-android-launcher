@@ -6,7 +6,7 @@ object CommandParser {
     private const val SINGLE_QUOTE = "'"
     private const val ALIAS_SEPARATOR = '='
 
-    private val table: Map<String, (List<String>) -> Command?> = mapOf(
+    private val table: Map<String, (List<String>) -> Command?> = mapOf<String, (List<String>) -> Command?>(
         CommandNames.CALC to { args -> restOf(args)?.let(Command::Calculate) ?: Command.Open(CommandNames.CALC) },
         CommandNames.SYSINFO to { args -> Command.SysInfo.takeIf { args.isEmpty() } },
         CommandNames.OPEN to { args -> restOf(args)?.let(Command::Open) },
@@ -18,23 +18,17 @@ object CommandParser {
         CommandNames.INFO to { args -> restOf(args)?.let(Command::Info) },
         CommandNames.UNINSTALL to { args -> restOf(args)?.let(Command::Uninstall) },
         CommandNames.SETTINGS to { args -> Command.Settings(restOf(args)?.lowercase()) },
-        CommandNames.PROFILE to ::parseProfile,
-        CommandNames.PRIVATE to ::parsePrivate,
-        CommandNames.THEME to { args -> Command.Theme(restOf(args)?.lowercase()) },
         CommandNames.PROMPT to { args -> Command.Prompt(restOf(args)) },
         CommandNames.USER to { args -> Command.User(restOf(args)) },
-        CommandNames.BOOT to { args -> parseBoot(restOf(args)?.lowercase()) },
         CommandNames.ALIAS to { args -> parseAlias(restOf(args)) },
         CommandNames.UNALIAS to { args -> restOf(args)?.let(Command::Unalias) },
         CommandNames.SHORTCUT to { args -> Command.Shortcut(args) },
-        CommandNames.VPN to { args -> parseVpn(restOf(args)?.lowercase())?.let(Command::Vpn) },
         CommandNames.SEARCH to { args -> Command.Search(restOf(args)) },
         CommandNames.NAVIGATE to { args -> Command.Navigate(restOf(args)) },
         CommandNames.TIMER to { args -> Command.Timer(restOf(args)) },
         CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
         CommandNames.AGENDA to { args -> Command.Agenda.takeIf { args.isEmpty() } },
-        CommandNames.WALLPAPER to ::parseWallpaper,
         CommandNames.NOTIFICATIONS to { args -> parseNotifications(args)?.let(Command::Notifications) },
         CommandNames.REMOVE to { args -> Command.Remove(parseAlert(args)) },
     ) + ContactKind.entries.associate { kind -> kind.word to { args: List<String> -> Command.Reach(kind, restOf(args)) } }
@@ -83,16 +77,6 @@ object CommandParser {
         current.clear()
     }
 
-    private fun parseProfile(args: List<String>): Command? {
-        if (args.isEmpty()) return Command.Profile(null)
-        if (args.size != 2 || args[0].lowercase() != CommandNames.PROFILE_WORK) return null
-        return when (args[1].lowercase()) {
-            CommandNames.PAUSE -> Command.Profile(ProfileAction.PAUSE)
-            CommandNames.RESUME -> Command.Profile(ProfileAction.RESUME)
-            else -> null
-        }
-    }
-
     /** "nome=destinazione"; single quotes around the destination, as in a shell, are dropped. */
     private fun parseAlias(definition: String?): Command? {
         definition ?: return Command.Alias(null, null)
@@ -103,16 +87,14 @@ object CommandParser {
         return Command.Alias(name, destination)
     }
 
-    private fun parseVpn(word: String?): VpnAction? = when (word) {
-        null -> VpnAction.OPEN
-        CommandNames.VPN_UP -> VpnAction.UP
-        CommandNames.VPN_DOWN, CommandNames.VPN_DOWN_ACCENTED -> VpnAction.DOWN
-        CommandNames.VPN_NORD -> VpnAction.NORD
-        else -> null
-    }
-
     private fun parseTable(spec: CommandSpec, args: List<String>): Command? = when (spec.name) {
         CommandNames.WIDGET -> parseWidget(spec, args)?.let(Command::Widget)
+        CommandNames.THEME -> Command.Theme(restOf(args)?.lowercase())
+        CommandNames.BOOT -> parseBoot(spec, args)
+        CommandNames.PRIVATE -> parsePrivate(spec, args)
+        CommandNames.VPN -> parseVpn(spec, args)?.let(Command::Vpn)
+        CommandNames.PROFILE -> parseProfile(spec, args)
+        CommandNames.WALLPAPER -> parseWallpaper(spec, args)
         else -> null
     }
 
@@ -134,16 +116,6 @@ object CommandParser {
         else -> args[0].toIntOrNull()?.takeIf { it > 0 }?.let(NotificationAction::Open)
     }
 
-    private fun parseWallpaper(args: List<String>): Command? = when {
-        args.isEmpty() -> Command.Wallpaper(null)
-        args.size == 2 && args.map { it.lowercase() } == listOf(CommandNames.WALLPAPER_LOCK, CommandNames.WALLPAPER_CONFIRM) ->
-            Command.Wallpaper(WallpaperAction.LOCK_CONFIRMED)
-        args.size != 1 -> null
-        args[0].lowercase() == CommandNames.WALLPAPER_LOCK -> Command.Wallpaper(WallpaperAction.LOCK)
-        args[0].lowercase() == CommandNames.WALLPAPER_RESTORE -> Command.Wallpaper(WallpaperAction.RESTORE)
-        else -> null
-    }
-
     private fun parseAlert(args: List<String>): AlertAction? {
         if (args.firstOrNull()?.lowercase() != CommandNames.REMOVE_ALERT) return null
         val rest = args.drop(1)
@@ -161,18 +133,49 @@ object CommandParser {
         else -> null
     }
 
-    private fun parseBoot(word: String?): Command? = when (word) {
-        null -> Command.Boot(null)
-        CommandNames.YES, CommandNames.YES_ACCENTED -> Command.Boot(true)
-        CommandNames.NO -> Command.Boot(false)
-        else -> null
+    private fun parseBoot(spec: CommandSpec, args: List<String>): Command? {
+        if (args.isEmpty()) return Command.Boot(null)
+        val value = args.singleOrNull()?.let(CommandTable::fold) ?: return null
+        val choice = spec.args.filterIsInstance<ArgNode.Choice>().first()
+        return if (value in choice.values) Command.Boot(value == CommandNames.YES) else null
     }
 
-    private fun parsePrivate(args: List<String>): Command? = when {
-        args.isEmpty() -> Command.Private(null)
-        args.size != 1 -> null
-        args[0].lowercase() == CommandNames.PRIVATE_OPEN -> Command.Private(PrivateAction.OPEN)
-        args[0].lowercase() == CommandNames.PRIVATE_CLOSE -> Command.Private(PrivateAction.CLOSE)
-        else -> null
+    private fun parsePrivate(spec: CommandSpec, args: List<String>): Command? {
+        if (args.isEmpty()) return Command.Private(null)
+        return when (CommandTable.spell(spec, args)?.takeIf { it.option == null }?.word) {
+            CommandNames.PRIVATE_OPEN -> Command.Private(PrivateAction.OPEN)
+            CommandNames.PRIVATE_CLOSE -> Command.Private(PrivateAction.CLOSE)
+            else -> null
+        }
+    }
+
+    private fun parseVpn(spec: CommandSpec, args: List<String>): VpnAction? {
+        if (args.isEmpty()) return VpnAction.OPEN
+        return when (CommandTable.spell(spec, args)?.takeIf { it.option == null }?.word) {
+            CommandNames.VPN_UP -> VpnAction.UP
+            CommandNames.VPN_DOWN -> VpnAction.DOWN
+            CommandNames.VPN_NORD -> VpnAction.NORD
+            else -> null
+        }
+    }
+
+    /** `profilo` alone is the status; the only subcommand is `lavoro`, and it needs `pausa` or `riprendi`. */
+    private fun parseProfile(spec: CommandSpec, args: List<String>): Command? {
+        if (args.isEmpty()) return Command.Profile(null)
+        return when (CommandTable.spell(spec, args)?.option) {
+            CommandNames.PAUSE -> Command.Profile(ProfileAction.PAUSE)
+            CommandNames.RESUME -> Command.Profile(ProfileAction.RESUME)
+            else -> null
+        }
+    }
+
+    private fun parseWallpaper(spec: CommandSpec, args: List<String>): Command? {
+        if (args.isEmpty()) return Command.Wallpaper(null)
+        val spelled = CommandTable.spell(spec, args) ?: return null
+        return when {
+            spelled.word == CommandNames.WALLPAPER_RESTORE -> Command.Wallpaper(WallpaperAction.RESTORE)
+            spelled.option == null -> Command.Wallpaper(WallpaperAction.LOCK)
+            else -> Command.Wallpaper(WallpaperAction.LOCK_CONFIRMED)
+        }
     }
 }
