@@ -49,7 +49,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Fase 6: liste numerate ovunque
 
-- [ ] T150 Test AVD che fissa l'icona sulle righe della lista app (I9), verde su HEAD | req: R13 | par: ok | rollback: revert
+- [x] T150 Test AVD che fissa l'icona sulle righe della lista app (I9), verde su HEAD | req: R13 | par: ok | rollback: revert
 - [ ] T151 app/ls numerata con azione "apri <etichetta>", icona conservata (Sera: D11, l'utente vuole apri 3 nella lista ls: vedi T157) | req: R13, R5 | dip: T150, T114 | par: ok | rollback: revert
 - [ ] T152 cronologia e fav con azione per riga secondo TapRun | req: R13, R5 | dip: T113, T151 | par: seq | rollback: revert
 - [ ] T153 notifiche (parte) e rm alert (nel prompt) con NumberedRows | req: R13, R5 | dip: T113 | par: ok | rollback: revert

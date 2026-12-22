@@ -1,5 +1,6 @@
 package com.github.terminallauncher.ui
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,7 +41,28 @@ class AppFilterScreenTest {
         assertTrue(shown("Chrome"))
     }
 
+    /** I9: an app row starts with an icon slot, so its name sits right of where a plain line's text starts. */
+    @Test
+    fun ls_appRow_hasAnIconSlotBeforeTheName() {
+        compose.waitUntil(TIMEOUT_MS) {
+            run("ls chr")
+            compose.waitForIdle()
+            shown("Chrome")
+        }
+        val density = compose.activity.resources.displayMetrics.density
+        val nameLeft = leftOf(hasText("Chrome"))
+        val plainLeft = leftOf(hasText("ls chr", substring = true))
+        assertTrue(
+            "no icon slot: name at $nameLeft px, plain text at $plainLeft px",
+            nameLeft - plainLeft >= MIN_ICON_SLOT_DP * density,
+        )
+    }
+
+    private fun leftOf(matcher: SemanticsMatcher): Float =
+        compose.onAllNodes(matcher)[0].fetchSemanticsNode().positionInRoot.x
+
     private companion object {
         const val TIMEOUT_MS = 10_000L
+        const val MIN_ICON_SLOT_DP = 24
     }
 }
