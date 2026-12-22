@@ -5,7 +5,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 ## Fase 1: tabella e chip dei sottocomandi di widget
 
 - [x] T100 Golden di caratterizzazione del parser (CommandParseGoldenTest), verde su 6c1e52a, bloccato | req: R1 | par: ok | rollback: revert
-- [ ] T101 Tipi della tabella CommandSpec/ArgNode/ValueSource con test di forma (contratto) | req: R1 | par: contratto | rollback: revert
+- [x] T101 Tipi della tabella CommandSpec/ArgNode/ValueSource con test di forma (contratto) | req: R1 | par: contratto | rollback: revert
 - [ ] T102 Voce widget in CommandTable, CommandParser la usa per le parole in tabella | req: R1 | dip: T100, T101 | par: seq | rollback: revert
 - [ ] T103 Completer legge la tabella: chip aggiungi/rimuovi/pulisci dopo "widget ", replaceWord conserva il comando | req: R2 | dip: T102 | par: ok | rollback: revert
 - [ ] T104 Sinossi dell'aiuto di widget dalla tabella, test ogni parola in pagina | req: R1, R14 | dip: T102 | par: ok | rollback: revert
