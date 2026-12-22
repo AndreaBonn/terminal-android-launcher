@@ -142,6 +142,31 @@ class ContactCommandTest {
         assertEquals(listOf("dial:02 5555", "sms:333 555 6666"), calls)
     }
 
+    @Test fun call_manyNumbers_rowsCarryTheNumberedCommand() {
+        val lines = run("chiama karim")
+        assertEquals("Karim ha 2 numeri: tocca una riga o scrivi chiama karim <n>", lines[0])
+        val rows = reply("chiama karim").lines
+        assertEquals(null, rows[0].action)
+        assertEquals(LineAction("chiama karim 1", true, "chiama Karim 333 333 4444"), rows[1].action)
+        assertEquals(LineAction("chiama karim 2", true, "chiama Karim 02 5555"), rows[2].action)
+        // The tapped command is the one the row names: it dials the number printed on that row
+        run(rows[2].action!!.command)
+        assertEquals(listOf("dial:02 5555"), calls)
+    }
+
+    @Test fun sms_manyNumbers_rowsRunAtOnceAndUseTheContactNameInLowercase() {
+        val rows = reply("sms luca rossi").lines
+        assertEquals(LineAction("sms luca rossi 2", true, "sms Luca Rossi 06 7777"), rows[2].action)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test fun call_tenNumbers_alignTheNumbersToTheRight() {
+        contacts = listOf(Contact(9, "Ufficio", (1..10).map { "02 000$it" }))
+        val lines = run("chiama ufficio")
+        assertEquals("   1  02 0001", lines[1])
+        assertEquals("  10  02 00010", lines[10])
+    }
+
     @Test fun call_indexOutOfRange_isAnErrorAndDialsNothing() {
         val result = reply("chiama karim 3")
         assertEquals(LineKind.ERROR, result.lines.single().kind)

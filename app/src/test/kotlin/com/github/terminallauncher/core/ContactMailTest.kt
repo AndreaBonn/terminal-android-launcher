@@ -84,13 +84,20 @@ class ContactMailTest {
 
     @Test fun mail_severalAddresses_listThemAndTheIndexPicksOne() {
         val listing = run("gmail luca")
-        assertEquals("Luca Rossi ha 2 email, scegli: gmail luca rossi <n>", listing[0])
+        assertEquals("Luca Rossi ha 2 email: tocca una riga, poi premi Invio o scrivi gmail luca rossi <n>", listing[0])
         assertEquals(listOf("  1  luca@work.it", "  2  l.rossi@home.it"), listing.drop(1))
         assertTrue(calls.isEmpty())
         run("gmail luca rossi 2")
         assertEquals(listOf("mail:gmail:l.rossi@home.it"), calls)
         assertEquals(LineKind.ERROR, reply("gmail luca rossi 3").lines.single().kind)
         assertEquals(listOf("mail:gmail:l.rossi@home.it"), calls)
+    }
+
+    @Test fun mail_severalAddresses_rowsCarryTheNumberedCommandAndWaitInThePrompt() {
+        val rows = reply("gmail luca").lines
+        assertEquals(null, rows[0].action)
+        assertEquals(LineAction("gmail luca rossi 1", false, "scrivi a luca@work.it"), rows[1].action)
+        assertEquals(LineAction("gmail luca rossi 2", false, "scrivi a l.rossi@home.it"), rows[2].action)
     }
 
     @Test fun mail_appNotInstalled_saysSo_andOtherAppsUseTheirOwnPackage() {

@@ -167,19 +167,40 @@ object ContactCommands {
         val emails = contact.emails
         if (emails.isEmpty()) return Reply.error("${contact.name} non ha email")
         if (emails.size > 1 && index == null) {
-            val list = emails.mapIndexed { i, address -> "  ${i + 1}  $address" }
-            return Reply.text("${contact.name} ha ${emails.size} email, scegli: ${app.word} ${contact.name.lowercase()} <n>", *list.toTypedArray())
+            val prefix = "${app.word} ${contact.name.lowercase()}"
+            return choices(pickHeader(contact, emails.size, "email", prefix), prefix, emails) { "scrivi a $it" }
         }
         val address = emails.getOrNull((index ?: 1) - 1) ?: return Reply.error("${contact.name} ha ${emails.size} email: scegli da 1 a ${emails.size}")
         return if (env.actions.composeEmail(app, address)) Reply.text("${app.label}: ${contact.name} $address") else Reply.error(Messages.launchFailed(installed.label))
+    }
+
+    /**
+     * The numbers or addresses of one contact as numbered rows under [header], which says how to pick one. A row
+     * carries `<prefix> <n>`; whether a tap runs at once is [TapRun]'s call, so `chiama` goes and `gmail` waits.
+     */
+    private fun choices(header: String, prefix: String, values: List<String>, label: (String) -> String): Reply {
+        val items = values.mapIndexed { index, value ->
+            val command = "$prefix ${index + 1}"
+            NumberedRows.Item(value, LineAction(command, TapRun.runsAtOnce(command), label(value)))
+        }
+        return Reply(NumberedRows.format(listOf(NumberedRows.Group(header, items))))
+    }
+
+    /**
+     * `<n> email` or `<n> numeri` line plus the way to pick: `gmail luca rossi <n>`. When a tapped row only fills
+     * the prompt (TapRun), the line says Enter is needed, or the tap would look like it did nothing.
+     */
+    private fun pickHeader(contact: Contact, count: Int, noun: String, prefix: String): String {
+        val enter = if (TapRun.runsAtOnce("$prefix 1")) "" else ", poi premi Invio"
+        return "${contact.name} ha $count $noun: tocca una riga$enter o scrivi $prefix <n>"
     }
 
     private fun phoneAction(kind: ContactKind, contact: Contact, index: Int?, env: ContactEnv): Reply {
         val phones = contact.phones
         if (phones.isEmpty()) return Reply.error("${contact.name} non ha numeri")
         if (phones.size > 1 && index == null) {
-            val list = phones.mapIndexed { i, number -> "  ${i + 1}  $number" }
-            return Reply.text("${contact.name} ha ${phones.size} numeri, scegli: ${kind.word} ${contact.name.lowercase()} <n>", *list.toTypedArray())
+            val prefix = "${kind.word} ${contact.name.lowercase()}"
+            return choices(pickHeader(contact, phones.size, "numeri", prefix), prefix, phones) { "${kind.word} ${contact.name} $it" }
         }
         val number = phones.getOrNull((index ?: 1) - 1) ?: return Reply.error("${contact.name} ha ${phones.size} numeri: scegli da 1 a ${phones.size}")
         return byNumber(kind, number, env).let { if (it.lines.firstOrNull()?.kind == LineKind.ERROR) it else Reply.text("${kind.word} ${contact.name}: $number") }
