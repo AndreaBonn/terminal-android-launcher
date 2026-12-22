@@ -41,4 +41,14 @@ class TerminalViewModelChipsTest {
         vm.onInputChange("x"); vm.submit()
         assertEquals(emptyList<Chip>(), vm.ui.value.chips)
     }
+
+    @Test fun typingWidgetSpace_showsTheSubcommandChips_andTappingOneLeavesItInThePrompt() {
+        val runs = mutableListOf<String>()
+        val vm = viewModel(runs)
+        vm.onInputChange("widget ")
+        assertEquals(listOf("aggiungi", "rimuovi", "pulisci"), vm.ui.value.suggestions)
+        vm.tapChip("aggiungi")
+        assertEquals("widget aggiungi ", vm.ui.value.input)
+        assertEquals(emptyList<String>(), runs)
+    }
 }
