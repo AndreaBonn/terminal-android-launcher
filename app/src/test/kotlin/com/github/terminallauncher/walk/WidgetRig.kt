@@ -130,9 +130,10 @@ class WidgetRig {
     }
 
     /** Ids a system screen is still about: the one waiting to open and the one the user is looking at. */
-    fun awaitedIds(): Set<Int> = listOfNotNull(vm.ui.value.systemScreen, onScreen).map(::idOf).toSet()
+    fun awaitedIds(): Set<Int> = listOfNotNull(vm.ui.value.systemScreen, onScreen).mapNotNull(::idOf).toSet()
 
-    private fun idOf(screen: SystemScreen) = when (screen) {
+    private fun idOf(screen: SystemScreen): Int? = when (screen) {
+        SystemScreen.ContactsPermission -> null
         is SystemScreen.WidgetBind -> screen.appWidgetId
         is SystemScreen.WidgetConfigure -> screen.appWidgetId
     }
@@ -141,5 +142,6 @@ class WidgetRig {
 fun SystemScreen?.kind(): String? = when (this) {
     is SystemScreen.WidgetBind -> "bind"
     is SystemScreen.WidgetConfigure -> "configure"
+    SystemScreen.ContactsPermission -> "contacts"
     null -> null
 }

@@ -42,6 +42,11 @@ class MainActivity : ComponentActivity() {
         viewModel.onSystemResult(it.resultCode == RESULT_OK)
     }
 
+    private val readContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // The command that asked runs again only once the names are loaded, off the main thread
+        launcherApp.contacts.refresh { viewModel.onSystemResult(granted) }
+    }
+
     private val recordAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.voice.onPermission(it)
     }
@@ -69,6 +74,8 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // The ViewModel reads the catalog when the input changes; an install with the input still needs this
                 launch { catalog.apps.collect { viewModel.onAppsChanged() } }
+                // Names arrive after the first load: chips and ghost text of what is typed catch up
+                launch { launcherApp.contacts.loads.collect { viewModel.onAppsChanged() } }
                 // drop(1): the count already reached was asked by this or a previous Activity, never twice
                 launch { viewModel.voice.permissionRequests.drop(1).collect { recordAudio.launch(Manifest.permission.RECORD_AUDIO) } }
                 viewModel.ui.map { it.systemScreen }.distinctUntilChanged().collect { it?.let(::openSystemScreen) }
@@ -81,6 +88,7 @@ class MainActivity : ComponentActivity() {
         val opened = when (screen) {
             is SystemScreen.WidgetBind -> launchBind(screen)
             is SystemScreen.WidgetConfigure -> widgetHost.startConfigure(this, screen.appWidgetId, REQUEST_CONFIGURE)
+            SystemScreen.ContactsPermission -> { readContacts.launch(Manifest.permission.READ_CONTACTS); true }
         }
         // A screen that cannot open counts as a refusal: the flow frees its widget id instead of waiting forever
         if (!opened) viewModel.onSystemResult(false)
@@ -102,6 +110,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // A permission changed from the system settings while away shows up here
+        launcherApp.contacts.refresh()
         catalog.start()
         widgetHost.startListening()
         // A model downloaded or removed while the launcher was in the background shows at the next `voce`

@@ -53,12 +53,18 @@ allowed = {
 }
 forbidden = ("androidx.biometric", "VpnService", "RUN_COMMAND", "BiometricPrompt", "KeyguardManager",
              "setShowWhenLocked", "FLAG_SHOW_WHEN_LOCKED", "requestDismissKeyguard", "AccessibilityService",
-             "TYPE_APPLICATION_OVERLAY")
+             "TYPE_APPLICATION_OVERLAY", "ACTION_CALL", "SmsManager", "applyBatch")
 failed = False
 main_count = 0
 for path in root.rglob("*.kt"):
     code = code_only(path.read_text())
     relative = path.relative_to(root).as_posix()
+    contacts_allowed = ("platform/ContactSource.kt", "platform/SystemIntents.kt")
+    if re.search(r"\bContactsContract\b", code) and not any(
+        relative == name or relative.endswith("/" + name) for name in contacts_allowed
+    ):
+        print(f"invariant: ContactsContract outside permitted files: {relative}", file=sys.stderr)
+        failed = True
     for name, permitted in allowed.items():
         pattern = r"\b" + name + (r"\b" if name == "startMainActivity" else r"\s*\(")
         for match in re.finditer(pattern, code):
@@ -66,6 +72,10 @@ for path in root.rglob("*.kt"):
             if permitted is None or relative != permitted and not relative.endswith("/" + permitted):
                 print(f"invariant: {name} outside permitted file: {relative}:{code.count(chr(10), 0, match.start()) + 1}", file=sys.stderr)
                 failed = True
+    # code_only blanks string literals, so the intent action as text would pass: look for it in the raw source
+    if "android.intent.action.CALL" in path.read_text():
+        print(f"invariant: forbidden android.intent.action.CALL: {relative}", file=sys.stderr)
+        failed = True
     for symbol in forbidden:
         if re.search(r"(?<!\w)" + re.escape(symbol) + r"(?!\w)", code):
             print(f"invariant: forbidden {symbol}: {relative}", file=sys.stderr)

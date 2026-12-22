@@ -3,6 +3,7 @@ package com.github.terminallauncher.platform
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -10,9 +11,14 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.UserHandle
+import android.provider.ContactsContract
+import android.provider.Telephony
 import android.provider.Settings
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.ClockRequest
+import com.github.terminallauncher.core.ContactActions
+import com.github.terminallauncher.core.DataRow
+import com.github.terminallauncher.core.MessagingApp
 import java.util.logging.Level
 import java.util.logging.Logger
 import com.github.terminallauncher.core.LinkIntent
@@ -31,7 +37,7 @@ import com.github.terminallauncher.core.VpnIntent
 class SystemIntents(
     private val context: Context,
     private val resolve: (AppEntry) -> Pair<ComponentName, UserHandle>?,
-) : SystemActions, VpnControl {
+) : SystemActions, VpnControl, ContactActions {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
 
     override fun appInfo(app: AppEntry): Boolean {
@@ -62,6 +68,22 @@ class SystemIntents(
     }
 
     override fun clock(request: ClockRequest): Boolean = start(clockIntent(request))
+
+    /** ACTION_DIAL: the dialler with the number typed in, never a call; an empty number opens it empty. */
+    override fun dial(number: String): Boolean =
+        start(if (number.isEmpty()) Intent(Intent.ACTION_DIAL) else Intent(Intent.ACTION_DIAL, Uri.fromParts(TEL_SCHEME, number, null)))
+
+    /** ACTION_SENDTO smsto: the composer with the number as recipient and no text: nothing is sent from here. */
+    override fun composeSms(number: String): Boolean =
+        start(Intent(Intent.ACTION_SENDTO, Uri.fromParts(SMS_SCHEME, number, null)))
+
+    override fun defaultSmsPackage(): String? = Telephony.Sms.getDefaultSmsPackage(context)
+
+    /** Only the row's own app answers: it declares an ACTION_VIEW filter on its mimetype (docs/adr/006-contatti.md). */
+    override fun openChat(app: MessagingApp, row: DataRow): Boolean {
+        val data = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, row.id)
+        return start(Intent(Intent.ACTION_VIEW).setDataAndType(data, row.mimetype).setPackage(app.packageName))
+    }
 
     /**
      * The VPN app's automation action, restricted to its package with setPackage (docs/adr/004-vpn.md): only an
@@ -110,6 +132,8 @@ class SystemIntents(
 
     private companion object {
         const val PACKAGE_SCHEME = "package"
+        const val TEL_SCHEME = "tel"
+        const val SMS_SCHEME = "smsto"
         val LOG: Logger = Logger.getLogger("SystemIntents")
     }
 }

@@ -31,7 +31,23 @@ for symbol in androidx.biometric VpnService RUN_COMMAND BiometricPrompt Keyguard
   printf '\n%s\n' "$symbol" > "$root/Violation.kt"
   expect_failure "$symbol"
 done
+for symbol in ACTION_CALL SmsManager applyBatch; do
+  printf '\n%s\n' "$symbol" > "$root/Violation.kt"
+  expect_failure "$symbol"
+done
+# A string literal is blanked by code_only, so the action written as text needs its own check
+printf '\nval action = "android.intent.action.CALL"\n' > "$root/Violation.kt"
+expect_failure 'android.intent.action.CALL as a string literal'
 rm "$root/Violation.kt"
+mkdir -p "$root/ui"
+printf '\nContactsContract\n' > "$root/ui/Violation.kt"
+expect_failure 'ContactsContract outside platform files'
+rm "$root/ui/Violation.kt"
+mkdir -p "$root/platform"
+printf '\nContactsContract\n' > "$root/platform/ContactSource.kt"
+printf '\nContactsContract\n' > "$root/platform/SystemIntents.kt"
+bash "$checker" "$root"
+rm "$root/platform/ContactSource.kt" "$root/platform/SystemIntents.kt"
 launcher="$root/com/github/terminallauncher/platform/AppLauncher.kt"
 # Source roots may include a package path before platform.
 sed -i 's/startMainActivity(/removedLaunch(/g' "$launcher"

@@ -9,7 +9,7 @@ object Completer {
     private val APP_ARGUMENT_COMMANDS =
         setOf(CommandNames.OPEN, CommandNames.INFO, CommandNames.UNINSTALL, CommandNames.SHORTCUT)
 
-    fun complete(line: String, apps: List<AppEntry>, aliasNames: List<String> = emptyList()): Completion {
+    fun complete(line: String, apps: List<AppEntry>, aliasNames: List<String> = emptyList(), contacts: List<Contact> = emptyList()): Completion {
         // The parser ignores leading spaces, so completion does too
         val input = line.trimStart()
         val firstSpace = input.indexOf(' ')
@@ -17,8 +17,10 @@ object Completer {
         val head = input.substring(0, firstSpace)
         // Not a command at all: the whole line is an app name with spaces ("google ma")
         if (head.lowercase() !in CommandNames.ALL) return completeWord(input, emptyList(), apps)
+        val typed = input.substring(firstSpace + 1).trimStart()
+        ContactKind.entries.firstOrNull { it.word == head.lowercase() }?.let { return completeName(head, typed, it, contacts) }
         if (head.lowercase() !in APP_ARGUMENT_COMMANDS) return Completion(input, emptyList())
-        val argument = completeWord(input.substring(firstSpace + 1).trimStart(), emptyList(), apps)
+        val argument = completeWord(typed, emptyList(), apps)
         val text = if (argument.candidates.isEmpty()) input else "$head ${argument.text}"
         return Completion(text, argument.candidates)
     }
@@ -30,7 +32,24 @@ object Completer {
         val firstSpace = line.indexOf(' ')
         if (firstSpace < 0) return candidate
         val head = line.substring(0, firstSpace)
-        return if (head.lowercase() in APP_ARGUMENT_COMMANDS) "$head $candidate" else candidate
+        val takesArgument = head.lowercase() in APP_ARGUMENT_COMMANDS || ContactKind.entries.any { it.word == head.lowercase() }
+        return if (takesArgument) "$head $candidate" else candidate
+    }
+
+    /** Names after `chiama`, `sms` or a chat app; after a chat app only who has that app's row. */
+    private fun completeName(head: String, typed: String, kind: ContactKind, contacts: List<Contact>): Completion {
+        val line = "$head $typed"
+        val names = ContactMatcher.match(typed, contacts.filter { kind.app == null || kind.app in it.messaging }).map { it.name }
+        val candidates = names.take(MAX_CANDIDATES)
+        if (candidates.isEmpty()) return Completion(line, emptyList())
+        // The shared prefix covers every match: a sixth one the chips do not show still has to agree with it
+        val common = names.map(String::lowercase).reduce { prefix, name -> prefix.commonPrefixWith(name) }
+        val text = when {
+            candidates.size == 1 -> candidates.single()
+            common.length > typed.length && common.startsWith(typed.lowercase()) -> common
+            else -> typed
+        }
+        return Completion("$head $text", candidates)
     }
 
     private fun completeWord(typed: String, commands: List<String>, apps: List<AppEntry>): Completion {

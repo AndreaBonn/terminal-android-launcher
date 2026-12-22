@@ -43,9 +43,12 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         vpn = systemIntents,
         voice = app.voice,
         systemInfo = AndroidSystemInfoSource(app),
+        contacts = app.contacts,
+        contactActions = systemIntents,
     )
     val extras = TerminalExtras(
         aliasNames = { aliases.book.entries.keys.toList() },
+        contacts = app.contacts::contacts,
         widgetSlots = { widgets.board.slots },
         pruneWidgets = widgets::prune,
         history = HistoryRepository(store),

@@ -12,6 +12,9 @@ data class TerminalLine(val text: String, val kind: LineKind = LineKind.OUTPUT, 
 sealed interface SystemScreen {
     data class WidgetBind(val appWidgetId: Int, val provider: String) : SystemScreen
     data class WidgetConfigure(val appWidgetId: Int) : SystemScreen
+
+    /** The runtime permission dialog for READ_CONTACTS, asked at the first command that uses a name. */
+    data object ContactsPermission : SystemScreen
 }
 
 /** Something a reply asks the screen to do besides printing. */

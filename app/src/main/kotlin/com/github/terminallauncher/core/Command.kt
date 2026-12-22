@@ -12,6 +12,15 @@ sealed interface WidgetAction {
     data object Purge : WidgetAction
 }
 
+/** The contact commands: `chiama` and `sms` take a name or a number, the others open a messaging app's chat. */
+enum class ContactKind(val word: String, val app: MessagingApp? = null) {
+    CALL("chiama"),
+    SMS("sms"),
+    WHATSAPP("whatsapp", MessagingApp.WHATSAPP),
+    TELEGRAM("telegram", MessagingApp.TELEGRAM),
+    SIGNAL("signal", MessagingApp.SIGNAL),
+}
+
 /** A parsed input line. User-facing command names live in [CommandNames]. */
 sealed interface Command {
     data class Open(val query: String) : Command
@@ -48,6 +57,9 @@ sealed interface Command {
     /** `timer [durata]` and `sveglia [orario]`; the argument is the raw text, read by AlarmCommands. */
     data class Timer(val length: String?) : ToolCommand
     data class Alarm(val time: String?) : ToolCommand
+
+    /** `chiama|sms|whatsapp|telegram|signal [nome o numero] [n]`; the argument is the raw text, read by ContactCommands. */
+    data class Reach(val kind: ContactKind, val argument: String?) : ToolCommand
     data object Voice : ToolCommand
     data object Empty : Command
 
@@ -89,6 +101,11 @@ object CommandNames {
     const val TIMER = "timer"
     const val ALARM = "sveglia"
     const val VOICE = "voce"
+    const val CALL = "chiama"
+    const val SMS = "sms"
+    const val WHATSAPP = "whatsapp"
+    const val TELEGRAM = "telegram"
+    const val SIGNAL = "signal"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
     const val VPN_DOWN_ACCENTED = "giù"
@@ -113,5 +130,6 @@ object CommandNames {
     val ALL: List<String> = listOf(
         OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
+        CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL,
     ) + SYNONYMS.keys
 }

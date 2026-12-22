@@ -32,7 +32,7 @@ object CommandParser {
         CommandNames.TIMER to { args -> Command.Timer(restOf(args)) },
         CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
-    )
+    ) + ContactKind.entries.associate { kind -> kind.word to { args: List<String> -> Command.Reach(kind, restOf(args)) } }
 
     /** Each synonym acts as its target; `history` also takes the English `clear`, `cronologia clear` stays unknown. */
     private val entries: Map<String, (List<String>) -> Command?> = buildMap {

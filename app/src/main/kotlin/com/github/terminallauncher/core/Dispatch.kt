@@ -17,6 +17,8 @@ data class Services(
     val vpn: VpnControl,
     val voice: VoiceProbe = VoiceProbe { null },
     val systemInfo: SystemInfoSource? = null,
+    val contacts: ContactDirectory = ContactDirectory.None,
+    val contactActions: ContactActions = ContactActions.None,
 )
 
 /**
@@ -59,6 +61,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Navigate -> Navigate.reply(command.place, system)
         is Command.Timer -> AlarmCommands.timer(command.length, system)
         is Command.Alarm -> AlarmCommands.alarm(command.time, system)
+        is Command.Reach -> ContactCommands.reply(command, ContactEnv(services.contacts, services.contactActions, apps, opener, ::openAliasOrApp))
         Command.Voice -> VoiceCommands.reply(services.voice)
         Command.SysInfo -> services.systemInfo?.let { Reply.text(*formatSystemFacts(it.read()).toTypedArray()) }
             ?: Reply.error("informazioni di sistema non disponibili")

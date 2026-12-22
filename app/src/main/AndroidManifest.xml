@@ -10,6 +10,9 @@
     <!-- Lets `timer` and `sveglia` set a timer or an alarm in the Clock app (normal permission, granted at install) -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- Contact names for `chiama`, `sms` and the chat commands: read-only, asked at the first command with a name -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

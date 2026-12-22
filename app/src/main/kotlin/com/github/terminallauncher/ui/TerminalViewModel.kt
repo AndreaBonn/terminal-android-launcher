@@ -6,8 +6,9 @@ import com.github.terminallauncher.core.AliasBook
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.CommandHandler
-import com.github.terminallauncher.core.Completer
 import com.github.terminallauncher.core.CommandMemory
+import com.github.terminallauncher.core.Completer
+import com.github.terminallauncher.core.Contact
 import com.github.terminallauncher.core.HistoryStore
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
@@ -31,6 +32,8 @@ import java.time.LocalTime
 /** Read-only sources the screen shows besides apps and settings: alias names for completion, panel widgets. */
 data class TerminalExtras(
     val aliasNames: () -> List<String> = { emptyList() },
+    /** Empty without the permission: names are only offered when the contacts may be read. */
+    val contacts: () -> List<Contact> = { emptyList() },
     val widgetSlots: () -> List<WidgetSlot> = { emptyList() },
     /** Drops widgets whose app was uninstalled; returns a line for each one dropped. */
     val pruneWidgets: () -> List<String> = { emptyList() },
@@ -175,12 +178,12 @@ class TerminalViewModel(
     /** The app catalog changed (install, uninstall, profile paused): the chips of the typed text follow it. */
     fun onAppsChanged() = state.update { it.copy(suggestions = suggestionsFor(it.input), ghost = ghostFor(it.input)) }
 
-    fun complete() = onInputChange(Completer.complete(state.value.input, apps(), extras.aliasNames()).text)
+    fun complete() = onInputChange(Completer.complete(state.value.input, apps(), extras.aliasNames(), extras.contacts()).text)
 
     /** What [complete] would add to [text], when it only extends it: the zsh-style suggestion after the cursor. */
     private fun ghostFor(text: String): String {
         if (text.isBlank()) return ""
-        val completed = Completer.complete(text, apps(), extras.aliasNames()).text
+        val completed = Completer.complete(text, apps(), extras.aliasNames(), extras.contacts()).text
         val extends = completed.length > text.length && completed.startsWith(text, ignoreCase = true)
         return if (extends) completed.substring(text.length) else ""
     }
@@ -237,7 +240,7 @@ class TerminalViewModel(
         if (text.isBlank()) {
             memory.recent(Completer.MAX_CANDIDATES)
         } else {
-            Completer.complete(text, apps(), extras.aliasNames()).candidates
+            Completer.complete(text, apps(), extras.aliasNames(), extras.contacts()).candidates
         }
 
     class Factory(

@@ -49,7 +49,7 @@ class CommandParserTest {
 
     @Test
     fun parse_wordThatIsNotACommand_opensTheApp() {
-        assertEquals(Command.Open("whatsapp"), parse("whatsapp"))
+        assertEquals(Command.Open("spotify"), parse("spotify"))
         assertEquals(Command.Open("google maps"), parse("google   maps"))
     }
 
