@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import com.github.terminallauncher.MainActivity
 import org.junit.Assert.assertFalse
@@ -32,7 +33,18 @@ class AppFilterScreenTest {
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { Regex("""\s*\d+  ${Regex.escape(name)}""").matches(it.text) }
     }
 
-    private fun shown(name: String) = compose.onAllNodes(appRow(name)).fetchSemanticsNodes().isNotEmpty()
+    /**
+     * Walks the scrollback until the row of [name] is composed. The rows are buttons that merge their text, so the
+     * merged-tree search behind performScrollToNode does not see it: scroll by index and look in the unmerged tree.
+     */
+    private fun scrolledTo(name: String): Boolean {
+        val count = compose.onNodeWithTag(SCROLLBACK_TAG).fetchSemanticsNode().children.size + MAX_ROWS
+        return (0 until count).any { index ->
+            runCatching { compose.onNodeWithTag(SCROLLBACK_TAG).performScrollToIndex(index) }.isSuccess && shown(name)
+        }
+    }
+
+    private fun shown(name: String) = compose.onAllNodes(appRow(name), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun ls_withFilter_listsOnlyTheMatchingApp_andPlainLsListsThemAll() {
@@ -44,7 +56,8 @@ class AppFilterScreenTest {
         }
         assertFalse("Maps listed by `ls chr`", shown("Maps"))
         run("ls")
-        compose.waitUntil(TIMEOUT_MS) { shown("Maps") }
+        // Rows with an action are 44dp tall (D10): the full list is longer than the screen, scroll to the row first
+        compose.waitUntil(TIMEOUT_MS) { scrolledTo("Maps") }
         assertTrue(shown("Chrome"))
     }
 
@@ -66,9 +79,10 @@ class AppFilterScreenTest {
     }
 
     private fun leftOf(matcher: SemanticsMatcher): Float =
-        compose.onAllNodes(matcher)[0].fetchSemanticsNode().positionInRoot.x
+        compose.onAllNodes(matcher, useUnmergedTree = true)[0].fetchSemanticsNode().positionInRoot.x
 
     private companion object {
+        const val MAX_ROWS = 200
         const val TIMEOUT_MS = 10_000L
         const val MIN_ICON_SLOT_DP = 24
     }
