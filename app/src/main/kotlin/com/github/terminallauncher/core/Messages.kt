@@ -146,7 +146,17 @@ object Messages {
 
     fun widgetsPurged(count: Int) = "widget eliminati: $count"
 
+    const val WIDGETS_REMOVE_GUIDE = "tocca un widget per toglierlo"
+
+    const val WIDGETS_NONE = "nessun widget nel pannello"
+
+    const val ADD_ROW = "[+ aggiungi]"
+
+    fun menuGuide(command: String) = "tocca una riga o scrivi $command <azione>"
+
     const val WIDGETS_EMPTY = "nessun widget nel pannello (scrivi \"widget aggiungi\" per l'elenco)"
+
+    fun widgetUninstalled(packageName: String) = "widget non più installato ($packageName)"
 
     fun widgetGone(provider: String) = "widget tolto: ${provider.substringBefore('/')} non è più installata"
 

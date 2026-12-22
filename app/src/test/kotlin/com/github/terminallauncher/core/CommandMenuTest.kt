@@ -1,0 +1,78 @@
+package com.github.terminallauncher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CommandMenuTest {
+    private fun texts(lines: List<TerminalLine>) = lines.map { it.text }
+
+    @Test
+    fun widgetEntry_hasAGuideAndOneNumberedRowPerSubcommand() {
+        val lines = CommandMenu.lines(CommandTable.widget)
+        assertEquals(
+            listOf(
+                "tocca una riga o scrivi widget <azione>",
+                "1  aggiungi [nome|n]",
+                "2  rimuovi <n>",
+                "3  pulisci",
+            ),
+            texts(lines),
+        )
+    }
+
+    @Test
+    fun widgetEntry_everyRowFillsThePromptAndNoneRunsAtOnce() {
+        val actions = CommandMenu.lines(CommandTable.widget).drop(1).map { it.action }
+        assertEquals(
+            listOf(
+                LineAction("widget aggiungi ", false, "aggiungi"),
+                LineAction("widget rimuovi ", false, "rimuovi"),
+                LineAction("widget pulisci", false, "pulisci"),
+            ),
+            actions,
+        )
+    }
+
+    @Test
+    fun guideLine_isNotTappable() {
+        assertEquals(null, CommandMenu.lines(CommandTable.widget).first().action)
+    }
+
+    /** A subcommand with no argument that [TapRun] runs at once keeps that decision; one needing an argument waits. */
+    @Test
+    fun fakeEntry_followsTapRunAndFreeArgumentWaitsInThePrompt() {
+        val fake = CommandSpec(
+            name = "aiuto",
+            synonyms = emptyList(),
+            args = listOf(
+                ArgNode.Word("aggiungi"),
+                ArgNode.Word("cerca", next = ArgNode.FreeText("<testo>")),
+            ),
+            help = "fake",
+        )
+        val lines = CommandMenu.lines(fake)
+        assertEquals(listOf("tocca una riga o scrivi aiuto <azione>", "1  aggiungi", "2  cerca <testo>"), texts(lines))
+        assertEquals(LineAction("aiuto aggiungi", true, "aggiungi"), lines[1].action)
+        assertEquals(LineAction("aiuto cerca ", false, "cerca"), lines[2].action)
+    }
+
+    @Test
+    fun fakeEntry_choiceValuesAreRowsOfTheirOwn() {
+        val fake = CommandSpec(
+            name = "aiuto",
+            synonyms = emptyList(),
+            args = listOf(ArgNode.Choice(listOf("rm", "widget"))),
+            help = "fake",
+        )
+        val lines = CommandMenu.lines(fake)
+        assertEquals(listOf("tocca una riga o scrivi aiuto <azione>", "1  rm", "2  widget"), texts(lines))
+        assertEquals(LineAction("aiuto rm", true, "rm"), lines[1].action)
+        assertEquals(LineAction("aiuto widget", true, "widget"), lines[2].action)
+    }
+
+    @Test
+    fun entryWithoutArguments_isJustTheGuide() {
+        val bare = CommandSpec(name = "aiuto", synonyms = emptyList(), args = emptyList(), help = "fake")
+        assertEquals(1, CommandMenu.lines(bare).size)
+    }
+}

@@ -39,7 +39,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Fase 5: migrazione degli altri comandi
 
-- [ ] T140 CommandMenu: menu O3 generato dalla tabella | req: R9 | dip: T101, T113 | par: ok | rollback: revert
+- [x] T140 CommandMenu: menu O3 generato dalla tabella | req: R9 | dip: T101, T113 | par: ok | rollback: revert
 - [ ] T141 Lotto A in tabella: tema (menu numerato), avvio, privato | req: R9, R12, R13 | dip: T140 | par: seq | rollback: revert
 - [ ] T142 Lotto B in tabella: vpn, profilo a due livelli, sfondo (menu) | req: R9, R12 | dip: T141 | par: seq | rollback: revert
 - [ ] T143 Lotto C in tabella: cronologia (con history clear), rm (menu), notifiche | req: R9, R12 | dip: T142 | par: seq | rollback: revert

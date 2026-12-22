@@ -29,7 +29,10 @@ internal object CommandTable {
         words(spec).firstOrNull { it.word == token.lowercase() }
 
     /** The usage line of each subcommand, such as `widget aggiungi [nome|n]`; the help page shows them verbatim. */
-    fun synopsis(spec: CommandSpec): List<String> = words(spec).map { word -> listOfNotNull(spec.name, word.word, placeholder(word.next)).joinToString(" ") }
+    fun synopsis(spec: CommandSpec): List<String> = words(spec).map { word -> "${spec.name} ${usage(word)}" }
+
+    /** The subcommand with its argument placeholder, such as `aggiungi [nome|n]`. */
+    fun usage(word: ArgNode.Word): String = listOfNotNull(word.word, placeholder(word.next)).joinToString(" ")
 
     private fun placeholder(node: ArgNode?): String? = when (node) {
         is ArgNode.FreeText -> node.placeholder
