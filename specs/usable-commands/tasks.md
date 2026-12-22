@@ -1,0 +1,63 @@
+# Task: usable-commands
+
+Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify androidTest gira con `ANDROID_SERIAL=emulator-5554`.
+
+## Fase 1: tabella e chip dei sottocomandi di widget
+
+- [ ] T100 Golden di caratterizzazione del parser (CommandParseGoldenTest), verde su 6c1e52a, bloccato | req: R1 | par: ok | rollback: revert
+- [ ] T101 Tipi della tabella CommandSpec/ArgNode/ValueSource con test di forma (contratto) | req: R1 | par: contratto | rollback: revert
+- [ ] T102 Voce widget in CommandTable, CommandParser la usa per le parole in tabella | req: R1 | dip: T100, T101 | par: seq | rollback: revert
+- [ ] T103 Completer legge la tabella: chip aggiungi/rimuovi/pulisci dopo "widget ", replaceWord conserva il comando | req: R2 | dip: T102 | par: ok | rollback: revert
+- [ ] T104 Sinossi dell'aiuto di widget dalla tabella, test ogni parola in pagina | req: R1, R14 | dip: T102 | par: ok | rollback: revert
+- [ ] T105 ViewModel: chip dopo "widget ", tocco su aggiungi riempie il prompt senza eseguire | req: R2 | dip: T103 | par: ok | rollback: revert
+
+## Fase 2: lista widget chiara, numerata, toccabile
+
+- [ ] T110 Estrarre InputAssist da TerminalViewModel (<= 220 righe), comportamento invariato | req: R5 | par: ok | rollback: revert
+- [ ] T111 WidgetProvider con appLabel e cells, calcolati in AndroidWidgetHost (test AVD) (Sera: default, formula delle celle verificata sulla documentazione Android prima di usarla) | req: R4 | par: ok | rollback: revert
+- [ ] T112 WidgetCatalog: ordine, gruppi per app, numeri, misura solo sui duplicati | req: R4, R6, R7 | dip: T111 | par: ok | rollback: revert
+- [ ] T113 LineAction su TerminalLine, regola TapRun (D8), NumberedRows (contratto) (Sera: D8 sì, regola separata TapRun, la voce resta com'è) | req: R5, R13 | par: contratto | rollback: revert
+- [ ] T114 Righe con azione cliccabili in Scrollback, Role.Button, label, altezza D10 (test AVD) (Sera: D10 sì, almeno 44 dp sulle righe con azione) | req: R5 | dip: T110, T113 | par: seq | rollback: revert
+- [ ] T115 "widget aggiungi" stampa l'elenco raggruppato, numerato, con riga guida e azioni | req: R4, R5 | dip: T112, T113 | par: seq | rollback: revert
+- [ ] T116 "widget aggiungi <n>" per posizione, risposta che nomina il widget, fuori intervallo con 1-N | req: R6, R15 | dip: T115, T102 | par: seq | rollback: revert
+- [ ] T117 Nome ambiguo o sconosciuto -> elenco dei candidati con i numeri completi, via i nomi di classe | req: R7 | dip: T116 | par: seq | rollback: revert
+- [ ] T118 Percorso reale AVD: tocco su una riga dell'elenco apre il bind o aggiunge il widget | req: R4, R5, R6 | dip: T114, T117 | par: seq | rollback: revert
+
+## Fase 3: valori dinamici e menu di widget
+
+- [ ] T120 CompletionSources al posto dei parametri di Completer.complete | req: R3 | dip: T110 | par: ok | rollback: revert
+- [ ] T121 Chip dei widget filtrati dopo "widget aggiungi " | req: R3 | dip: T120, T112 | par: seq | rollback: revert
+- [ ] T122 Chip "1 Meteo" dopo "widget rimuovi ", tocco riempie senza eseguire | req: R3 | dip: T121 | par: seq | rollback: revert
+- [ ] T123 "widget rimuovi" nudo -> pannello numerato, vuoto -> [+ aggiungi] | req: R8, R9 | dip: T113, T102 | par: ok | rollback: revert
+
+## Fase 4: pagina widget
+
+- [ ] T130 Spike AVD: pressione lunga su contenitore Compose vs AppWidgetHostView intercettata, tocco breve al widget (Sera: D9 sì, se lo spike fallisce si fa T133) | req: R11 | par: ok | rollback: revert
+- [ ] T131 Riga [+ aggiungi] sempre presente sulla pagina widget, porta all'elenco | req: R10 | dip: T114, T115 | par: ok | rollback: revert
+- [ ] T132 Pressione lunga -> [rimuovi], tocco -> "widget rimuovi <n>" nel prompt, tocco breve al widget | req: R11 | dip: T130, T131 | par: seq | rollback: revert
+- [ ] T133 Solo se lo spike T130 fallisce (Sera: D9 sì): riga "1  Meteo  [rimuovi]" sopra ogni widget | req: R11 | dip: T130 | par: seq | rollback: revert
+
+## Fase 5: migrazione degli altri comandi
+
+- [ ] T140 CommandMenu: menu O3 generato dalla tabella | req: R9 | dip: T101, T113 | par: ok | rollback: revert
+- [ ] T141 Lotto A in tabella: tema (menu numerato), avvio, privato | req: R9, R12, R13 | dip: T140 | par: seq | rollback: revert
+- [ ] T142 Lotto B in tabella: vpn, profilo a due livelli, sfondo (menu) | req: R9, R12 | dip: T141 | par: seq | rollback: revert
+- [ ] T143 Lotto C in tabella: cronologia (con history clear), rm (menu), notifiche | req: R9, R12 | dip: T142 | par: seq | rollback: revert
+- [ ] T144 Lotto D in tabella: aiuto <comando>, impostazioni <pagina> | req: R12 | dip: T143 | par: seq | rollback: revert
+- [ ] T145 Comandi ad argomento libero nudi -> menu invece di errore, APP_ARGUMENT_COMMANDS dalla tabella | req: R9 | dip: T144 | par: seq | rollback: revert
+- [ ] T146 Contract: via costanti dei sottocomandi e mappa vecchia, sinossi tutte dalla tabella, nota d'aiuto sui tocchi | req: R1, R14 | dip: T141, T142, T143, T144, T145 | par: seq | rollback: revert
+
+## Fase 6: liste numerate ovunque
+
+- [ ] T150 Test AVD che fissa l'icona sulle righe della lista app (I9), verde su HEAD | req: R13 | par: ok | rollback: revert
+- [ ] T151 app/ls numerata con azione "apri <etichetta>", icona conservata (Sera: D11, l'utente vuole apri 3 nella lista ls: vedi T157) | req: R13, R5 | dip: T150, T114 | par: ok | rollback: revert
+- [ ] T152 cronologia e fav con azione per riga secondo TapRun | req: R13, R5 | dip: T113, T151 | par: seq | rollback: revert
+- [ ] T153 notifiche (parte) e rm alert (nel prompt) con NumberedRows | req: R13, R5 | dip: T113 | par: ok | rollback: revert
+- [ ] T154 Numeri e indirizzi di un contatto come righe "<cmd> <nome> <n>" | req: R13, R5 | dip: T113 | par: ok | rollback: revert
+- [ ] T155 agenda numerata senza azione | req: R13 | dip: T113 | par: ok | rollback: revert
+- [ ] T156 Click-through AVD di una riga per lista e TalkBack su una riga | req: R5, R13, R15 | dip: T151, T152, T153, T154, T155 | par: seq | rollback: revert
+- [ ] T157 "apri <n>" apre l'app numero n della lista completa di ls; ls filtrato mostra i numeri della lista completa; un'app che si chiama esattamente come il numero vince sul numero (Sera: D11 "apri 3 nella lista ls mi piace"; default, numeri della lista completa come R7) | req: R16 | dip: T151 | par: seq | rollback: revert
+
+## Verifica sul telefono
+
+- [?] T160 Prova sul telefono: chip, liste toccabili, apri 3, pagina widget e pressione lunga (Q: la può fare solo l'utente, con la release installata) (Sera: default, voce [?] per la prova sul telefono) | req: R2, R4, R5, R11, R13 | dip: T156, T157, T132
