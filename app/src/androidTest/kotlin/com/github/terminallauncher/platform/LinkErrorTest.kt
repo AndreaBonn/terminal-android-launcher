@@ -24,7 +24,7 @@ class LinkErrorTest {
     @Test
     fun schemeWithApp_returnsTrue() {
         assertTrue(system.view(LinkIntent.of(AliasTarget.Link("https://example.org"))))
-        shell("input keyevent KEYCODE_HOME")
+        pressHomeAndWait()
     }
 
     private companion object {

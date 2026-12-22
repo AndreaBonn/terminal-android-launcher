@@ -14,10 +14,17 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
+import java.util.concurrent.TimeUnit
 
 /** A system clock widget hosted inside Compose through AndroidView, on the AVD. */
 class WidgetFeasibilityTest {
-    @get:Rule
+    // Outermost rule: also bounds the activity launch of the compose rule, which has no timeout of its own and
+    // once waited for good because a late Home key hid the activity (B3). A hang now fails with its stack trace
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout(TEST_TIMEOUT_S, TimeUnit.SECONDS)
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -82,5 +89,6 @@ class WidgetFeasibilityTest {
         const val MIN_PLAUSIBLE_WIDTH = 100
         const val MAX_PLAUSIBLE_WIDTH = 2_000
         const val TIMEOUT_MS = 10_000L
+        const val TEST_TIMEOUT_S = 90L
     }
 }

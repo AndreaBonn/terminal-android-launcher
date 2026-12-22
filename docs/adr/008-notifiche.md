@@ -86,3 +86,10 @@ in corso, la categoria, `isConversation`, l'ora e l'utente. Mai `EXTRA_TEXT`, `E
   (`isOngoing`) non arrivano mai in una riga, quindi non sono un bersaglio. BASIS: unknown.
 - Accesso concesso ma listener non legato: `rm alert` dà `accesso alle notifiche non attivo: notifiche accesso` e non
   `notifica già sparita` (`Dismissal.NoAccess`). BASIS: measured (`NotificationDismissTest`, `NotificationOpenTest`).
+
+## Riavvio (T1507)
+
+| Fatto | Fonte | BASIS |
+|---|---|---|
+| Dopo `adb reboot` dell'AVD, con l'accesso concesso prima del riavvio e senza aprire il launcher, `make notif-status` dice `accesso concesso, listener non collegato` al primo controllo dopo `sys.boot_completed=1` e `listener collegato` al secondo, 5 s dopo (al terzo controllo e nei successivi resta collegato, fino a 25 s). Il pacchetto non era `stopped` (`stopped=false`): il ripiego sul `stopped` della tabella dei limiti riguarda solo l'installazione nuova mai avviata | `adb reboot`, polling di `make notif-status` ogni 5 s, 2026-12-22 | measured |
+| Nessuna correzione necessaria: il ribind dopo il boot è del sistema, il launcher non fa nulla. Su un telefono reale con OEM che limitano l'avvio automatico non è provato | | unknown |

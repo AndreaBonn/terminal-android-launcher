@@ -39,4 +39,26 @@ fun setHomeHolder(packageName: String?) {
 fun userIdsByName(): Map<String, Int> =
     Regex("UserInfo\\{(\\d+):([^:]*):").findAll(shell("pm list users")).associate { it.groupValues[2] to it.groupValues[1].toInt() }
 
+/** Package of the activity that answers the Home button now (the launcher under test or the system one). */
+private fun homePackage(): String? = shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME")
+    .trim().lineSequence().lastOrNull()?.substringBefore('/')?.takeIf { it.isNotBlank() }
+
+private fun topResumed(): String =
+    shell("dumpsys activity activities").lineSequence().firstOrNull { it.contains("topResumedActivity") }.orEmpty()
+
+/**
+ * Sends the Home key and returns only once Home is the top resumed activity. The key is asynchronous: a bare
+ * `input keyevent KEYCODE_HOME` returns before the system starts Home, and that late start lands on whatever
+ * the next test has just launched. Measured on the AVD: it hid the ComponentActivity of a compose rule 22 ms
+ * after its start, and `Instrumentation.startActivitySync` (no timeout) waited for it for good (B3).
+ * When Home is already on top nothing is sent, so no Home start stays in flight.
+ */
+fun pressHomeAndWait(timeoutMs: Long = HOME_TIMEOUT_MS) {
+    val home = checkNotNull(homePackage()) { "no activity answers the Home intent" }
+    if (topResumed().contains(home)) return
+    shell("input keyevent KEYCODE_HOME")
+    check(waitFor(timeoutMs) { topResumed().contains(home) }) { "Home ($home) not on top after $timeoutMs ms: ${topResumed()}" }
+}
+
+private const val HOME_TIMEOUT_MS = 10_000L
 private const val POLL_MS = 50L

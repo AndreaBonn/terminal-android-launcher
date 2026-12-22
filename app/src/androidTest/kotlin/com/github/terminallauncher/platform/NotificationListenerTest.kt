@@ -20,6 +20,8 @@ class NotificationListenerTest {
 
     @Before
     fun grantAccess() {
+        // Access may be left granted by a reboot check or by hand: start every test from the denied state
+        shell("cmd notification disallow_listener $component")
         assertTrue("a stale instance is still bound", waitFor(BIND_TIMEOUT_MS) { NotificationRowsListener.instance == null })
         shell("cmd notification allow_listener $component")
         assertTrue("the system did not bind the listener", waitFor(BIND_TIMEOUT_MS) { NotificationRowsListener.instance != null })

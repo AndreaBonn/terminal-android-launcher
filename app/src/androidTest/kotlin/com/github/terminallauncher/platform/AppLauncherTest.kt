@@ -43,7 +43,7 @@ class AppLauncherTest {
                 .any { it.contains("topResumedActivity") && it.contains(SETTINGS) }
         }
         assertTrue("settings not in foreground", resumed)
-        shell("input keyevent KEYCODE_HOME")
+        pressHomeAndWait()
     }
 
     @Test

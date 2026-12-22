@@ -29,14 +29,13 @@ class SystemIntentsTest {
     @Before
     fun closeSettings() {
         shell("am force-stop com.android.settings")
-        // force-stop alone can leave the task in recents: go Home and wait until Settings is no longer on top
-        shell("input keyevent KEYCODE_HOME")
-        assertTrue(topActivity(), waitFor(TIMEOUT_MS) { !topActivity().contains("com.android.settings") })
+        // force-stop alone can leave the task in recents: go Home and wait until it is on top
+        pressHomeAndWait()
     }
 
     @After
     fun backHome() {
-        shell("input keyevent KEYCODE_HOME")
+        pressHomeAndWait()
     }
 
     private fun topActivity(): String =
