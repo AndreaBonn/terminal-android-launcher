@@ -95,7 +95,7 @@ class CommandParserTest {
     @Test
     fun parse_widgetArguments_preserveNameAndRejectInvalidForms() {
         assertEquals(
-            listOf(Command.Widget(WidgetAction.Add("a b")), Command.Unknown("widget rimuovi"), Command.Unknown("widget foo")),
+            listOf(Command.Widget(WidgetAction.Add("a b")), Command.Widget(WidgetAction.Remove(null)), Command.Unknown("widget foo")),
             listOf("widget aggiungi a b", "widget rimuovi", "widget foo").map(::parse),
         )
     }

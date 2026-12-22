@@ -56,6 +56,15 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
 
     fun providerLabels(): List<String> = labelled(host.providers()).map { it.label }.sorted()
 
+    /**
+     * What each panel row calls its widget, in board order: the catalog name with its app ("Meteo (Google)", with
+     * the size when the app has two of that name), never a class name. Providers are read once for the whole list.
+     */
+    fun slotLabels(): List<String> {
+        val names = WidgetCatalog(host.providers()).entries.associate { it.provider.component to it.fullName }
+        return board.slots.map { names[it.provider] ?: Messages.widgetUninstalled(it.provider.substringBefore('/')) }
+    }
+
     /** Providers sharing a label (two "Orologio") get their component appended, so each can be typed. */
     private fun labelled(providers: List<WidgetProvider>): List<WidgetProvider> {
         val duplicated = providers.groupingBy { it.label.lowercase() }.eachCount().filterValues { it > 1 }.keys

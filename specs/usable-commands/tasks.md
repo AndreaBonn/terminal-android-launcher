@@ -28,7 +28,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [ ] T120 CompletionSources al posto dei parametri di Completer.complete | req: R3 | dip: T110 | par: ok | rollback: revert
 - [ ] T121 Chip dei widget filtrati dopo "widget aggiungi " | req: R3 | dip: T120, T112 | par: seq | rollback: revert
 - [ ] T122 Chip "1 Meteo" dopo "widget rimuovi ", tocco riempie senza eseguire | req: R3 | dip: T121 | par: seq | rollback: revert
-- [ ] T123 "widget rimuovi" nudo -> pannello numerato, vuoto -> [+ aggiungi] | req: R8, R9 | dip: T113, T102 | par: ok | rollback: revert
+- [x] T123 "widget rimuovi" nudo -> pannello numerato, vuoto -> [+ aggiungi] | req: R8, R9 | dip: T113, T102 | par: ok | rollback: revert
 
 ## Fase 4: pagina widget
 

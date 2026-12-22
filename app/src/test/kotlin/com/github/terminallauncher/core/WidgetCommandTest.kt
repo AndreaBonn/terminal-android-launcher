@@ -121,4 +121,54 @@ class WidgetCommandTest {
     fun pulisci_withoutOrphans_saysNoneDeleted() {
         assertEquals(listOf("widget eliminati: 0"), run("widget pulisci", FakeHost(allowed = true, configure = false)).texts())
     }
+
+    private fun Reply.actions() = lines.map { it.action }
+
+    @Test
+    fun rimuovi_alone_listsThePanel() {
+        val host = FakeHost(allowed = true, configure = false)
+        run("widget aggiungi orologio", host)
+        val reply = run("widget rimuovi", host)
+        assertEquals(listOf(Messages.WIDGETS_REMOVE_GUIDE, "1  Orologio"), reply.texts())
+        assertEquals(null, reply.lines[0].action)
+        assertEquals(LineAction("widget rimuovi 1 ", false, "Orologio"), reply.lines[1].action)
+    }
+
+    @Test
+    fun rimuovi_alone_emptyPanel_offersAdd() {
+        val reply = run("widget rimuovi", FakeHost(allowed = true, configure = false))
+        assertEquals(listOf(Messages.WIDGETS_NONE, "[+ aggiungi]"), reply.texts())
+        assertEquals(listOf(null, LineAction("widget aggiungi", true, "aggiungi")), reply.actions())
+    }
+
+    private class ListHost(val providers: List<WidgetProvider>) : WidgetHost {
+        private var next = 1
+        override fun providers() = providers
+        override fun allocate() = next++
+        override fun bindIfAllowed(id: Int, provider: String) = true
+        override fun needsConfigure(id: Int) = false
+        override fun delete(id: Int) = Unit
+        override fun isGone(slot: WidgetSlot) = false
+        override fun hostedIds() = emptySet<Int>()
+    }
+
+    @Test
+    fun rimuovi_alone_sameNameTwice_showsTheSizes() {
+        val host = ListHost(
+            listOf(
+                WidgetProvider("Ricerca", "g/.Wide", 60, appLabel = "Google", cells = "4x1"),
+                WidgetProvider("Ricerca", "g/.Small", 60, appLabel = "Google", cells = "2x1"),
+            ),
+        )
+        store.board = WidgetBoard(listOf(WidgetSlot(1, "g/.Wide", 60), WidgetSlot(2, "g/.Small", 60)))
+        val texts = run("widget rimuovi", host).texts()
+        assertEquals(listOf(Messages.WIDGETS_REMOVE_GUIDE, "1  Ricerca 4x1 (Google)", "2  Ricerca 2x1 (Google)"), texts)
+    }
+
+    @Test
+    fun rimuovi_alone_uninstalledProvider_namesThePackageNotTheClass() {
+        store.board = WidgetBoard(listOf(WidgetSlot(1, "com.weather/.WeatherWidgetProvider", 60)))
+        val texts = run("widget rimuovi", ListHost(emptyList())).texts()
+        assertEquals(listOf(Messages.WIDGETS_REMOVE_GUIDE, "1  widget non più installato (com.weather)"), texts)
+    }
 }

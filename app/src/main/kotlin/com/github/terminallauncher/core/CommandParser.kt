@@ -121,7 +121,7 @@ object CommandParser {
         val rest = args.drop(1).joinToString(" ").ifEmpty { null }
         return when (CommandTable.subcommand(spec, args.first())?.word) {
             CommandNames.WIDGET_ADD -> WidgetAction.Add(rest)
-            CommandNames.WIDGET_REMOVE -> rest?.toIntOrNull()?.let(WidgetAction::Remove)
+            CommandNames.WIDGET_REMOVE -> if (rest == null) WidgetAction.Remove(null) else rest.toIntOrNull()?.let(WidgetAction::Remove)
             CommandNames.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
             else -> null
         }

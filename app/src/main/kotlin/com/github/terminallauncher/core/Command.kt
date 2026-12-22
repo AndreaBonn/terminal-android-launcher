@@ -8,7 +8,8 @@ enum class PrivateAction { OPEN, CLOSE }
 sealed interface WidgetAction {
     data object Toggle : WidgetAction
     data class Add(val name: String?) : WidgetAction
-    data class Remove(val number: Int) : WidgetAction
+    /** [number] null is `widget rimuovi` alone: it lists the panel instead of removing. */
+    data class Remove(val number: Int?) : WidgetAction
     data object Purge : WidgetAction
 }
 
