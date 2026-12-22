@@ -11,6 +11,7 @@ import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.HostName
 import com.github.terminallauncher.core.LauncherSettings
+import com.github.terminallauncher.core.LineAction
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.Messages
 import com.github.terminallauncher.core.PromptFormat
@@ -164,6 +165,7 @@ class TerminalViewModel(
     fun complete() = assist.complete()
     fun pick(candidate: String) = assist.pick(candidate)
     fun tapChip(candidate: String) = assist.tapChip(candidate)
+    fun tapRow(action: LineAction) = assist.tapRow(action)
     fun historyUp() = memory.up()?.let(::onInputChange)
     fun historyDown() = memory.down()?.let(::onInputChange)
 

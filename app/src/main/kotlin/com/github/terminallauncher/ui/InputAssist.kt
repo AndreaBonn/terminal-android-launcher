@@ -3,6 +3,7 @@ package com.github.terminallauncher.ui
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.Completer
+import com.github.terminallauncher.core.LineAction
 import com.github.terminallauncher.core.QuickRun
 
 /** The prompt line as the assist sees it: read it, replace it, send it. */
@@ -44,6 +45,12 @@ class InputAssist(
     fun tapChip(candidate: String) {
         pick(candidate)
         if (QuickRun.runsAtOnce(line.read())) line.submit()
+    }
+
+    /** Row tapped: its command goes in the prompt, and runs at once when the row says so (decisions D4, D8). */
+    fun tapRow(action: LineAction) {
+        line.write(action.command)
+        if (action.runsAtOnce) line.submit()
     }
 
     private fun completion(text: String) = Completer.complete(text, apps(), extras.aliasNames(), extras.contacts())

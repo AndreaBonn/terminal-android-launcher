@@ -17,7 +17,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T111 WidgetProvider con appLabel e cells, calcolati in AndroidWidgetHost (test AVD) (Sera: default, formula delle celle verificata sulla documentazione Android prima di usarla) | req: R4 | par: ok | rollback: revert
 - [x] T112 WidgetCatalog: ordine, gruppi per app, numeri, misura solo sui duplicati | req: R4, R6, R7 | dip: T111 | par: ok | rollback: revert
 - [x] T113 LineAction su TerminalLine, regola TapRun (D8), NumberedRows (contratto) (Sera: D8 sì, regola separata TapRun, la voce resta com'è) | req: R5, R13 | par: contratto | rollback: revert
-- [ ] T114 Righe con azione cliccabili in Scrollback, Role.Button, label, altezza D10 (test AVD) (Sera: D10 sì, almeno 44 dp sulle righe con azione) | req: R5 | dip: T110, T113 | par: seq | rollback: revert
+- [x] T114 Righe con azione cliccabili in Scrollback, Role.Button, label, altezza D10 (test AVD) (Sera: D10 sì, almeno 44 dp sulle righe con azione) | req: R5 | dip: T110, T113 | par: seq | rollback: revert
 - [ ] T115 "widget aggiungi" stampa l'elenco raggruppato, numerato, con riga guida e azioni | req: R4, R5 | dip: T112, T113 | par: seq | rollback: revert
 - [ ] T116 "widget aggiungi <n>" per posizione, risposta che nomina il widget, fuori intervallo con 1-N | req: R6, R15 | dip: T115, T102 | par: seq | rollback: revert
 - [ ] T117 Nome ambiguo o sconosciuto -> elenco dei candidati con i numeri completi, via i nomi di classe | req: R7 | dip: T116 | par: seq | rollback: revert

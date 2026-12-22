@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import com.github.terminallauncher.core.Chip
+import com.github.terminallauncher.core.LineAction
 import com.github.terminallauncher.core.NotificationCommands
 import com.github.terminallauncher.core.PromptFormat
 import com.github.terminallauncher.core.Reply
@@ -117,14 +118,14 @@ private fun TerminalPage(viewModel: TerminalViewModel, ui: TerminalUiState, look
         notifications?.let { NotificationBandHost(it) { outcome -> NotificationCommands.failure(outcome)?.let { viewModel.report(Reply.error(it)) } } }
         look.agenda?.let { AgendaLine(it) }
         if (ui.booting) BootTyping(viewModel::finishBoot)
-        Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
+        Scrollback(ui.lines, ui.scrollRequest, viewModel::tapRow, Modifier.weight(1f))
         SuggestionRow(ui.chips.ifEmpty { ui.suggestions.map { Chip(it) } }, viewModel::tapChip)
         PromptInput(PromptLine(look.prompt, ui.input, ui.ghost, ui.focusRequest, look.animationsEnabled), viewModel)
     }
 }
 
 @Composable
-private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: Modifier) {
+private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, onTap: (LineAction) -> Unit, modifier: Modifier) {
     val listState = rememberLazyListState()
     LaunchedEffect(scrollRequest, lines.size) {
         if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
@@ -133,10 +134,7 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
     // One measure for every icon: app lines all use the output style, so they share the height of a text line
     val iconPx = rememberTextMeasurer().measure("M", lineStyle(LineKind.OUTPUT)).size.height
     LazyColumn(modifier.fillMaxWidth().testTag(SCROLLBACK_TAG), state = listState) {
-        itemsIndexed(lines) { _, line ->
-            val app = line.app
-            if (app == null) Text(line.text, style = lineStyle(line.kind)) else AppLine(line, app, iconPx)
-        }
+        itemsIndexed(lines) { _, line -> ScrollbackLine(line, iconPx, onTap) }
     }
 }
 
