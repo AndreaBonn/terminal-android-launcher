@@ -23,6 +23,8 @@ import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.areSystemAnimationsEnabled
 import com.github.terminallauncher.platform.statusFlow
 import com.github.terminallauncher.ui.TerminalScreen
+import com.github.terminallauncher.ui.AppIcons
+import com.github.terminallauncher.ui.LocalAppIcons
 import com.github.terminallauncher.ui.LocalWidgetViews
 import com.github.terminallauncher.ui.TerminalViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -58,7 +60,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val snapshot by status.collectAsStateWithLifecycle(initialValue = null)
             val line = snapshot?.let { StatusFormat.format(it.now, it.battery) }
-            CompositionLocalProvider(LocalWidgetViews provides widgetHost::createView) {
+            val icons = AppIcons(cached = launcherApp.icons::cached, load = launcherApp.icons::load)
+            CompositionLocalProvider(LocalWidgetViews provides widgetHost::createView, LocalAppIcons provides icons) {
                 TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line)
             }
         }

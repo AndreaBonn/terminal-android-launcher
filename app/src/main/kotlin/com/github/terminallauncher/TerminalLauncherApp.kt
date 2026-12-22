@@ -3,6 +3,7 @@ package com.github.terminallauncher
 import android.app.Application
 import com.github.terminallauncher.platform.AndroidVoiceProbe
 import com.github.terminallauncher.platform.AppCatalog
+import com.github.terminallauncher.platform.AppIconLoader
 import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemWidgetHost
 
@@ -13,6 +14,7 @@ import com.github.terminallauncher.platform.SystemWidgetHost
 class TerminalLauncherApp : Application() {
     val profiles: ProfileManager by lazy { ProfileManager(this) }
     val catalog: AppCatalog by lazy { AppCatalog(this, profiles) }
+    val icons: AppIconLoader by lazy { AppIconLoader(this) }
     val widgetHost: SystemWidgetHost by lazy { SystemWidgetHost(this) }
     val voice: AndroidVoiceProbe by lazy { AndroidVoiceProbe(this) }
 }

@@ -10,6 +10,8 @@ object Messages {
 
     fun launchDenied(label: String) = "impossibile aprire $label: il sistema non lo consente"
 
+    fun noAppContains(filter: String) = "nessuna app contiene \"$filter\""
+
     fun appNotFound(query: String) = "app non trovata: $query (scrivi app per l'elenco)"
 
     fun closeMatches(query: String) = "più app corrispondono a \"$query\":"

@@ -34,7 +34,7 @@ object VoiceGate {
 object QuickRun {
     fun runsAtOnce(line: String): Boolean = when (val command = CommandParser.parse(line)) {
         is Command.Open, is Command.Settings, is Command.Help, is Command.Info -> true
-        Command.ListApps, Command.History, Command.Voice -> true
+        is Command.ListApps, Command.History, Command.Voice -> true
         is Command.Widget -> command.action == WidgetAction.Toggle
         else -> false
     }

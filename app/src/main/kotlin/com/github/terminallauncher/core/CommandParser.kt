@@ -8,7 +8,7 @@ object CommandParser {
 
     private val table: Map<String, (List<String>) -> Command?> = mapOf(
         CommandNames.OPEN to { args -> restOf(args)?.let(Command::Open) },
-        CommandNames.APPS to { Command.ListApps },
+        CommandNames.APPS to { args -> Command.ListApps(restOf(args)) },
         CommandNames.HELP to { args -> Command.Help(restOf(args)?.lowercase()) },
         CommandNames.CLEAR to { Command.Clear },
         CommandNames.HISTORY to { args -> parseHistory(restOf(args)?.lowercase(), setOf(CommandNames.HISTORY_CLEAR)) },

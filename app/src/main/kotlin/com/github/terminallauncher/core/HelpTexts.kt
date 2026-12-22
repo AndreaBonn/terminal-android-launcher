@@ -6,7 +6,7 @@ object HelpTexts {
         "comandi:",
         "  <nome app>        apre l'app, anche con errori di battitura",
         "  apri <app>        apre l'app",
-        "  app (ls)          elenca le app",
+        "  app (ls) [testo]  elenca le app, o solo quelle il cui nome o pacchetto contiene il testo",
         "  info <app>        informazioni app del sistema",
         "  disinstalla <app> conferma di disinstallazione del sistema",
         "  impostazioni [wifi|bluetooth|schermo|suoni|batteria|app|home]",

@@ -7,9 +7,12 @@ class DispatchRoutingTest {
     private val settings = MemorySettings()
     private val aliases = MemoryAliasStore()
     private val tailscale = AppEntry("Tailscale", "com.tailscale.ipn", "main", 0)
+    private val chrome = AppEntry("Chrome", "com.android.chrome", "Main", 0)
+    private val chromeWork = AppEntry("Chrome [lavoro]", "com.android.chrome", "Main", 10, ProfileKind.WORK)
+    private val maps = AppEntry("Maps", "com.google.maps", "Maps", 0)
     private val sent = mutableListOf<VpnIntent>()
     private val dispatcher = Dispatcher(
-        apps = { listOf(tailscale) },
+        apps = { listOf(tailscale, maps, chromeWork, chrome) },
         services = Services({ TerminalLine("→ ${it.label}") }, NoProfiles, NoSystem, settings, aliases,
             NoShortcuts, NoWidgets.controller(), { sent += it; true }),
     )
@@ -67,5 +70,31 @@ class DispatchRoutingTest {
         aliases.save(AliasBook(mapOf("ls" to AliasTarget.App("files"))))
         assertEquals(listOf(Messages.aliasRemoved("ls")), texts("togli-alias ls"))
         assertEquals(emptyMap<String, AliasTarget>(), aliases.book.entries)
+    }
+
+    @Test fun dispatch_appWithoutFilter_listsEverythingAlphabetically() {
+        assertEquals(listOf("Chrome", "Chrome [lavoro]", "Maps", "Tailscale"), texts("app"))
+        assertEquals(texts("app"), texts("ls"))
+    }
+    @Test fun dispatch_appWithFilter_listsOnlyTheMatches() {
+        assertEquals(listOf("Chrome", "Chrome [lavoro]"), texts("ls CHR"))
+        assertEquals(listOf("Maps"), texts("app com.google"))
+    }
+    @Test fun dispatch_appFilterWithoutMatches_saysSo() {
+        val reply = run("ls zzz")
+        assertEquals(listOf("nessuna app contiene \"zzz\""), reply.lines.map { it.text })
+        assertEquals(listOf(LineKind.OUTPUT), reply.lines.map { it.kind })
+        assertEquals(listOf(null), reply.lines.map { it.app })
+    }
+    @Test fun dispatch_listedLines_carryTheirAppReference() {
+        val lines = run("app").lines
+        assertEquals(listOf(chrome, chromeWork, maps, tailscale).map { AppRef(it.packageName, it.activityName, it.userSerial) }, lines.map { it.app })
+    }
+    @Test fun dispatch_otherOutput_carriesNoAppReference() {
+        assertEquals(listOf(null), run("cronologia").lines.map { it.app })
+        assertEquals(HelpTexts.GENERAL.map { null }, run("aiuto").lines.map { it.app })
+    }
+    @Test fun dispatch_openingAnApp_carriesNoAppReference() {
+        assertEquals(listOf(null), run("tailscale").lines.map { it.app })
     }
 }

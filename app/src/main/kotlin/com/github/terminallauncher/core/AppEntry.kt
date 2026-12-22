@@ -29,7 +29,9 @@ data class AppEntry(
     val userSerial: Long,
     val profile: ProfileKind = ProfileKind.MAIN,
     val isSynthetic: Boolean = false,
-)
+) {
+    val ref: AppRef get() = AppRef(packageName, activityName, userSerial)
+}
 
 /**
  * Two apps of the same profile with the same label (two "Contatti" on some phones) could never be opened by

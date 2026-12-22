@@ -15,7 +15,8 @@ sealed interface WidgetAction {
 /** A parsed input line. User-facing command names live in [CommandNames]. */
 sealed interface Command {
     data class Open(val query: String) : Command
-    data object ListApps : Command
+    /** `app [filtro]` / `ls [filtro]`: every app, or those whose name or package contains [filter]. */
+    data class ListApps(val filter: String?) : Command
     data class Help(val topic: String?) : Command
     data object Clear : Command
     data object History : Command

@@ -60,7 +60,7 @@ class CommandParserTest {
 
     @Test
     fun parse_simpleCommands() {
-        assertEquals(Command.ListApps, parse("app"))
+        assertEquals(Command.ListApps(null), parse("app"))
         assertEquals(Command.Help(null), parse("aiuto"))
         assertEquals(Command.Help("sistema"), parse("aiuto sistema"))
         assertEquals(Command.Clear, parse("pulisci"))
@@ -116,8 +116,16 @@ class CommandParserTest {
     fun parse_englishSynonyms_actLikeTheItalianNames() {
         assertEquals(Command.Clear, parse("clear"))
         assertEquals(Command.History, parse("history"))
-        assertEquals(Command.ListApps, parse("ls"))
-        assertEquals(Command.ListApps, parse("LS"))
+        assertEquals(Command.ListApps(null), parse("ls"))
+        assertEquals(Command.ListApps(null), parse("LS"))
+    }
+
+    @Test
+    fun parse_listAppsWithArguments_carriesTheFilterAsTyped() {
+        assertEquals(Command.ListApps("chr"), parse("ls chr"))
+        assertEquals(Command.ListApps("CHR"), parse("app CHR"))
+        assertEquals(Command.ListApps("calcio live"), parse("ls calcio   live"))
+        assertEquals(Command.ListApps("com.google"), parse("app com.google"))
     }
 
     @Test

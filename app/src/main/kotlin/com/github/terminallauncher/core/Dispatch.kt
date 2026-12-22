@@ -29,7 +29,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
     override fun handle(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
         Command.Empty -> Reply()
         Command.Clear -> Reply(clearScreen = true)
-        Command.ListApps -> Reply.text(*apps().map { it.label }.sortedBy { it.lowercase() }.toTypedArray())
+        is Command.ListApps -> listApps(command.filter)
         Command.History -> historyReply(history)
         // The screen prints the outcome: only it knows whether history.json could be emptied
         Command.ClearHistory -> Reply(effect = UiEffect.ClearHistory)
@@ -100,6 +100,12 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         val lines = listOf(TerminalLine(Messages.appNotFound(query), LineKind.ERROR)) +
             listOfNotNull(closest.takeIf { it.isNotEmpty() }?.let { TerminalLine(Messages.suggestions(it)) })
         return Reply(lines)
+    }
+
+    private fun listApps(filter: String?): Reply {
+        val matches = AppFilter.filter(apps(), filter)
+        if (matches.isEmpty() && filter != null) return Reply.text(Messages.noAppContains(filter))
+        return Reply(matches.map { TerminalLine(it.label, app = it.ref) })
     }
 
     private fun historyReply(history: List<String>): Reply {

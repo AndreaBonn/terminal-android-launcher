@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import com.github.terminallauncher.core.PromptFormat
+import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.TerminalLine
 import com.github.terminallauncher.core.Themes
 
@@ -104,8 +105,13 @@ private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, modifier: 
         if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
     }
     KeepNewestInView(listState)
+    // One measure for every icon: app lines all use the output style, so they share the height of a text line
+    val iconPx = rememberTextMeasurer().measure("M", lineStyle(LineKind.OUTPUT)).size.height
     LazyColumn(modifier.fillMaxWidth().testTag(SCROLLBACK_TAG), state = listState) {
-        itemsIndexed(lines) { _, line -> Text(line.text, style = lineStyle(line.kind)) }
+        itemsIndexed(lines) { _, line ->
+            val app = line.app
+            if (app == null) Text(line.text, style = lineStyle(line.kind)) else AppLine(line, app, iconPx)
+        }
     }
 }
 

@@ -2,8 +2,11 @@ package com.github.terminallauncher.core
 
 enum class LineKind { ECHO, OUTPUT, ERROR }
 
-/** One line of the scrollback. ECHO is the prompt plus what the user typed. */
-data class TerminalLine(val text: String, val kind: LineKind = LineKind.OUTPUT)
+/** Which app a line names, without Android types: `platform/` turns it back into an activity and a profile. */
+data class AppRef(val packageName: String, val activityName: String, val userSerial: Long)
+
+/** One line of the scrollback. ECHO is the prompt plus what the user typed; [app] is set on the lines of the app list. */
+data class TerminalLine(val text: String, val kind: LineKind = LineKind.OUTPUT, val app: AppRef? = null)
 
 /** A system screen the Activity must open for a command to go on (widget bind permission, configuration). */
 sealed interface SystemScreen {
