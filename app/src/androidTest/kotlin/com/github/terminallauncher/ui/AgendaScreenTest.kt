@@ -20,6 +20,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -51,7 +52,9 @@ class AgendaScreenTest {
 
     @Test
     fun theNextEventLine_showsTheEvent_andAgendaListsIt() {
-        val expected = "ev ${startText.format(DateTimeFormatter.ofPattern("HH:mm"))} Dentista"
+        // Three hours ahead falls on tomorrow after 21:00, and the line names the day then
+        val day = if (startText.toLocalDate() == LocalDate.now()) "" else "domani "
+        val expected = "ev $day${startText.format(DateTimeFormatter.ofPattern("HH:mm"))} Dentista"
         compose.waitUntil(TIMEOUT_MS) { agendaText() == expected }
         assertEquals(expected, agendaText())
         val input = compose.onNodeWithTag(INPUT_TAG)
