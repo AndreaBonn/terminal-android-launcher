@@ -4,7 +4,7 @@ GRADLE := ./gradlew --console=plain
 ADB ?= adb
 PACKAGE := com.github.terminallauncher
 
-.PHONY: setup test lint limits perms crashes install uninstall home home-status apk-size notif-allow notif-deny notif-status
+.PHONY: release setup test lint limits perms crashes install uninstall home home-status apk-size notif-allow notif-deny notif-status
 
 setup:
 	$(GRADLE) assembleDebug
@@ -64,3 +64,15 @@ notif-status:
 	elif $(ADB) shell settings get secure enabled_notification_listeners | grep -q '$(PACKAGE)'; then \
 	echo 'accesso concesso, listener non collegato'; \
 	else echo 'accesso non concesso'; fi
+
+# Signed, R8-shrunk release: verifies the signature and copies the APK to dist/ named after versionName
+BUILD_TOOLS := $(lastword $(sort $(wildcard $(HOME)/Android/Sdk/build-tools/*)))
+APKSIGNER ?= $(BUILD_TOOLS)/apksigner
+RELEASE_APK := app/build/outputs/apk/release/app-release.apk
+VERSION_NAME = $(shell sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+
+release:
+	$(GRADLE) assembleRelease
+	$(APKSIGNER) verify --print-certs $(RELEASE_APK)
+	mkdir -p dist
+	cp $(RELEASE_APK) dist/terminal-launcher-$(VERSION_NAME).apk
