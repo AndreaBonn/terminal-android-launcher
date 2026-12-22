@@ -69,6 +69,16 @@ class HelpPagesTest {
     }
 
     @Test
+    fun everyTableWord_appearsInItsHelpPage() {
+        CommandTable.specs.forEach { spec ->
+            val lines = page(spec.name).map { it.trim() }
+            CommandTable.synopsis(spec).forEach { assertTrue("${spec.name}: no line '$it'", it in lines) }
+            CommandTable.words(spec).forEach { word -> assertTrue("${spec.name}: no ${word.word}", lines.any { word.word in it }) }
+        }
+        assertTrue(page("widget").contains("widget aggiungi [nome|n]"))
+    }
+
+    @Test
     fun synonymsShowTheirCommandsPage() {
         CommandNames.SYNONYMS.forEach { (synonym, name) -> assertEquals(synonym, page(name), page(synonym)) }
     }

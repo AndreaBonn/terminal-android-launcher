@@ -17,6 +17,10 @@ private fun mail(name: String) = help(
     "$name mario 2",
 )
 
+/** Usage of a command of the table: the bare word, then each synopsis line from the table with its description. */
+private fun tableUsage(spec: CommandSpec, vararg descriptions: String): List<String> =
+    listOf(spec.name, "  ${spec.help}") + CommandTable.synopsis(spec).zip(descriptions).flatMap { (line, text) -> listOf(line, "  $text") }
+
 /** Usage and examples of every command: one row each, rendered by [HelpTexts.page]. */
 internal val HELP_TABLE: List<CommandHelp> = listOf(
     help(CommandNames.OPEN, listOf("apri <app>", "  apre l'app; di solito basta il nome,", "  anche con errori di battitura"), "apri maps", "apri calcolatrice"),
@@ -110,16 +114,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.WIDGET,
-        listOf(
-            "widget",
-            "  mostra o nasconde il pannello",
-            "widget aggiungi [nome]",
-            "  aggiunge un widget",
-            "widget rimuovi <n>",
-            "  toglie il widget numero n",
-            "widget pulisci",
-            "  toglie i widget rimasti orfani",
-        ),
+        tableUsage(CommandTable.widget, "aggiunge un widget", "toglie il widget numero n", "toglie i widget rimasti orfani"),
         "widget",
         "widget aggiungi meteo",
         "widget rimuovi 1",
