@@ -27,7 +27,6 @@ object CommandParser {
         CommandNames.ALIAS to { args -> parseAlias(restOf(args)) },
         CommandNames.UNALIAS to { args -> restOf(args)?.let(Command::Unalias) },
         CommandNames.SHORTCUT to { args -> Command.Shortcut(args) },
-        CommandNames.WIDGET to { args -> parseWidget(args)?.let(Command::Widget) },
         CommandNames.VPN to { args -> parseVpn(restOf(args)?.lowercase())?.let(Command::Vpn) },
         CommandNames.SEARCH to { args -> Command.Search(restOf(args)) },
         CommandNames.NAVIGATE to { args -> Command.Navigate(restOf(args)) },
@@ -43,6 +42,8 @@ object CommandParser {
     /** Each synonym acts as its target; `history` also takes the English `clear`, `cronologia clear` stays unknown. */
     private val entries: Map<String, (List<String>) -> Command?> = buildMap {
         putAll(table)
+        // The words of the command table parse through it, not through the map above
+        CommandTable.specs.forEach { spec -> put(spec.name) { args -> parseTable(spec, args) } }
         CommandNames.SYNONYMS.forEach { (synonym, name) -> put(synonym, getValue(name)) }
         put(CommandNames.SYNONYM_HISTORY) { args ->
             parseHistory(restOf(args)?.lowercase(), setOf(CommandNames.HISTORY_CLEAR, CommandNames.SYNONYM_CLEAR))
@@ -110,10 +111,15 @@ object CommandParser {
         else -> null
     }
 
-    private fun parseWidget(args: List<String>): WidgetAction? {
+    private fun parseTable(spec: CommandSpec, args: List<String>): Command? = when (spec.name) {
+        CommandNames.WIDGET -> parseWidget(spec, args)?.let(Command::Widget)
+        else -> null
+    }
+
+    private fun parseWidget(spec: CommandSpec, args: List<String>): WidgetAction? {
         if (args.isEmpty()) return WidgetAction.Toggle
         val rest = args.drop(1).joinToString(" ").ifEmpty { null }
-        return when (args.first().lowercase()) {
+        return when (CommandTable.subcommand(spec, args.first())?.word) {
             CommandNames.WIDGET_ADD -> WidgetAction.Add(rest)
             CommandNames.WIDGET_REMOVE -> rest?.toIntOrNull()?.let(WidgetAction::Remove)
             CommandNames.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
