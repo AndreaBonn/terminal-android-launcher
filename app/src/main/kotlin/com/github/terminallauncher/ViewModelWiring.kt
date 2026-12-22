@@ -46,7 +46,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         systemInfo = AndroidSystemInfoSource(app),
         contacts = app.contacts,
         contactActions = systemIntents,
-        notifications = AndroidNotificationAccess(app, app.notificationOpener, systemIntents),
+        notifications = AndroidNotificationAccess(app, app.notificationOpener, app.notificationOpener, systemIntents),
     )
     val extras = TerminalExtras(
         aliasNames = { aliases.book.entries.keys.toList() },

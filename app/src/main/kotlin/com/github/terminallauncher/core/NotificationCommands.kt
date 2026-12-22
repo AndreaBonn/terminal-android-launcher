@@ -8,12 +8,27 @@ fun interface NotificationOpening {
     fun open(key: String): OpenOutcome
 }
 
+/** Removes notifications by key; the platform implementation is the only place that cancels one (I6). */
+fun interface NotificationDismissing {
+    /** Cancels the notifications of [keys] that are still there; [Dismissal.NoAccess] when the listener is not bound. */
+    fun dismiss(keys: List<String>): Dismissal
+}
+
+/** What a removal did: how many notifications it cancelled, or that nothing could be asked of the system. */
+sealed interface Dismissal {
+    data class Removed(val count: Int) : Dismissal
+    data object NoAccess : Dismissal
+}
+
 /** What the `notifiche` command needs from the phone. */
-interface NotificationAccess : NotificationOpening {
+interface NotificationAccess : NotificationOpening, NotificationDismissing {
     fun isGranted(): Boolean
 
     /** The rows of the band as of now. */
     fun rows(): List<NotificationRow>
+
+    /** Every row the band stands for, the ones folded into `+N altre` included: what `rm alert tutto` removes. */
+    fun allRows(): List<NotificationRow>
 
     /** Opens the system page where the user turns the access on or off; false when no page answers. */
     fun openAccessSettings(): Boolean
@@ -21,7 +36,9 @@ interface NotificationAccess : NotificationOpening {
     object None : NotificationAccess {
         override fun isGranted() = false
         override fun rows(): List<NotificationRow> = emptyList()
+        override fun allRows(): List<NotificationRow> = emptyList()
         override fun open(key: String) = OpenOutcome.GONE
+        override fun dismiss(keys: List<String>): Dismissal = Dismissal.NoAccess
         override fun openAccessSettings() = false
     }
 }
@@ -79,4 +96,56 @@ object NotificationCommands {
         }
         return Reply.error(GONE)
     }
+
+    /** `rm alert [n|tutto]`: the number counts on the last printed list, like `notifiche <n>` (plan, fase 15). */
+    fun remove(action: AlertAction?, access: NotificationAccess, memory: NotificationList): Reply = when {
+        action == null -> Reply.error(REMOVE_USAGE)
+        !access.isGranted() -> Reply.error(NOT_GRANTED)
+        else -> when (action) {
+            AlertAction.List -> listToRemove(access.rows(), memory)
+            is AlertAction.One -> removeOne(action.number, access, memory)
+            AlertAction.All -> removeAll(access)
+        }
+    }
+
+    /** Same numbering as `notifiche`, plus one chip per row: a tap fills `rm alert <n>` and waits for Enter (Q17). */
+    private fun listToRemove(rows: List<NotificationRow>, memory: NotificationList): Reply {
+        memory.rows = rows.filter { it.keys.isNotEmpty() }
+        if (memory.rows.isEmpty()) return Reply.text(NONE)
+        val lines = mutableListOf<String>()
+        val chips = mutableListOf<Chip>()
+        for (row in rows) {
+            if (row.keys.isEmpty()) {
+                lines += row.text
+            } else {
+                val number = chips.size + 1
+                lines += "$number  ${row.text}"
+                chips += Chip("$number ${row.text}", "rm alert $number")
+            }
+        }
+        return Reply(lines.map { TerminalLine(it) }, chips = chips + Chip("tutto", "rm alert tutto"))
+    }
+
+    /** The row is the one printed at that number, found again by its keys: what sits there now does not matter. */
+    private fun removeOne(number: Int, access: NotificationAccess, memory: NotificationList): Reply {
+        val row = memory.rows.getOrNull(number - 1) ?: return Reply.error(OUT_OF_LIST)
+        return when (val result = access.dismiss(row.keys)) {
+            Dismissal.NoAccess -> Reply.error(NOT_GRANTED)
+            is Dismissal.Removed -> if (result.count > 0) Reply.text("tolta ${row.text}") else Reply.error(ALREADY_GONE)
+        }
+    }
+
+    /** Every row the band stands for, the folded ones included; the other notifications of the shade stay (Q12, Q16). */
+    private fun removeAll(access: NotificationAccess): Reply {
+        val result = access.dismiss(access.allRows().flatMap { it.keys })
+        return when {
+            result == Dismissal.NoAccess -> Reply.error(NOT_GRANTED)
+            result == Dismissal.Removed(0) -> Reply.text(NONE)
+            result == Dismissal.Removed(1) -> Reply.text("tolta 1 notifica")
+            else -> Reply.text("tolte ${(result as Dismissal.Removed).count} notifiche")
+        }
+    }
+
+    const val REMOVE_USAGE = "uso: rm alert [n|tutto]"
+    const val ALREADY_GONE = "notifica già sparita"
 }

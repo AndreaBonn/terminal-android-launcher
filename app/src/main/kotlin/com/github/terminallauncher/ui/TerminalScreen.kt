@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import java.time.LocalTime
+import com.github.terminallauncher.core.Chip
 import com.github.terminallauncher.core.NotificationCommands
 import com.github.terminallauncher.core.PromptFormat
 import com.github.terminallauncher.core.Reply
@@ -102,7 +103,7 @@ private fun TerminalContent(
             if (ui.booting) BootTyping(viewModel::finishBoot)
             Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
             WidgetPane(ui.widgetsVisible, ui.widgetSlots, paneMax)
-            SuggestionRow(ui.suggestions, viewModel::tapChip)
+            SuggestionRow(ui.chips.ifEmpty { ui.suggestions.map { Chip(it) } }, viewModel::tapChip)
             PromptInput(PromptLine(prompt, ui.input, ui.ghost, ui.focusRequest, animationsEnabled), viewModel)
         }
     }

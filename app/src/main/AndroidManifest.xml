@@ -63,10 +63,10 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
-            <!-- Only conversations and alerting notifications reach the listener (Q12 keeps the band narrow) -->
+            <!-- Silent ones too: the allowlist (Q15) shows low-priority mail. Core drops the silent ones of other apps (Q12) -->
             <meta-data
                 android:name="android.service.notification.default_filter_types"
-                android:value="conversations|alerting" />
+                android:value="conversations|alerting|silent" />
         </service>
     </application>
 </manifest>

@@ -16,8 +16,10 @@ class NotificationCommandTest {
         var settingsCalls = 0
         override fun isGranted() = granted
         override fun rows() = rows
+        override fun allRows() = rows
         override fun open(key: String): OpenOutcome = (outcomes[key] ?: outcome).also { opened += key }
         override fun openAccessSettings(): Boolean = settingsOpens.also { settingsCalls++ }
+        override fun dismiss(keys: List<String>): Dismissal = Dismissal.Removed(0)
     }
 
     private val kasia = NotificationRow("wa Kasia (2)", listOf("k1", "k2"))

@@ -1,7 +1,9 @@
 package com.github.terminallauncher.platform
 
 import android.content.Context
+import com.github.terminallauncher.core.Dismissal
 import com.github.terminallauncher.core.NotificationAccess
+import com.github.terminallauncher.core.NotificationDismissing
 import com.github.terminallauncher.core.NotificationOpening
 import com.github.terminallauncher.core.NotificationRow
 import com.github.terminallauncher.core.NotificationRows
@@ -11,13 +13,19 @@ import com.github.terminallauncher.core.OpenOutcome
 class AndroidNotificationAccess(
     private val context: Context,
     private val opener: NotificationOpening,
+    private val dismisser: NotificationDismissing,
     private val settings: SystemIntents,
 ) : NotificationAccess {
     override fun isGranted(): Boolean = NotificationRowsListener.isAccessGranted(context)
 
     override fun rows(): List<NotificationRow> = NotificationRows.build(NotificationRowsListener.facts.value, COLUMNS)
 
+    override fun allRows(): List<NotificationRow> =
+        NotificationRows.build(NotificationRowsListener.facts.value, COLUMNS, maxRows = Int.MAX_VALUE)
+
     override fun open(key: String): OpenOutcome = opener.open(key)
+
+    override fun dismiss(keys: List<String>): Dismissal = dismisser.dismiss(keys)
 
     override fun openAccessSettings(): Boolean = settings.openNotificationAccess()
 

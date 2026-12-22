@@ -15,6 +15,8 @@ data class NotificationFact(
     val isConversation: Boolean,
     val postTime: Long,
     val profile: Int,
+    /** The app is on the list of Q15 or is the default SMS app: its notifications show even when they are no conversation. */
+    val isAllowlisted: Boolean = false,
 )
 
 /** One line of the band: [keys] are the notifications it stands for, empty for the `+N altre` line. */
@@ -45,20 +47,40 @@ object NotificationRows {
         Character.SURROGATE, Character.OTHER_SYMBOL, Character.NON_SPACING_MARK, Character.FORMAT, Character.ENCLOSING_MARK,
     ).map { it.toInt() }
 
-    private data class Group(val label: String, val name: String, val facts: List<NotificationFact>)
+    private data class Group(val label: String, val name: String, val facts: List<NotificationFact>) {
+        /** Only the summary of an allowlisted app's mails: the title of a summary says nothing the count does not. */
+        val summaryOnly get() = facts.all { it.isGroupSummary }
+    }
 
-    fun build(facts: List<NotificationFact>, columns: Int): List<NotificationRow> {
-        val groups = facts.filter(::isShown)
+    /** Q15 plus the default SMS app, [defaultSmsPackage] being read by the platform at every update. */
+    fun isAllowlisted(packageName: String, defaultSmsPackage: String?): Boolean =
+        packageName in ALLOWLIST || packageName == defaultSmsPackage
+
+    private val ALLOWLIST: Set<String> =
+        (MessagingApp.entries.map { it.packageName } + MailApp.entries.map { it.packageName } + WorkApp.entries.map { it.packageName }).toSet()
+
+    fun build(facts: List<NotificationFact>, columns: Int, maxRows: Int = MAX_ROWS): List<NotificationRow> {
+        val groups = shown(facts)
             .groupBy { Triple(it.packageName, conversationName(it), it.profile) }
             .map { (_, members) -> Group(label(members.first()), conversationName(members.first()), members) }
             .sortedByDescending { group -> group.facts.maxOf { it.postTime } }
-        val rows = groups.take(MAX_ROWS).map { row(it, columns) }
+        val rows = groups.take(maxRows).map { row(it, columns) }
         val hidden = groups.size - rows.size
         return if (hidden > 0) rows + NotificationRow("+$hidden altre", emptyList()) else rows
     }
 
-    private fun isShown(fact: NotificationFact) =
-        !fact.isGroupSummary && !fact.isOngoing && (fact.isConversation || fact.category == MISSED_CALL)
+    /**
+     * Conversations, missed calls and the allowlisted apps (Q12, Q15). A group summary adds no row, unless it is all
+     * an allowlisted app's non-conversation notifications have: then it stands for them with its number (A18). A summary
+     * with no number is an orphan the system has not cleared yet, and says nothing.
+     */
+    private fun shown(facts: List<NotificationFact>): List<NotificationFact> {
+        val candidates = facts.filter { !it.isOngoing && (it.isConversation || it.category == MISSED_CALL || it.isAllowlisted) }
+        val withOwnRows = candidates.filter { !it.isGroupSummary }.map { it.packageName to it.profile }.toSet()
+        return candidates.filter {
+            !it.isGroupSummary || (it.isAllowlisted && !it.isConversation && it.number > 0 && (it.packageName to it.profile) !in withOwnRows)
+        }
+    }
 
     private fun conversationName(fact: NotificationFact): String {
         val raw = fact.conversationTitle?.takeIf { it.isNotBlank() } ?: fact.title
@@ -86,8 +108,9 @@ object NotificationRows {
         val suffix = if (count > 1) " ($count)" else ""
         val room = columns - prefix.length - suffix.length
         val name = if (group.name.length > room && room > 1) group.name.take(room - 1) + ELLIPSIS else group.name
+        val text = if (group.summaryOnly) group.label + suffix else prefix + name + suffix
         val app = if (group.label == MISSED_CALL_LABEL) MISSED_CALL_NAME else group.facts.first().appLabel
         val newestFirst = group.facts.sortedByDescending { it.postTime }
-        return NotificationRow(prefix + name + suffix, newestFirst.map { it.key }, "$app ${group.name}$suffix")
+        return NotificationRow(text, newestFirst.map { it.key }, "$app ${group.name}$suffix")
     }
 }

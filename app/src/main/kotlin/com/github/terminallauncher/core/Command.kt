@@ -19,6 +19,13 @@ sealed interface NotificationAction {
     data object Access : NotificationAction
 }
 
+/** `rm alert` lists the band's rows, `rm alert <n>` removes one, `rm alert tutto` removes all of them. */
+sealed interface AlertAction {
+    data object List : AlertAction
+    data class One(val number: Int) : AlertAction
+    data object All : AlertAction
+}
+
 /**
  * The contact commands: `chiama` and `sms` take a name or a number, `chi` prints a contact, the chat words open a
  * messaging app's chat, the mail words write to the contact's address, the work words only open the app.
@@ -84,6 +91,9 @@ sealed interface Command {
     /** `chiama|sms|whatsapp|telegram|signal|chi|gmail|protonmail|outlook|slack|webex [nome o numero] [n]`; the argument is the raw text, read by ContactCommands. */
     data class Reach(val kind: ContactKind, val argument: String?) : ToolCommand
     data class Notifications(val action: NotificationAction) : ToolCommand
+
+    /** `rm`: [action] is null when the words after it are not `alert [n|tutto]`, and the reply is the usage. */
+    data class Remove(val action: AlertAction?) : ToolCommand
     data object Voice : ToolCommand
     data object Empty : Command
 
@@ -138,6 +148,9 @@ object CommandNames {
     const val WEBEX = "webex"
     const val NOTIFICATIONS = "notifiche"
     const val NOTIFICATIONS_ACCESS = "accesso"
+    const val REMOVE = "rm"
+    const val REMOVE_ALERT = "alert"
+    const val REMOVE_ALL = "tutto"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
     const val VPN_DOWN_ACCENTED = "giù"
@@ -163,5 +176,6 @@ object CommandNames {
         OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
         CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX, NOTIFICATIONS,
+        REMOVE,
     ) + SYNONYMS.keys
 }

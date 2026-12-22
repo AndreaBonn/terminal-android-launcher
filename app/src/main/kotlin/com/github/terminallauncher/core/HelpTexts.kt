@@ -29,6 +29,7 @@ object HelpTexts {
         "  gmail|protonmail|outlook <nome> [n]  apre la bozza di email al contatto, non la invia",
         "  slack|webex       apre l'app (non aprono chat per nome)",
         "  notifiche [n|accesso]  conversazioni in attesa; n apre la n-esima",
+        "  rm alert [n|tutto]  toglie le notifiche della fascia, anche dalla tendina",
         "  timer [10m|1h30m]  avvia un timer (max 24 h)",
         "  sveglia [7:30]    imposta una sveglia",
         "  cronologia (history) [pulisci]  ultimi 30 comandi; pulisci li cancella anche dal telefono",
@@ -65,10 +66,13 @@ object HelpTexts {
     )
 
     val NOTIFICATIONS = listOf(
-        "notifiche: sotto la riga di stato, una riga per conversazione o chiamata persa",
+        "notifiche: sotto la riga di stato, una riga per conversazione, chiamata persa o app in elenco (mail, SMS)",
         "  notifiche           stato dell'accesso e righe numerate",
         "  notifiche <n>       apre la notifica della riga n, come dalla tendina",
         "  notifiche accesso   apre la pagina di sistema dove si attiva l'accesso",
+        "  rm alert            righe numerate, un tasto per riga (poi Invio)",
+        "  rm alert <n>        toglie la riga n dell'ultimo elenco, anche dalla tendina",
+        "  rm alert tutto      toglie tutte le righe della fascia e nient'altro",
         "il launcher legge titolo e mittente, mai il testo dei messaggi, e non scrive niente su file",
         "se l'accesso risulta grigio nella pagina di sistema: impostazioni con restrizioni",
         "  info terminal launcher, menu con i tre puntini, consenti impostazioni con restrizioni",
@@ -79,7 +83,7 @@ object HelpTexts {
         SYSTEM_TOPIC -> SYSTEM
         LICENSES_TOPIC -> LICENSES
         CommandNames.SHORTCUT -> SHORTCUTS
-        CommandNames.NOTIFICATIONS -> NOTIFICATIONS
+        CommandNames.NOTIFICATIONS, CommandNames.REMOVE -> NOTIFICATIONS
         else -> null
     }
 

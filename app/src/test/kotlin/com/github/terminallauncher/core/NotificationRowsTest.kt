@@ -19,7 +19,8 @@ class NotificationRowsTest {
         conversation: Boolean = true,
         time: Long = 1_000,
         profile: Int = 0,
-    ) = NotificationFact(key, pkg, label, title, conversationTitle, messages, number, summary, ongoing, category, conversation, time, profile)
+        allowlisted: Boolean = false,
+    ) = NotificationFact(key, pkg, label, title, conversationTitle, messages, number, summary, ongoing, category, conversation, time, profile, allowlisted)
 
     private fun texts(vararg facts: NotificationFact, columns: Int = 40) =
         NotificationRows.build(facts.toList(), columns).map { it.text }
@@ -122,6 +123,14 @@ class NotificationRowsTest {
     }
 
     @Test
+    fun maxRowsLifted_listsEveryConversationWithItsKeys_andNoRemainder() {
+        val facts = (1..6).map { fact(key = "k$it", title = "N$it", time = it.toLong()) }
+        val rows = NotificationRows.build(facts, 40, maxRows = Int.MAX_VALUE)
+        assertEquals(6, rows.size)
+        assertEquals(listOf("k6", "k5", "k4", "k3", "k2", "k1"), rows.flatMap { it.keys })
+    }
+
+    @Test
     fun exactlyFourConversations_haveNoRemainderLine() {
         val facts = (1..4).map { fact(key = "k$it", title = "N$it", time = it.toLong()) }
         assertEquals(4, NotificationRows.build(facts, 40).size)
@@ -168,5 +177,74 @@ class NotificationRowsTest {
     @Test
     fun noFacts_noRows() {
         assertEquals(emptyList<NotificationRow>(), NotificationRows.build(emptyList(), 40))
+    }
+
+    private val gmail = fact(key = "g1", pkg = "com.google.android.gm", label = "Gmail", title = "Luca", category = "email", conversation = false, allowlisted = true)
+
+    @Test
+    fun allowlistedMail_isShownEvenWhenItIsNoConversation() {
+        assertEquals(listOf("gm Luca"), texts(gmail))
+    }
+
+    @Test
+    fun twoMailsFromTheSameSender_areOneRowWithTheCount() {
+        val rows = NotificationRows.build(listOf(gmail, gmail.copy(key = "g2", postTime = 2_000)), 40)
+        assertEquals(listOf("gm Luca (2)"), rows.map { it.text })
+        assertEquals(listOf("g2", "g1"), rows.single().keys)
+    }
+
+    @Test
+    fun summaryAlone_isOneRowWithItsNumber_andTheSummaryTitleInTheDescription() {
+        val summary = fact(
+            key = "o", pkg = "com.microsoft.office.outlook", label = "Outlook", title = "3 nuovi messaggi",
+            number = 3, summary = true, category = "email", conversation = false, allowlisted = true,
+        )
+        val row = NotificationRows.build(listOf(summary), 40).single()
+        assertEquals("ou (3)", row.text)
+        assertEquals("Outlook 3 nuovi messaggi (3)", row.description)
+        assertEquals(listOf("o"), row.keys)
+    }
+
+    @Test
+    fun summaryAloneWithoutANumber_isAnOrphanAndAddsNoRow_whileOneWithANumberDoes() {
+        val orphan = gmail.copy(key = "s", title = "", number = 0, isGroupSummary = true)
+        assertEquals(emptyList<String>(), texts(orphan))
+        assertEquals(listOf("gm (2)"), texts(orphan.copy(number = 2)))
+    }
+
+    @Test
+    fun summaryBesideItsMessages_addsNoRow() {
+        val summary = gmail.copy(key = "s", title = "2 nuovi", number = 2, isGroupSummary = true)
+        val rows = texts(summary, gmail, gmail.copy(key = "g2", title = "Anna", postTime = 5_000))
+        assertEquals(listOf("gm Anna", "gm Luca"), rows)
+    }
+
+    @Test
+    fun otherAppThatIsNoConversation_staysOut_whileTheAllowlistedOneBesideItShows() {
+        val other = fact(key = "o", pkg = "com.example", label = "Example", title = "Promo", category = "promo", conversation = false)
+        assertEquals(listOf("gm Luca"), texts(other, gmail))
+    }
+
+    @Test
+    fun defaultSmsApp_showsAsAllowlisted() {
+        val sms = fact(key = "s", pkg = "com.example.sms", label = "Messaggi", title = "3331234567", category = "msg", conversation = false, allowlisted = true)
+        assertEquals(listOf("me 3331234567"), texts(sms))
+        assertEquals(emptyList<String>(), texts(sms.copy(isAllowlisted = false)))
+    }
+
+    @Test
+    fun ongoingAllowlistedNotification_isStillLeftOut() {
+        assertEquals(emptyList<String>(), texts(gmail.copy(isOngoing = true)))
+    }
+
+    @Test
+    fun allowlistTable_hasTheAppsOfQ15() {
+        val expected = listOf(
+            "com.whatsapp", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.google.android.gm",
+            "ch.protonmail.android", "com.microsoft.office.outlook", "com.Slack", "com.cisco.webex.meetings",
+        )
+        expected.forEach { assertTrue(it, NotificationRows.isAllowlisted(it, defaultSmsPackage = null)) }
+        assertTrue(NotificationRows.isAllowlisted("com.example.sms", defaultSmsPackage = "com.example.sms"))
+        assertEquals(false, NotificationRows.isAllowlisted("com.example", defaultSmsPackage = "com.example.sms"))
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.github.terminallauncher.core.Chip
 
 const val SUGGESTIONS_TAG = "terminal-suggestions"
 private val CHIP_MIN_HEIGHT = 44.dp
@@ -29,7 +30,7 @@ private val CHIP_MIN_HEIGHT = 44.dp
  * opens or shows something (core/QuickRun); anything else waits there for Enter.
  */
 @Composable
-fun SuggestionRow(candidates: List<String>, onTap: (String) -> Unit) {
+fun SuggestionRow(candidates: List<Chip>, onTap: (String) -> Unit) {
     if (candidates.isEmpty()) return
     val colors = TerminalPalette.current
     Row(
@@ -40,10 +41,10 @@ fun SuggestionRow(candidates: List<String>, onTap: (String) -> Unit) {
             Row(
                 Modifier.heightIn(min = CHIP_MIN_HEIGHT)
                     .border(1.dp, colors.accent)
-                    .clickable { onTap(candidate) }
+                    .clickable { onTap(candidate.text) }
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-            ) { Text(candidate, style = inputStyle()) }
+            ) { Text(candidate.label, style = inputStyle()) }
         }
     }
 }

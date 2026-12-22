@@ -1,9 +1,12 @@
 package com.github.terminallauncher.platform
 
+import android.provider.Telephony
 import androidx.test.platform.app.InstrumentationRegistry
+import com.github.terminallauncher.core.Dismissal
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,6 +50,7 @@ class NotificationListenerTest {
         assertEquals(2, fact.messageCount)
         assertEquals("com.android.shell", fact.packageName)
         assertFalse(fact.isGroupSummary)
+        assertFalse("the shell is not on the allowlist", fact.isAllowlisted)
         assertFalse("message text leaked into a fact: $fact", fact.toString().contains("segreto"))
     }
 
@@ -68,6 +72,39 @@ class NotificationListenerTest {
         val key = ours().single().key
         NotificationRowsListener.instance!!.cancelNotification(key)
         assertTrue("fact still there after 2 s", waitFor(FLOW_TIMEOUT_MS) { ours().isEmpty() })
+    }
+
+    @Test
+    fun defaultSmsApp_isReadWithoutAnyPermission() {
+        assertNotNull("no default SMS app on the AVD", NotificationRowsListener.defaultSmsPackage(context))
+    }
+
+    @Test
+    fun factOfTheDefaultSmsApp_isAllowlisted_andTheSmsPackageIsReadAtEveryUpdate() {
+        val original = NotificationRowsListener.defaultSmsPackage
+        try {
+            NotificationRowsListener.defaultSmsPackage = { "com.android.shell" }
+            postConversation()
+            assertTrue("shell is not allowlisted while it is the SMS app", waitFor(FLOW_TIMEOUT_MS) { ours().singleOrNull()?.isAllowlisted == true })
+            NotificationRowsListener.defaultSmsPackage = { null }
+            shell("cmd notification post -t Altro $tag y")
+            assertTrue("the change of SMS app did not count at the next update", waitFor(FLOW_TIMEOUT_MS) { ours().isNotEmpty() && ours().none { it.isAllowlisted } })
+        } finally {
+            NotificationRowsListener.defaultSmsPackage = original
+        }
+    }
+
+    @Test
+    fun dismiss_throughTheRealListener_removesTheNotificationFromTheSystemAndCountsOnlyWhatWasThere() {
+        postConversation()
+        assertTrue(waitFor(FLOW_TIMEOUT_MS) { ours().isNotEmpty() })
+        val key = ours().single().key
+        val opener = NotificationOpener(context)
+        assertEquals(Dismissal.Removed(1), opener.dismiss(listOf(key, "no|such|key")))
+        assertTrue("still in the system after 2 s", waitFor(FLOW_TIMEOUT_MS) {
+            NotificationRowsListener.instance?.activeNotifications.orEmpty().none { it.key == key }
+        })
+        assertEquals(Dismissal.Removed(0), opener.dismiss(listOf(key)))
     }
 
     @Test

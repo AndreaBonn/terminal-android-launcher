@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.github.terminallauncher.core.AliasBook
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
+import com.github.terminallauncher.core.Chip
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.Completer
@@ -49,6 +50,8 @@ data class TerminalUiState(
     val lines: List<TerminalLine> = emptyList(),
     val input: String = "",
     val suggestions: List<String> = emptyList(),
+    /** Chips a reply asked for (`rm alert`): drawn instead of the suggestions until the next key press. */
+    val chips: List<Chip> = emptyList(),
     val scrollRequest: Int = 0,
     val focusRequest: Int = 0,
     val booting: Boolean = false,
@@ -74,7 +77,7 @@ class TerminalViewModel(
 
     fun onInputChange(text: String) {
         if (state.value.booting) finishBoot()
-        state.update { it.copy(input = text, suggestions = suggestionsFor(text), ghost = ghostFor(text)) }
+        state.update { it.copy(input = text, suggestions = suggestionsFor(text), chips = emptyList(), ghost = ghostFor(text)) }
     }
 
     /** Starts the boot effect if `avvio si`; the screen calls it once per process, with animations on. */
@@ -102,7 +105,7 @@ class TerminalViewModel(
         if (reply.effect != UiEffect.ClearHistory) memory.settle(line, hasFailed = reply.lines.firstOrNull()?.kind == LineKind.ERROR)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
-            it.copy(lines = base, input = "", suggestions = suggestionsFor(""), ghost = "")
+            it.copy(lines = base, input = "", suggestions = suggestionsFor(""), chips = emptyList(), ghost = "")
         }
         show(reply)
     }
@@ -121,6 +124,7 @@ class TerminalViewModel(
     fun onSystemScreenOpened() = state.update { it.copy(systemScreen = null) }
 
     private fun show(reply: Reply) {
+        if (reply.chips.isNotEmpty()) state.update { it.copy(chips = reply.chips) }
         state.update {
             val slots = extras.widgetSlots()
             it.copy(

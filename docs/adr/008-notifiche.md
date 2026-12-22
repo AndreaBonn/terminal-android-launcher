@@ -56,7 +56,7 @@ in corso, la categoria, `isConversation`, l'ora e l'utente. Mai `EXTRA_TEXT`, `E
 | Limite | BASIS |
 |---|---|
 | `Ranking.isConversation()` esiste da API 30: con minSdk 26, su API 26-29 il campo è sempre `false` e la fascia mostra solo le chiamate perse (e, da T1509, le app in allowlist) | measured (guardia `SDK_INT >= R` nel codice; non provato su un AVD 26-29) |
-| `default_filter_types = conversations\|alerting` esclude le notifiche silenziose: una conversazione con canale silenzioso non arriva al listener. Da trattare in T1509 | inferred (documentazione del filtro, non misurato) |
+| `default_filter_types` era `conversations\|alerting` e escludeva le notifiche silenziose (Gmail a bassa priorità). Da T1509 è `conversations\|alerting\|silent`; le silenziose di app fuori allowlist le scarta il core (Q12) | inferred (documentazione del filtro, non misurato su un canale silenzioso reale) |
 | `EXTRA_MESSAGES` contiene al massimo 7 messaggi (limite di `MessagingStyle`): per conversazioni più lunghe il conteggio affidabile è `number`, quando l'app lo imposta | inferred |
 | Il sistema non lega il servizio di un pacchetto appena installato e mai avviato (`stopped=true`): `make notif-allow` su un'installazione nuova mostra `accesso concesso, listener non collegato` finché l'app non viene aperta una volta | measured |
 | La voce `enabled_notification_listeners` si aggiorna dopo il callback di disconnessione: `make notif-status` subito dopo `notif-deny` può ancora dire `accesso concesso` | measured |
@@ -80,3 +80,9 @@ in corso, la categoria, `isConversation`, l'ora e l'utente. Mai `EXTRA_TEXT`, `E
 - Listener non legato (accesso tolto, servizio non ancora riagganciato): il tocco dà `accesso alle notifiche non attivo:
   notifiche accesso`, non `notifica non più disponibile`. BASIS: measured (`NotificationOpenTest`).
 - `notifiche <n>` conta sull'ultimo elenco stampato da `notifiche`, non sulle righe del momento; stessa regola per `rm alert`.
+- `rm alert` su una notifica con `FLAG_NO_CLEAR`: non verificato. Dalla shell non si può creare (`cmd notification post`
+  non ha flag) e il launcher non ha `POST_NOTIFICATIONS`, quindi nessun test può pubblicarla. Se `cancelNotification` non la
+  togliesse, `dismiss` contata comunque la chiave come rimossa e il comando direbbe `tolta`. Le notifiche in corso
+  (`isOngoing`) non arrivano mai in una riga, quindi non sono un bersaglio. BASIS: unknown.
+- Accesso concesso ma listener non legato: `rm alert` dà `accesso alle notifiche non attivo: notifiche accesso` e non
+  `notifica già sparita` (`Dismissal.NoAccess`). BASIS: measured (`NotificationDismissTest`, `NotificationOpenTest`).

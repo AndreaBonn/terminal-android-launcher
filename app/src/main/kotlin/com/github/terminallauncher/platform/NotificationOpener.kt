@@ -6,6 +6,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import com.github.terminallauncher.core.Dismissal
+import com.github.terminallauncher.core.NotificationDismissing
 import com.github.terminallauncher.core.NotificationOpening
 import com.github.terminallauncher.core.OpenOutcome
 
@@ -22,7 +24,7 @@ class NotificationOpener(
     private val find: (String) -> ActiveNotification? = ::fromListener,
     private val remove: (String) -> Unit = ::removeViaListener,
     private val bound: () -> Boolean = { NotificationRowsListener.instance != null },
-) : NotificationOpening {
+) : NotificationOpening, NotificationDismissing {
     override fun open(key: String): OpenOutcome {
         // Without a bound listener nothing can be found: that is a missing access, not a vanished notification
         if (!bound()) return OpenOutcome.NO_ACCESS
@@ -35,6 +37,14 @@ class NotificationOpener(
         }
         if (notification.autoCancel) remove(key)
         return OpenOutcome.OPENED
+    }
+
+    /** Cancels what is still there, as the swipe in the shade does (Q16), and counts it: a gone key is not counted. */
+    override fun dismiss(keys: List<String>): Dismissal {
+        if (!bound()) return Dismissal.NoAccess
+        val present = keys.filter { find(it) != null }
+        present.forEach(remove)
+        return Dismissal.Removed(present.size)
     }
 
     /**

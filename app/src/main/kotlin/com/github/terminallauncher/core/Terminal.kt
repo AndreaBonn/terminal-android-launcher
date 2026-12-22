@@ -28,11 +28,16 @@ sealed interface UiEffect {
     data class SystemRequest(val screen: SystemScreen, val onResult: (Boolean) -> Reply) : UiEffect
 }
 
+/** A tappable suggestion: [label] is drawn, [text] is what goes in the prompt. */
+data class Chip(val label: String, val text: String = label)
+
 /** What a submitted line produces: lines to print, whether to clear the screen first, and an optional effect. */
 data class Reply(
     val lines: List<TerminalLine> = emptyList(),
     val clearScreen: Boolean = false,
     val effect: UiEffect? = null,
+    /** Chips that replace the suggestions until the next key press. */
+    val chips: List<Chip> = emptyList(),
 ) {
     companion object {
         fun text(vararg lines: String) = Reply(lines.map { TerminalLine(it) })

@@ -6,9 +6,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
+import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.github.terminallauncher.core.NotificationFact
+import com.github.terminallauncher.core.NotificationRows
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -47,11 +49,19 @@ class NotificationRowsListener : NotificationListenerService() {
     override fun onNotificationRankingUpdate(rankingMap: RankingMap) = publish()
 
     private fun publish() {
-        val ranking = currentRanking
-        state.value = activeNotifications.orEmpty().map { toFact(it, ranking) }
+        // Read at every update, so a change of the default SMS app counts at once
+        val smsPackage = defaultSmsPackage(this)
+        val facts = try {
+            val ranking = currentRanking
+            activeNotifications.orEmpty().map { toFact(it, ranking, smsPackage) }
+        } catch (_: SecurityException) {
+            // A callback queued before requestUnbind arrives after the system dropped this instance: the next one publishes
+            return
+        }
+        state.value = facts
     }
 
-    private fun toFact(sbn: StatusBarNotification, ranking: RankingMap): NotificationFact {
+    private fun toFact(sbn: StatusBarNotification, ranking: RankingMap, smsPackage: String?): NotificationFact {
         val rank = Ranking().takeIf { ranking.getRanking(sbn.key, it) }
         val extras = sbn.notification.extras
         val shortcutLabel = rank?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R }
@@ -70,6 +80,7 @@ class NotificationRowsListener : NotificationListenerService() {
             isConversation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && rank?.isConversation == true,
             postTime = sbn.postTime,
             profile = sbn.user.hashCode(), // UserHandle.hashCode() is the user id
+            isAllowlisted = NotificationRows.isAllowlisted(sbn.packageName, smsPackage),
         )
     }
 
@@ -97,6 +108,9 @@ class NotificationRowsListener : NotificationListenerService() {
         @Volatile
         var instance: NotificationRowsListener? = null
             private set
+
+        /** The default SMS app; tests replace it to give a package from the shell the allowlisted role. */
+        internal var defaultSmsPackage: (Context) -> String? = { Telephony.Sms.getDefaultSmsPackage(it) }
 
         private fun component(context: Context) = ComponentName(context, NotificationRowsListener::class.java)
 

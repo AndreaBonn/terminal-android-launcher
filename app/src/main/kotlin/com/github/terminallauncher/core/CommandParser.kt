@@ -33,6 +33,7 @@ object CommandParser {
         CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
         CommandNames.NOTIFICATIONS to { args -> parseNotifications(args)?.let(Command::Notifications) },
+        CommandNames.REMOVE to { args -> Command.Remove(parseAlert(args)) },
     ) + ContactKind.entries.associate { kind -> kind.word to { args: List<String> -> Command.Reach(kind, restOf(args)) } }
 
     /** Each synonym acts as its target; `history` also takes the English `clear`, `cronologia clear` stays unknown. */
@@ -121,6 +122,17 @@ object CommandParser {
         args.size != 1 -> null
         args[0].lowercase() == CommandNames.NOTIFICATIONS_ACCESS -> NotificationAction.Access
         else -> args[0].toIntOrNull()?.takeIf { it > 0 }?.let(NotificationAction::Open)
+    }
+
+    private fun parseAlert(args: List<String>): AlertAction? {
+        if (args.firstOrNull()?.lowercase() != CommandNames.REMOVE_ALERT) return null
+        val rest = args.drop(1)
+        return when {
+            rest.isEmpty() -> AlertAction.List
+            rest.size != 1 -> null
+            rest[0].lowercase() == CommandNames.REMOVE_ALL -> AlertAction.All
+            else -> rest[0].toIntOrNull()?.takeIf { it > 0 }?.let(AlertAction::One)
+        }
     }
 
     private fun parseHistory(word: String?, clearWords: Set<String>): Command? = when {
