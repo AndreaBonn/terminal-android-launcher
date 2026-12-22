@@ -106,3 +106,27 @@ tutta la pressione anche con il dito fuori dal bottone, risultato vuoto annuncia
 
 **Aperto**: nessuna frase è stata riconosciuta davvero (l'emulatore non ha una voce da sentire); `voce` e le
 prove a voce vanno fatte sul telefono (T2, T10).
+
+## 2026-12-22/23 - Sessione sui sinonimi inglesi e notte dei comandi usabili (branch `feature/english-synonyms`, `feature/usable-commands`)
+
+**Sessione, branch `feature/english-synonyms`**
+- Riga di input: il campo ora va sotto un prompt lungo e va a capo, e i bottoni non coprono più il testo.
+- Ascoltatore delle notifiche: protetto con un controllo sull'API 31, perché su Android 11 faceva cadere l'app.
+- Test dell'agenda: corretto, falliva dopo le 21:00.
+
+**Notte, branch `feature/usable-commands`** (piano `specs/usable-commands`, scelte dell'utente O1-O4, decisioni D1-D11)
+- Una sola tabella dei comandi alimenta parser, chip, menu e aiuto.
+- Chip per sottocomandi e valori: widget, tema, vpn, profilo, sfondo, cronologia, rm, notifiche, aiuto, impostazioni.
+- Liste numerate e toccabili: `ls` con `apri <n>`, cronologia, fav, notifiche, avviso di `rm`, numeri di un contatto, agenda senza azione al tocco, elenco dei widget raggruppato per app.
+- Menu per i comandi scritti senza argomenti.
+- Pagina widget con `[+ aggiungi]` e pressione lunga per rimuovere (anche come azione TalkBack).
+- README e SECURITY in italiano e inglese.
+- Remoto `origin` aggiunto, nessun push.
+
+**Verifica**: suite unitaria completa verde; test strumentati lanciati solo sull'AVD, mai sul telefono; `make limits` e `scripts/check_invariants.sh` verdi; ogni voce del piano passata dal `code-reviewer` prima del commit.
+
+**Aperto**
+- B1: crash intermittente dello scrollback nei test, non riprodotto, messo da parte.
+- T160: prova sul telefono, solo dell'utente.
+- A2, A3, A5: formulazione di R14, R11 e R16 dopo `/analyze`, in attesa di scelta.
+- Licenza: nessun file `LICENSE`, la scelta spetta all'utente.
