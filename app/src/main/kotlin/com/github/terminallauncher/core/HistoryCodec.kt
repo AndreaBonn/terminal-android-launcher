@@ -37,5 +37,5 @@ object HistoryCodec {
         throw IllegalArgumentException("history is not a JSON array of strings", error)
     }
 
-    private fun holdsPassword(line: String): Boolean = line.split(WORD_SEPARATORS).any(AliasBook::isLinkWithPassword)
+    fun holdsPassword(line: String): Boolean = line.split(WORD_SEPARATORS).any(AliasBook::isLinkWithPassword)
 }

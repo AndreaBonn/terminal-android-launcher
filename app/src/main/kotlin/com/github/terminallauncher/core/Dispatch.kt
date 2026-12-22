@@ -21,6 +21,7 @@ data class Services(
     val contactActions: ContactActions = ContactActions.None,
     val notifications: NotificationAccess = NotificationAccess.None,
     val notificationList: NotificationList = NotificationList(),
+    val usage: UsageBook = UsageBook(),
 )
 
 /**
@@ -31,7 +32,14 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
     private val opener get() = services.opener
     private val system get() = services.system
 
-    override fun handle(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
+    override fun handle(line: String, history: List<String>): Reply {
+        val reply = dispatch(line, history)
+        // Same rule as CommandMemory.settle: a reply that opens with an error failed, and a failed line is no favorite
+        if (reply.lines.firstOrNull()?.kind != LineKind.ERROR) services.usage.record(line)
+        return reply
+    }
+
+    private fun dispatch(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
         is Command.Calculate -> when (val result = Calculator.calculate(command.expression)) {
             is CalcResult.Value -> Reply.text("= ${result.formatted()}")
             is CalcResult.Error -> Reply.error(result.message)
@@ -42,6 +50,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         Command.History -> historyReply(history)
         // The screen prints the outcome: only it knows whether history.json could be emptied
         Command.ClearHistory -> Reply(effect = UiEffect.ClearHistory)
+        Command.Favorites -> favoritesReply()
         is Command.Help -> helpReply(command.topic)
         is Command.Open -> openAliasOrApp(command.query)
         is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
@@ -132,6 +141,17 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         return Reply.text(*history.drop(first).mapIndexed { index, line -> "${first + index + 1}  $line" }.toTypedArray())
     }
 
+    /** `1  whatsapp kasia  (23)`: lines padded to the longest, counts right-aligned; the chips run them again. */
+    private fun favoritesReply(): Reply {
+        val top = services.usage.top(FAVORITES_SHOWN)
+        if (top.isEmpty()) return Reply.text(Messages.NO_FAVORITES)
+        val width = top.maxOf { it.line.length }
+        val counts = top.map { "(${it.count})" }
+        val countWidth = counts.maxOf { it.length }
+        val rows = top.mapIndexed { index, entry -> "${index + 1}  ${entry.line.padEnd(width)}  ${counts[index].padStart(countWidth)}" }
+        return Reply(rows.map { TerminalLine(it) }, chips = top.map { Chip(it.line) })
+    }
+
     private fun helpReply(topic: String?): Reply {
         val page = HelpTexts.page(topic) ?: return Reply.error(Messages.noHelp(topic.orEmpty()))
         return Reply.text(*page.toTypedArray())
@@ -140,6 +160,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
     private companion object {
         const val MAX_SUGGESTIONS = 3
         const val HISTORY_SHOWN = 30
+        const val FAVORITES_SHOWN = 5
         val WHITESPACE = Regex("\\s+")
     }
 }

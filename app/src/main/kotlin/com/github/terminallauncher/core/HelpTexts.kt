@@ -34,6 +34,7 @@ object HelpTexts {
         "  timer [10m|1h30m]  avvia un timer (max 24 h)",
         "  sveglia [7:30]    imposta una sveglia",
         "  cronologia (history) [pulisci]  ultimi 30 comandi; pulisci li cancella anche dal telefono",
+        "  fav               i 5 comandi più lanciati; un tocco li rilancia",
         "  pulisci (clear)   svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
         "  privato [apri|chiudi]            spazio privato (lo sblocco lo chiede il sistema)",

@@ -62,6 +62,9 @@ sealed interface Command {
     data object Clear : Command
     data object History : Command
 
+    /** `fav`: the five lines run most often. */
+    data object Favorites : Command
+
     /** `cronologia pulisci` or `history clear`: forgets the history in memory and on the phone. */
     data object ClearHistory : Command
     data class Info(val app: String) : ToolCommand
@@ -114,6 +117,7 @@ object CommandNames {
     const val HELP = "aiuto"
     const val CLEAR = "pulisci"
     const val HISTORY = "cronologia"
+    const val FAVORITES = "fav"
     const val HISTORY_CLEAR = "pulisci"
     const val INFO = "info"
     const val UNINSTALL = "disinstalla"
@@ -175,7 +179,7 @@ object CommandNames {
     val SYNONYMS: Map<String, String> = mapOf(SYNONYM_CLEAR to CLEAR, SYNONYM_HISTORY to HISTORY, SYNONYM_LS to APPS)
 
     val ALL: List<String> = listOf(
-        OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, USER, BOOT, ALIAS,
+        OPEN, APPS, HELP, CLEAR, HISTORY, FAVORITES, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, USER, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
         CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX, NOTIFICATIONS,
         REMOVE,

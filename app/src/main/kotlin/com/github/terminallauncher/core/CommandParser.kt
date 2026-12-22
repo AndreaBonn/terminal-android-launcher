@@ -14,6 +14,7 @@ object CommandParser {
         CommandNames.HELP to { args -> Command.Help(restOf(args)?.lowercase()) },
         CommandNames.CLEAR to { Command.Clear },
         CommandNames.HISTORY to { args -> parseHistory(restOf(args)?.lowercase(), setOf(CommandNames.HISTORY_CLEAR)) },
+        CommandNames.FAVORITES to { args -> Command.Favorites.takeIf { args.isEmpty() } },
         CommandNames.INFO to { args -> restOf(args)?.let(Command::Info) },
         CommandNames.UNINSTALL to { args -> restOf(args)?.let(Command::Uninstall) },
         CommandNames.SETTINGS to { args -> Command.Settings(restOf(args)?.lowercase()) },

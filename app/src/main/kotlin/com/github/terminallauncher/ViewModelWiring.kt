@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.github.terminallauncher.core.Dispatcher
 import com.github.terminallauncher.core.Services
+import com.github.terminallauncher.core.UsageBook
 import com.github.terminallauncher.core.VoiceHints
 import com.github.terminallauncher.core.WidgetController
 import com.github.terminallauncher.platform.AliasRepository
@@ -21,6 +22,7 @@ import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.deviceName
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.SystemLauncherGateway
+import com.github.terminallauncher.platform.UsageRepository
 import com.github.terminallauncher.platform.WidgetRepository
 import com.github.terminallauncher.ui.TerminalExtras
 import com.github.terminallauncher.ui.TerminalViewModel
@@ -33,6 +35,8 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
     val store = FileStore(app.filesDir)
     val settings = SettingsRepository(store)
     val aliases = AliasRepository(store)
+    // One book for both: the dispatcher counts the lines and lists them in `fav`, the screen clears it
+    val usage = UsageBook(UsageRepository(store))
     val widgets = WidgetController(AndroidWidgetHost(app, app.widgetHost), WidgetRepository(store))
     val services = Services(
         opener = AppLauncher(SystemLauncherGateway(launcherApps), catalog::resolve),
@@ -48,6 +52,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         contacts = app.contacts,
         contactActions = systemIntents,
         notifications = AndroidNotificationAccess(app, app.notificationOpener, app.notificationOpener, systemIntents),
+        usage = usage,
     )
     val extras = TerminalExtras(
         aliasNames = { aliases.book.entries.keys.toList() },
@@ -55,6 +60,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         widgetSlots = { widgets.board.slots },
         pruneWidgets = widgets::prune,
         history = HistoryRepository(store),
+        usage = usage,
         settingsControl = settings,
         deviceName = { deviceName(app) },
         voice = VoiceDeps(
