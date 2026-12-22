@@ -3,6 +3,7 @@ package com.github.terminallauncher.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -176,43 +177,79 @@ private val TERMINAL_KEYBOARD = KeyboardOptions(
 /** What the input line shows: prompt, typed text, dimmed completion, focus request counter, whether the cursor may blink. */
 private data class PromptLine(val prompt: String, val text: String, val ghost: String, val focusRequest: Int, val blinking: Boolean)
 
+/**
+ * Prompt and field read like a terminal line: the field sits beside the prompt while it has room for
+ * [INPUT_MIN_CHARS], under it otherwise, and a long command wraps instead of scrolling sideways.
+ */
 @Composable
 private fun PromptInput(line: PromptLine, viewModel: TerminalViewModel) {
+    val measurer = rememberTextMeasurer()
+    val charWidth = measurer.measure("M", inputStyle()).size.width
+    val prompt = "${line.prompt} "
+    val promptWidth = measurer.measure(prompt, promptStyle()).size.width
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BoxWithConstraints(Modifier.weight(1f).padding(end = INPUT_BUTTON_GAP)) {
+            // Decided before layout, not by a flow layout: the field reports its text layout into state, and a
+            // layout that measures it twice with different widths recomposes forever
+            if (promptWidth + charWidth * INPUT_MIN_CHARS <= constraints.maxWidth) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(prompt, style = promptStyle())
+                    InputField(line, viewModel, charWidth.toFloat(), Modifier.weight(1f))
+                }
+            } else {
+                Column {
+                    Text(prompt, style = promptStyle())
+                    InputField(line, viewModel, charWidth.toFloat(), Modifier.fillMaxWidth())
+                }
+            }
+        }
+        CompleteButton(line.text, line.ghost, viewModel::complete)
+        MicButton(viewModel.voice)
+    }
+}
+
+@Composable
+private fun InputField(line: PromptLine, viewModel: TerminalViewModel, charWidth: Float, modifier: Modifier) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val colors = TerminalPalette.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val measurer = rememberTextMeasurer()
-    val charWidth = measurer.measure("M", inputStyle()).size.width.toFloat()
-    val ghostStyle = inputStyle().copy(color = colors.hint)
     val cursorVisible = rememberCursorVisible(line.blinking, restartKey = line.text)
     LaunchedEffect(line.focusRequest) {
         focus.requestFocus()
         keyboard?.show()
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("${line.prompt} ", style = promptStyle())
-        BasicTextField(
-            value = line.text,
-            onValueChange = viewModel::onInputChange,
-            singleLine = true,
-            textStyle = inputStyle(),
-            // The thin system caret is hidden; blockCursor draws the terminal block instead
-            cursorBrush = SolidColor(Color.Transparent),
-            onTextLayout = { layout = it },
-            keyboardOptions = TERMINAL_KEYBOARD,
-            keyboardActions = KeyboardActions(onGo = { viewModel.submit() }),
-            modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
-                .blockCursor(BlockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible))
-                // Clipped to the field: on a line longer than the field the ghost must not draw over [→] and [mic]
-                .clipToBounds()
-                .ghostText(GhostText(layout, line.ghost, ghostStyle, measurer))
-                .testTag(INPUT_TAG),
-        )
-        CompleteButton(line.text, line.ghost, viewModel::complete)
-        MicButton(viewModel.voice)
-    }
+    BasicTextField(
+        value = line.text,
+        // Wrapping needs a multi-line field: a newline (Enter on a keyboard that inserts it, a pasted line) runs
+        onValueChange = { text -> onTyped(text, viewModel) },
+        singleLine = false,
+        textStyle = inputStyle(),
+        // The thin system caret is hidden; blockCursor draws the terminal block instead
+        cursorBrush = SolidColor(Color.Transparent),
+        onTextLayout = { layout = it },
+        keyboardOptions = TERMINAL_KEYBOARD,
+        keyboardActions = KeyboardActions(onGo = { viewModel.submit() }),
+        modifier = modifier.focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
+            // Clipped before both drawings: neither cursor nor ghost may paint over [→] and [mic]
+            .clipToBounds()
+            .blockCursor(BlockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible))
+            .ghostText(GhostText(layout, line.ghost, inputStyle().copy(color = colors.hint), measurer))
+            .testTag(INPUT_TAG),
+    )
 }
+
+private fun onTyped(text: String, viewModel: TerminalViewModel) {
+    if ('\n' !in text) return viewModel.onInputChange(text)
+    // One line per Enter, as a shell would: what follows the first newline of a paste is dropped
+    viewModel.onInputChange(text.substringBefore('\n'))
+    viewModel.submit()
+}
+
+/** Characters the field keeps beside the prompt before moving under it. */
+private const val INPUT_MIN_CHARS = 16
+private val INPUT_BUTTON_GAP = 8.dp
 
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val NANOS_PER_MILLI = 1_000_000L
