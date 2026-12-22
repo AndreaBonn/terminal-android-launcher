@@ -15,58 +15,60 @@ class AgendaTest {
     private fun allDay(title: String, day: Int, days: Long = 1) =
         LocalDateTime.of(2026, 12, day, 0, 0).let { CalendarEvent(title, it, it.plusDays(days), allDay = true) }
 
+    private fun lines(events: List<CalendarEvent>) = Agenda.list(events, now).map { it.text }
+
     @Test fun list_threeEventsOnTwoDays_groupsByDayWithTimes() {
         val events = listOf(timed("Riunione", 23, 9), timed("Dentista", 22, 15, 30), timed("Palestra", 22, 18))
         assertEquals(
-            listOf("oggi", "  15:30  Dentista", "  18:00  Palestra", "domani", "  09:00  Riunione"),
-            Agenda.list(events, now),
+            listOf("oggi", "  1  15:30  Dentista", "  2  18:00  Palestra", "domani", "  3  09:00  Riunione"),
+            lines(events),
         )
     }
 
     @Test fun list_dayAfterTomorrow_isHeadedByWeekdayAndNumber() {
-        assertEquals(listOf("gio 24", "  08:00  Treno"), Agenda.list(listOf(timed("Treno", 24, 8)), now))
+        assertEquals(listOf("gio 24", "  1  08:00  Treno"), lines(listOf(timed("Treno", 24, 8))))
     }
 
     @Test fun list_allDayEvent_hasNoTimeAndComesFirstInItsDay() {
         val events = listOf(timed("Dentista", 22, 15, 30), allDay("Compleanno Luca", 22))
-        assertEquals(listOf("oggi", "         Compleanno Luca", "  15:30  Dentista"), Agenda.list(events, now))
+        assertEquals(listOf("oggi", "  1         Compleanno Luca", "  2  15:30  Dentista"), lines(events))
     }
 
     @Test fun list_noEvents_saysNoneInTheNext48Hours() {
-        assertEquals(listOf("nessun evento nelle prossime 48 ore"), Agenda.list(emptyList(), now))
+        assertEquals(listOf("nessun evento nelle prossime 48 ore"), lines(emptyList()))
     }
 
     @Test fun list_eventAlreadyStartedAndStillRunning_isListedUnderTodayWithItsStart() {
         val running = timed("Workshop", 22, 9, hours = 3)
-        assertEquals(listOf("oggi", "  09:00  Workshop"), Agenda.list(listOf(running), now))
+        assertEquals(listOf("oggi", "  1  09:00  Workshop"), lines(listOf(running)))
     }
 
     @Test fun list_eventStartedYesterdayAndRunning_isUnderToday() {
         val overnight = LocalDateTime.of(2026, 12, 21, 22, 0).let { CalendarEvent("Turno", it, it.plusHours(14), false) }
-        assertEquals(listOf("oggi", "  22:00  Turno"), Agenda.list(listOf(overnight), now))
+        assertEquals(listOf("oggi", "  1  22:00  Turno"), lines(listOf(overnight)))
     }
 
     @Test fun list_endedEventAndEventEndingExactlyNow_areLeftOut() {
         val ended = timed("Colazione", 22, 8)
         val endsNow = timed("Call", 22, 9)
-        assertEquals(listOf("nessun evento nelle prossime 48 ore"), Agenda.list(listOf(ended, endsNow), now))
+        assertEquals(listOf("nessun evento nelle prossime 48 ore"), lines(listOf(ended, endsNow)))
     }
 
     @Test fun list_eventStartingAtOrAfter48HoursFromNow_isLeftOut() {
         val exactly = timed("Limite", 24, 10)
         val inside = timed("Dentro", 24, 9, 59)
-        assertEquals(listOf("gio 24", "  09:59  Dentro"), Agenda.list(listOf(exactly, inside), now))
+        assertEquals(listOf("gio 24", "  1  09:59  Dentro"), lines(listOf(exactly, inside)))
     }
 
     @Test fun list_allDayEventOfYesterdayEndingToday_isLeftOut_andOneOfTodayStays() {
         val yesterday = allDay("Ieri", 21)
         val today = allDay("Ferie", 22)
-        assertEquals(listOf("oggi", "         Ferie"), Agenda.list(listOf(yesterday, today), now))
+        assertEquals(listOf("oggi", "  1         Ferie"), lines(listOf(yesterday, today)))
     }
 
     @Test fun list_titleWithLineBreaksAndBlank_isOneLineAndNeverEmpty() {
         val events = listOf(timed("Dentista\n  via Roma\t3", 22, 15), timed("   ", 22, 16))
-        assertEquals(listOf("oggi", "  15:00  Dentista via Roma 3", "  16:00  (senza titolo)"), Agenda.list(events, now))
+        assertEquals(listOf("oggi", "  1  15:00  Dentista via Roma 3", "  2  16:00  (senza titolo)"), lines(events))
     }
 
     @Test fun nextLine_today_isTimeAndTitle() {

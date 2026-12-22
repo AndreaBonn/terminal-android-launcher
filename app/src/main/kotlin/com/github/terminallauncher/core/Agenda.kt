@@ -20,8 +20,8 @@ object Agenda {
     private val WEEKDAY = DateTimeFormatter.ofPattern("EEE", Locale.ITALIAN)
     private val WHITESPACE = Regex("\\s+")
 
-    /** Under a heading an event is `  HH:mm  title`; an all-day one has no time, so its title lines up with the others. */
-    private val NO_TIME = " ".repeat("  HH:mm  ".length)
+    /** An event row is `HH:mm  title`; an all-day one has no time, so its title lines up with the others. */
+    private val NO_TIME = " ".repeat("HH:mm  ".length)
 
     /** Events still running or yet to start, starting before 48 hours from [now], earliest first, all-day first in a day. */
     private fun upcoming(events: List<CalendarEvent>, now: LocalDateTime): List<CalendarEvent> =
@@ -31,12 +31,14 @@ object Agenda {
     /** The day an event is listed under: its own, or today when it began earlier and is still running. */
     private fun dayOf(event: CalendarEvent, now: LocalDateTime): LocalDate = maxOf(event.start.toLocalDate(), now.toLocalDate())
 
-    fun list(events: List<CalendarEvent>, now: LocalDateTime): List<String> {
+    /** One group per day, the events numbered 1, 2, 3... across days like every list; no row is tappable. */
+    fun list(events: List<CalendarEvent>, now: LocalDateTime): List<TerminalLine> {
         val coming = upcoming(events, now)
-        if (coming.isEmpty()) return listOf(NONE)
-        return coming.groupBy { dayOf(it, now) }.flatMap { (day, ofDay) ->
-            listOf(heading(day, now.toLocalDate())) + ofDay.map { row(it) }
+        if (coming.isEmpty()) return listOf(TerminalLine(NONE))
+        val groups = coming.groupBy { dayOf(it, now) }.map { (day, ofDay) ->
+            NumberedRows.Group(heading(day, now.toLocalDate()), ofDay.map { NumberedRows.Item(row(it)) })
         }
+        return NumberedRows.format(groups)
     }
 
     private fun heading(day: LocalDate, today: LocalDate): String = when (day) {
@@ -46,7 +48,7 @@ object Agenda {
     }
 
     private fun row(event: CalendarEvent): String =
-        if (event.allDay) NO_TIME + title(event) else "  ${event.start.format(TIME)}  ${title(event)}"
+        if (event.allDay) NO_TIME + title(event) else "${event.start.format(TIME)}  ${title(event)}"
 
     private fun title(event: CalendarEvent): String = event.title.trim().replace(WHITESPACE, " ").ifEmpty { UNTITLED }
 

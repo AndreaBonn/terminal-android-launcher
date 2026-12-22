@@ -22,7 +22,7 @@ object AgendaCommands {
     }
 
     private fun list(directory: CalendarDirectory, now: () -> LocalDateTime): Reply =
-        Reply.text(*Agenda.list(directory.events(), now()).toTypedArray())
+        Reply(Agenda.list(directory.events(), now()))
 
     /** Asks for READ_CALENDAR; the command runs again if it is granted. */
     private fun askPermission(directory: CalendarDirectory, now: () -> LocalDateTime): Reply =

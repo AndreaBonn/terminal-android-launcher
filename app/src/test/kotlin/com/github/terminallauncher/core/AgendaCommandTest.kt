@@ -36,7 +36,27 @@ class AgendaCommandTest {
     }
 
     @Test fun agenda_listsTheNext48HoursByDay() {
-        assertEquals(listOf("oggi", "  15:30  Dentista"), reply().lines.map { it.text })
+        assertEquals(listOf("oggi", "  1  15:30  Dentista"), reply().lines.map { it.text })
+    }
+
+    @Test fun agenda_numbersTheEventsAcrossDays_alignedAndWithoutAnAction() {
+        fun at(day: Int, hour: Int, title: String) =
+            LocalDateTime.of(2026, 12, day, hour, 0).let { CalendarEvent(title, it, it.plusHours(1), false) }
+        events = (0..8).map { at(22, 11 + it, "Oggi$it") } + listOf(at(23, 9, "Domani"), at(23, 10, "Domani bis"))
+        val lines = reply().lines
+        assertEquals("oggi", lines[0].text)
+        assertEquals("   1  11:00  Oggi0", lines[1].text)
+        assertEquals("   9  19:00  Oggi8", lines[9].text)
+        assertEquals("domani", lines[10].text)
+        assertEquals("  10  09:00  Domani", lines[11].text)
+        assertEquals("  11  10:00  Domani bis", lines[12].text)
+        assertTrue(lines.all { it.action == null })
+    }
+
+    @Test fun agenda_allDayEvent_isNumberedAndItsTitleLinesUpWithTheTimedOnes() {
+        val allDay = LocalDateTime.of(2026, 12, 22, 0, 0).let { CalendarEvent("Compleanno Luca", it, it.plusDays(1), true) }
+        events = events + allDay
+        assertEquals(listOf("oggi", "  1         Compleanno Luca", "  2  15:30  Dentista"), reply().lines.map { it.text })
     }
 
     @Test fun agenda_noEvents_saysSo() {
@@ -51,7 +71,7 @@ class AgendaCommandTest {
         val effect = reply().effect as UiEffect.SystemRequest
         assertEquals(SystemScreen.CalendarPermission, effect.screen)
         state = CalendarState.GRANTED
-        assertEquals(listOf("oggi", "  15:30  Dentista"), effect.onResult(true).lines.map { it.text })
+        assertEquals(listOf("oggi", "  1  15:30  Dentista"), effect.onResult(true).lines.map { it.text })
     }
 
     @Test fun agenda_permissionRefused_explainsWithAnError() {
@@ -67,7 +87,7 @@ class AgendaCommandTest {
         loaded = false
         val effect = reply().effect as UiEffect.Background
         loadedByNow = { loaded = true }
-        assertEquals(listOf("oggi", "  15:30  Dentista"), effect.work().lines.map { it.text })
+        assertEquals(listOf("oggi", "  1  15:30  Dentista"), effect.work().lines.map { it.text })
     }
 
     @Test fun agenda_grantedFromOutsideTheApp_afterAStartWithoutPermission_showsTheEvents() {
@@ -82,7 +102,7 @@ class AgendaCommandTest {
         cache.refresh()
         permitted = true
         val effect = AgendaCommands.reply(cache) { now }.effect as UiEffect.Background
-        assertEquals(listOf("oggi", "  15:30  Dentista"), effect.work().lines.map { it.text })
+        assertEquals(listOf("oggi", "  1  15:30  Dentista"), effect.work().lines.map { it.text })
     }
 
     @Test fun agenda_loadStillRunning_saysItIsLoading_notThatNothingIsPlanned() {
