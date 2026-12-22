@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val signingKeyNames = listOf("TL_KEYSTORE_PATH", "TL_KEYSTORE_PASSWORD", "TL_KEY_ALIAS", "TL_KEY_PASSWORD")
+fun signingKey(name: String): String? = (findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+val missingSigningKeys = signingKeyNames.filter { signingKey(it) == null }
+
 android {
     namespace = "com.github.terminallauncher"
     compileSdk = 37
@@ -20,7 +24,22 @@ android {
         compose = true
     }
 
+    // Release signing comes from ~/.gradle/gradle.properties, outside the repo; debug and tests never need it
+    if (missingSigningKeys.isEmpty()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(signingKey("TL_KEYSTORE_PATH")!!)
+                storePassword = signingKey("TL_KEYSTORE_PASSWORD")
+                keyAlias = signingKey("TL_KEY_ALIAS")
+                keyPassword = signingKey("TL_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        release {
+            if (missingSigningKeys.isEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
         debug {
             // https://developer.android.com/studio/test/coverage-report
             enableUnitTestCoverage = true
@@ -58,4 +77,15 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test:runner:1.7.0")
+}
+
+// Never an unsigned release by accident: the release build stops and names what is missing
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        if (missingSigningKeys.isNotEmpty()) {
+            throw GradleException(
+                "release signing: add ${missingSigningKeys.joinToString()} to ~/.gradle/gradle.properties",
+            )
+        }
+    }
 }
