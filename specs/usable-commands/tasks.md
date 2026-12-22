@@ -55,7 +55,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T153 notifiche (parte) e rm alert (nel prompt) con NumberedRows | req: R13, R5 | dip: T113 | par: ok | rollback: revert
 - [x] T154 Numeri e indirizzi di un contatto come righe "<cmd> <nome> <n>" | req: R13, R5 | dip: T113 | par: ok | rollback: revert
 - [x] T155 agenda numerata senza azione | req: R13 | dip: T113 | par: ok | rollback: revert
-- [ ] T156 Click-through AVD di una riga per lista e TalkBack su una riga | req: R5, R13, R15 | dip: T151, T152, T153, T154, T155 | par: seq | rollback: revert
+- [x] T156 Click-through AVD di una riga per lista e TalkBack su una riga | req: R5, R13, R15 | dip: T151, T152, T153, T154, T155 | par: seq | rollback: revert
 - [x] T157 "apri <n>" apre l'app numero n della lista completa di ls; ls filtrato mostra i numeri della lista completa; un'app che si chiama esattamente come il numero vince sul numero (Sera: D11 "apri 3 nella lista ls mi piace"; default, numeri della lista completa come R7) | req: R16 | dip: T151 | par: seq | rollback: revert
 
 ## Difetti trovati durante la notte
