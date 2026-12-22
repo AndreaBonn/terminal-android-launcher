@@ -8,7 +8,8 @@ internal object CommandMenu {
     /** A guide line on top, then a tappable row per action; a row follows [TapRun], one needing an argument waits. */
     fun lines(spec: CommandSpec, values: (ValueSource) -> List<MenuValue> = { emptyList() }): List<TerminalLine> {
         val items = spec.args.flatMap { rowsOf(spec, it, values) }
-        return NumberedRows.format(listOf(NumberedRows.Group(null, items)), Messages.menuGuide(spec.name))
+        val waits = items.none { it.action?.runsAtOnce == true }
+        return NumberedRows.format(listOf(NumberedRows.Group(null, items)), Messages.menuGuide(spec.name, waits))
     }
 
     private fun rowsOf(spec: CommandSpec, node: ArgNode, values: (ValueSource) -> List<MenuValue>): List<NumberedRows.Item> = when (node) {

@@ -162,7 +162,9 @@ object Messages {
 
     const val REMOVE_ROW = "[rimuovi]"
 
-    fun menuGuide(command: String) = "tocca una riga o scrivi $command <azione>"
+    /** When every row only fills the prompt, the guide says Enter is needed: otherwise a tap looks like it did nothing. */
+    fun menuGuide(command: String, waits: Boolean) =
+        if (waits) "tocca una riga e conferma con Invio, o scrivi $command <scelta>" else "tocca una riga o scrivi $command <scelta>"
 
     const val WIDGETS_EMPTY = "nessun widget nel pannello (scrivi \"widget aggiungi\" per l'elenco)"
 

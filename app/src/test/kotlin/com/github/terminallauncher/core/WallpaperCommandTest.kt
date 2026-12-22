@@ -42,7 +42,7 @@ class WallpaperCommandTest {
     @Test fun sfondo_alone_isAMenuOfTheTwoActions_atOnce_andTouchesNothing() {
         val result = Dispatcher({ emptyList() }, Services({ TerminalLine("") }, NoProfiles, NoSystem, MemorySettings(), MemoryAliasStore(),
             NoShortcuts, NoWidgets.controller(), { true }, lockWallpaper = wallpaper)).handle("sfondo", emptyList())
-        assertEquals(listOf("tocca una riga o scrivi sfondo <azione>", "1  blocco [conferma]", "2  ripristina"), texts(result))
+        assertEquals(listOf("tocca una riga e conferma con Invio, o scrivi sfondo <scelta>", "1  blocco [conferma]", "2  ripristina"), texts(result))
         // Both change the lock screen, so a tap only fills the prompt (D4, D8)
         assertEquals(LineAction("sfondo blocco ", false, "blocco"), result.lines[1].action)
         assertEquals(LineAction("sfondo ripristina", false, "ripristina"), result.lines[2].action)

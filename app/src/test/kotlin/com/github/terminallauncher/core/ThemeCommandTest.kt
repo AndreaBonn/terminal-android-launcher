@@ -46,7 +46,7 @@ class ThemeCommandTest {
     fun tema_alone_throughTheDispatcher_isANumberedMenuMarkingTheCurrentTheme() {
         val lines = handle("tema").lines
         assertEquals(
-            listOf("tocca una riga o scrivi tema <azione>", "1  verde (attuale)", "2  ambra", "3  mono"),
+            listOf("tocca una riga e conferma con Invio, o scrivi tema <scelta>", "1  verde (attuale)", "2  ambra", "3  mono"),
             lines.map { it.text },
         )
         assertEquals(LineAction("tema ambra", false, "ambra"), lines[2].action)

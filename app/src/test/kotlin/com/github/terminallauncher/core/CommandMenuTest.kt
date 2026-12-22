@@ -11,7 +11,7 @@ class CommandMenuTest {
         val lines = CommandMenu.lines(CommandTable.widget)
         assertEquals(
             listOf(
-                "tocca una riga o scrivi widget <azione>",
+                "tocca una riga e conferma con Invio, o scrivi widget <scelta>",
                 "1  aggiungi [nome|n]",
                 "2  rimuovi <n>",
                 "3  pulisci",
@@ -51,7 +51,7 @@ class CommandMenuTest {
             help = "fake",
         )
         val lines = CommandMenu.lines(fake)
-        assertEquals(listOf("tocca una riga o scrivi aiuto <azione>", "1  aggiungi", "2  cerca <testo>"), texts(lines))
+        assertEquals(listOf("tocca una riga o scrivi aiuto <scelta>", "1  aggiungi", "2  cerca <testo>"), texts(lines))
         assertEquals(LineAction("aiuto aggiungi", true, "aggiungi"), lines[1].action)
         assertEquals(LineAction("aiuto cerca ", false, "cerca"), lines[2].action)
     }
@@ -65,7 +65,7 @@ class CommandMenuTest {
             help = "fake",
         )
         val lines = CommandMenu.lines(fake)
-        assertEquals(listOf("tocca una riga o scrivi aiuto <azione>", "1  rm", "2  widget"), texts(lines))
+        assertEquals(listOf("tocca una riga o scrivi aiuto <scelta>", "1  rm", "2  widget"), texts(lines))
         assertEquals(LineAction("aiuto rm", true, "rm"), lines[1].action)
         assertEquals(LineAction("aiuto widget", true, "widget"), lines[2].action)
     }
@@ -80,7 +80,7 @@ class CommandMenuTest {
     fun dynamicArgument_isOneRowPerValueWithItsNoteAndWaitsInThePrompt() {
         val spec = CommandSpec(name = "tema", synonyms = emptyList(), args = listOf(ArgNode.Dynamic(ValueSource.THEMES)), help = "fake")
         val lines = CommandMenu.lines(spec) { listOf(MenuValue("verde", "(attuale)"), MenuValue("ambra")) }
-        assertEquals(listOf("tocca una riga o scrivi tema <azione>", "1  verde (attuale)", "2  ambra"), texts(lines))
+        assertEquals(listOf("tocca una riga e conferma con Invio, o scrivi tema <scelta>", "1  verde (attuale)", "2  ambra"), texts(lines))
         assertEquals(LineAction("tema verde", false, "verde"), lines[1].action)
         assertEquals(LineAction("tema ambra", false, "ambra"), lines[2].action)
     }
@@ -94,7 +94,7 @@ class CommandMenuTest {
     @Test
     fun rmEntry_isOneRowThatWaitsForItsArgument() {
         val lines = CommandMenu.lines(CommandTable.remove)
-        assertEquals(listOf("tocca una riga o scrivi rm <azione>", "1  alert [tutto]"), texts(lines))
+        assertEquals(listOf("tocca una riga e conferma con Invio, o scrivi rm <scelta>", "1  alert [tutto]"), texts(lines))
         assertEquals(LineAction("rm alert ", false, "alert"), lines[1].action)
     }
 }

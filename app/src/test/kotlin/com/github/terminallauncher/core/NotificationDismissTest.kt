@@ -166,7 +166,7 @@ class NotificationDismissTest {
     @Test fun otherWordsAfterRm_showTheMenu_andRemoveNothing() {
         val access = phone(rowA)
         reply("rm alert", access)
-        val menu = listOf("tocca una riga o scrivi rm <azione>", "1  alert [tutto]")
+        val menu = listOf("tocca una riga e conferma con Invio, o scrivi rm <scelta>", "1  alert [tutto]")
         listOf("rm", "rm altro", "rm alert x", "rm alert 0", "rm alert 1 2", "rm alert -1").forEach {
             val result = reply(it, access)
             assertEquals(it, menu, result.lines.map { line -> line.text })
