@@ -134,7 +134,15 @@ object Messages {
 
     fun widgetNotFound(name: String) = "nessun widget si chiama \"$name\"."
 
-    fun widgetChoices(labels: List<String>) = "disponibili: " + labels.joinToString(", ")
+    fun widgetAmbiguous(name: String) = "\"$name\" è ambiguo: scegli un numero."
+
+    fun widgetNoNumber(number: Int, count: Int) = "nessun widget numero $number (1-$count)"
+
+    fun widgetAdding(label: String) = "aggiungo: $label"
+
+    const val WIDGETS_ADD_GUIDE = "tocca un widget per aggiungerlo, o scrivi widget aggiungi <n>"
+
+    const val WIDGETS_NONE_INSTALLED = "nessun widget installato"
 
     fun widgetAdded(label: String) = "widget aggiunto: $label"
 

@@ -193,19 +193,6 @@ class WidgetAddTest {
     }
 
     @Test
-    fun providersWithTheSameLabel_areTellApartByPackage() {
-        val host = object : WidgetHost by FakeHost(allowed = true, configure = false) {
-            override fun providers() = listOf(
-                WidgetProvider("Orologio", "a.clock/.W", 100),
-                WidgetProvider("Orologio", "b.clock/.W", 100),
-            )
-        }
-        val step = controller(host).add("orologio (b.clock/.W)")
-        assertTrue(step.toString(), step is WidgetStep.Done)
-        assertEquals("b.clock/.W", store.board.slots.single().provider)
-    }
-
-    @Test
     fun prune_whileBindScreenIsOpen_keepsThePendingId() {
         val host = FakeHost(allowed = false, configure = false)
         val widgets = controller(host)

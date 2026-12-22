@@ -35,7 +35,9 @@ interface WidgetStore {
 /** Where the add flow stands: done, failed, or waiting for a system screen (bind permission, configuration). */
 sealed interface WidgetStep {
     data class Done(val line: String) : WidgetStep
-    data class Failed(val line: String) : WidgetStep
+
+    /** [choices]: the entries to list under the error so the user can pick one by number (empty: no list). */
+    data class Failed(val line: String, val choices: List<CatalogEntry> = emptyList()) : WidgetStep
     data class AskBind(val appWidgetId: Int, val provider: String) : WidgetStep
     data class AskConfigure(val appWidgetId: Int) : WidgetStep
 }
@@ -45,7 +47,7 @@ sealed interface WidgetStep {
  * if the provider wants, then add it to the board. Any refusal or cancel deletes the id, so none is leaked.
  */
 class WidgetController(private val host: WidgetHost, private val store: WidgetStore) {
-    private val pending = mutableMapOf<Int, WidgetProvider>()
+    private val pending = mutableMapOf<Int, CatalogEntry>()
     private var reportedOrphans = emptySet<Int>()
 
     // Ids of removed slots whose board could not be saved: widgets.json still uses them, so they are no orphans
@@ -54,7 +56,8 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
     // Ids of the board last written to widgets.json (the board is loaded from it when this controller is built)
     private var savedIds = store.board.slots.map { it.appWidgetId }.toSet()
 
-    fun providerLabels(): List<String> = labelled(host.providers()).map { it.label }.sorted()
+    /** The numbered widget list as it is now: a number is only valid for the list it was read from. */
+    fun catalog(): WidgetCatalog = WidgetCatalog(host.providers())
 
     /**
      * What each panel row calls its widget, in board order: the catalog name with its app ("Meteo (Google)", with
@@ -65,25 +68,26 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
         return board.slots.map { names[it.provider] ?: Messages.widgetUninstalled(it.provider.substringBefore('/')) }
     }
 
-    /** Providers sharing a label (two "Orologio") get their component appended, so each can be typed. */
-    private fun labelled(providers: List<WidgetProvider>): List<WidgetProvider> {
-        val duplicated = providers.groupingBy { it.label.lowercase() }.eachCount().filterValues { it > 1 }.keys
-        return providers.map { if (it.label.lowercase() in duplicated) it.copy(label = "${it.label} (${it.component})") else it }
-    }
-
     val board: WidgetBoard
         get() = store.board
 
+    /** Adds the widget typed as [name]; a name that matches none or several fails with the entries to pick from. */
     fun add(name: String): WidgetStep {
-        val providers = labelled(host.providers())
-        val asApps = providers.map { AppEntry(it.label, it.component, it.component, 0) }
+        val entries = catalog().entries
+        val asApps = entries.map { AppEntry(it.name, it.provider.component, it.provider.component, 0) }
         val matches = AppMatcher.match(name, asApps)
-        val chosen = (matches.filter { it.rank == MatchRank.EXACT }.singleOrNull() ?: matches.singleOrNull())
-            ?: return WidgetStep.Failed(Messages.widgetNotFound(name) + " " + Messages.widgetChoices(providers.map { it.label }))
-        val provider = providers[asApps.indexOf(chosen.entry)]
+        val chosen = matches.filter { it.rank == MatchRank.EXACT }.singleOrNull() ?: matches.singleOrNull()
+        if (chosen != null) return addEntry(entries[asApps.indexOf(chosen.entry)])
+        if (matches.isEmpty()) return WidgetStep.Failed(Messages.widgetNotFound(name), entries)
+        val candidates = matches.map { entries[asApps.indexOf(it.entry)] }.sortedBy { it.number }
+        return WidgetStep.Failed(Messages.widgetAmbiguous(name), candidates)
+    }
+
+    /** Starts the add flow for [entry], taken from [catalog] just now. */
+    fun addEntry(entry: CatalogEntry): WidgetStep {
         val id = host.allocate()
-        pending[id] = provider
-        return if (host.bindIfAllowed(id, provider.component)) afterBind(id) else WidgetStep.AskBind(id, provider.component)
+        pending[id] = entry
+        return if (host.bindIfAllowed(id, entry.provider.component)) afterBind(id) else WidgetStep.AskBind(id, entry.provider.component)
     }
 
     fun onBindResult(appWidgetId: Int, granted: Boolean): WidgetStep =
@@ -138,9 +142,9 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
     private fun afterBind(id: Int): WidgetStep = if (host.needsConfigure(id)) WidgetStep.AskConfigure(id) else commit(id)
 
     private fun commit(id: Int): WidgetStep {
-        val provider = pending.remove(id) ?: return abandon(id, Messages.WIDGET_CANCELLED)
-        val saved = save(store.board.add(WidgetSlot(id, provider.component, provider.heightDp)))
-        val line = Messages.widgetAdded(provider.label)
+        val entry = pending.remove(id) ?: return abandon(id, Messages.WIDGET_CANCELLED)
+        val saved = save(store.board.add(WidgetSlot(id, entry.provider.component, entry.provider.heightDp)))
+        val line = Messages.widgetAdded(entry.fullName)
         return WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
     }
 

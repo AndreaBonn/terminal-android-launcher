@@ -56,7 +56,9 @@ class WidgetCommandTest {
 
     @Test
     fun aggiungi_withoutName_listsTheAvailableWidgets() {
-        assertEquals(listOf("disponibili: Orologio"), run("widget aggiungi", FakeHost(allowed = true, configure = false)).texts())
+        val reply = run("widget aggiungi", FakeHost(allowed = true, configure = false))
+        assertEquals(listOf(Messages.WIDGETS_ADD_GUIDE, "1  Orologio"), reply.texts())
+        assertEquals(LineAction("widget aggiungi 1", true, "Orologio"), reply.lines[1].action)
     }
 
     @Test
@@ -170,5 +172,111 @@ class WidgetCommandTest {
         store.board = WidgetBoard(listOf(WidgetSlot(1, "com.weather/.WeatherWidgetProvider", 60)))
         val texts = run("widget rimuovi", ListHost(emptyList())).texts()
         assertEquals(listOf(Messages.WIDGETS_REMOVE_GUIDE, "1  widget non più installato (com.weather)"), texts)
+    }
+
+    private class SampleHost(val allowed: Boolean = true) : WidgetHost {
+        private var next = 1
+        override fun providers() = listOf(
+            WidgetProvider("Ricerca", "g/.SearchWide", 60, appLabel = "Google", cells = "4x1"),
+            WidgetProvider("Orologio", "clock/.Digital", 120, appLabel = "Orologio", cells = "2x2"),
+            WidgetProvider("Meteo", "g/.Weather", 120, appLabel = "Google", cells = "2x2"),
+            WidgetProvider("Ricerca", "g/.SearchSmall", 60, appLabel = "Google", cells = "2x1"),
+        )
+        override fun allocate() = next++
+        override fun bindIfAllowed(id: Int, provider: String) = allowed
+        override fun needsConfigure(id: Int) = false
+        override fun delete(id: Int) = Unit
+        override fun isGone(slot: WidgetSlot) = false
+        override fun hostedIds() = emptySet<Int>()
+    }
+
+    private val sampleList = listOf(
+        "tocca un widget per aggiungerlo, o scrivi widget aggiungi <n>",
+        "Google",
+        "  1  Meteo",
+        "  2  Ricerca 2x1",
+        "  3  Ricerca 4x1",
+        "Orologio",
+        "  4  Orologio",
+    )
+
+    @Test
+    fun aggiungi_withoutName_printsTheGroupedNumberedList() {
+        val reply = run("widget aggiungi", SampleHost())
+        assertEquals(sampleList, reply.texts())
+        assertEquals(
+            listOf(null, null, LineAction("widget aggiungi 1", true, "Meteo (Google)"), LineAction("widget aggiungi 2", true, "Ricerca 2x1 (Google)"),
+                LineAction("widget aggiungi 3", true, "Ricerca 4x1 (Google)"), null, LineAction("widget aggiungi 4", true, "Orologio")),
+            reply.actions(),
+        )
+    }
+
+    @Test
+    fun aggiungi_number_namesTheWidgetBeforeTheBindScreen() {
+        val reply = run("widget aggiungi 1", SampleHost(allowed = false))
+        assertEquals(listOf("aggiungo: Meteo (Google)"), reply.texts())
+        assertEquals(SystemScreen.WidgetBind(1, "g/.Weather"), reply.request().screen)
+    }
+
+    @Test
+    fun aggiungi_number_addsAtOnceWhenTheBindIsAllowed() {
+        val reply = run("widget aggiungi 3", SampleHost())
+        assertEquals(listOf("aggiungo: Ricerca 4x1 (Google)", "widget aggiunto: Ricerca 4x1 (Google)"), reply.texts())
+        assertEquals("g/.SearchWide", store.board.slots.single().provider)
+    }
+
+    @Test
+    fun aggiungi_numberOutOfRange_showsTheRange() {
+        val reply = run("widget aggiungi 99", SampleHost())
+        assertEquals(listOf("nessun widget numero 99 (1-4)") + sampleList, reply.texts())
+        assertEquals(LineKind.ERROR, reply.lines.first().kind)
+        assertEquals(null, reply.effect)
+        assertEquals(0, store.board.slots.size)
+    }
+
+    @Test
+    fun aggiungi_zero_isOutOfRange() {
+        assertEquals("nessun widget numero 0 (1-4)", run("widget aggiungi 0", SampleHost()).texts().first())
+    }
+
+    @Test
+    fun aggiungi_aLabelEqualToTheNumber_winsOverThePosition() {
+        val host = object : WidgetHost by SampleHost() {
+            override fun providers() = listOf(
+                WidgetProvider("Meteo", "g/.Weather", 120, appLabel = "Google", cells = "2x2"),
+                WidgetProvider("2", "num/.Two", 60, appLabel = "Numeri", cells = "1x1"),
+            )
+        }
+        run("widget aggiungi 2", host)
+        assertEquals("num/.Two", store.board.slots.single().provider)
+        store.board = WidgetBoard()
+        run("widget aggiungi 1", host)
+        assertEquals("g/.Weather", store.board.slots.single().provider)
+    }
+
+    @Test
+    fun aggiungi_ambiguousName_listsOnlyTheCandidatesWithTheirFullListNumbers() {
+        val reply = run("widget aggiungi ricerca", SampleHost())
+        assertEquals(
+            listOf(
+                Messages.widgetAmbiguous("ricerca"), Messages.WIDGETS_ADD_GUIDE,
+                "Google", "  2  Ricerca 2x1", "  3  Ricerca 4x1",
+            ),
+            reply.texts(),
+        )
+        assertEquals(LineAction("widget aggiungi 3", true, "Ricerca 4x1 (Google)"), reply.lines.last().action)
+        assertEquals(LineKind.ERROR, reply.lines.first().kind)
+    }
+
+    @Test
+    fun aggiungi_unknownName_listsTheWholeListInsteadOfCommas() {
+        val reply = run("widget aggiungi xyz", SampleHost())
+        assertEquals(listOf(Messages.widgetNotFound("xyz")) + sampleList, reply.texts())
+    }
+
+    @Test
+    fun aggiungi_name_withSize_picksThatWidget() {
+        run("widget aggiungi ricerca 2x1", SampleHost())
+        assertEquals("g/.SearchSmall", store.board.slots.single().provider)
     }
 }
