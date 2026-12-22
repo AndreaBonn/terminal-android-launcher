@@ -34,6 +34,7 @@ object CommandParser {
         CommandNames.TIMER to { args -> Command.Timer(restOf(args)) },
         CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
+        CommandNames.AGENDA to { args -> Command.Agenda.takeIf { args.isEmpty() } },
         CommandNames.NOTIFICATIONS to { args -> parseNotifications(args)?.let(Command::Notifications) },
         CommandNames.REMOVE to { args -> Command.Remove(parseAlert(args)) },
     ) + ContactKind.entries.associate { kind -> kind.word to { args: List<String> -> Command.Reach(kind, restOf(args)) } }

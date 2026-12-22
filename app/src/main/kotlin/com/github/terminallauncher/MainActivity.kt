@@ -11,7 +11,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,6 +25,7 @@ import com.github.terminallauncher.platform.NotificationRowsListener
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.areSystemAnimationsEnabled
 import com.github.terminallauncher.platform.statusFlow
+import com.github.terminallauncher.ui.AgendaView
 import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.AppIcons
 import com.github.terminallauncher.ui.LocalAppIcons
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
 
 class MainActivity : ComponentActivity() {
     private val launcherApp get() = application as TerminalLauncherApp
@@ -47,6 +51,11 @@ class MainActivity : ComponentActivity() {
     private val readContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // The command that asked runs again only once the names are loaded, off the main thread
         launcherApp.contacts.refresh { viewModel.onSystemResult(granted) }
+    }
+
+    private val readCalendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Same as the contacts: `agenda` runs again once the events are loaded, off the main thread
+        launcherApp.calendar.refresh { viewModel.onSystemResult(granted) }
     }
 
     private val recordAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -68,9 +77,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val snapshot by status.collectAsStateWithLifecycle(initialValue = null)
             val line = snapshot?.let { StatusFormat.format(it.now, it.battery, it.nextAlarm) }
+            val agenda = nextEventView(snapshot?.now)
             val icons = AppIcons(cached = launcherApp.icons::cached, load = launcherApp.icons::load)
             CompositionLocalProvider(LocalWidgetViews provides widgetHost::createView, LocalAppIcons provides icons) {
-                TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line, notifications = notifications)
+                TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line, notifications = notifications, agenda = agenda)
             }
         }
         lifecycleScope.launch {
@@ -86,12 +96,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * The calendar for the next-event line, read again when a load ends and at each minute of [now] (the line moves on
+     * as events end); the window is loaded again when the hour changes, so an event 48 hours away shows up in time.
+     */
+    @Composable
+    private fun nextEventView(now: LocalDateTime?): AgendaView? {
+        val loads by launcherApp.calendar.loads.collectAsStateWithLifecycle()
+        LaunchedEffect(now?.hour) { launcherApp.calendar.refresh() }
+        if (now == null || loads == 0) return null
+        return AgendaView(launcherApp.calendar.events(), now)
+    }
+
     private fun openSystemScreen(screen: SystemScreen) {
         viewModel.onSystemScreenOpened()
         val opened = when (screen) {
             is SystemScreen.WidgetBind -> launchBind(screen)
             is SystemScreen.WidgetConfigure -> widgetHost.startConfigure(this, screen.appWidgetId, REQUEST_CONFIGURE)
             SystemScreen.ContactsPermission -> { readContacts.launch(Manifest.permission.READ_CONTACTS); true }
+            SystemScreen.CalendarPermission -> { readCalendar.launch(Manifest.permission.READ_CALENDAR); true }
         }
         // A screen that cannot open counts as a refusal: the flow frees its widget id instead of waiting forever
         if (!opened) viewModel.onSystemResult(false)
@@ -115,6 +138,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // A permission changed from the system settings while away shows up here
         launcherApp.contacts.refresh()
+        launcherApp.calendar.refresh()
         catalog.start()
         widgetHost.startListening()
         // A model downloaded or removed while the launcher was in the background shows at the next `voce`

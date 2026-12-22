@@ -9,3 +9,5 @@ com.github.terminallauncher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 com.android.alarm.permission.SET_ALARM
 # Contact names for chiama, sms, whatsapp, telegram, signal: runtime permission asked at the first command with a name (A20, I8: read-only)
 android.permission.READ_CONTACTS
+# Calendar events for `agenda` and the next-event line: runtime permission asked at the first `agenda` (O17, read-only: no WRITE_CALENDAR)
+android.permission.READ_CALENDAR

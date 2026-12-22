@@ -63,6 +63,7 @@ fun TerminalScreen(
     clock: () -> LocalTime = LocalTime::now,
     status: String? = null,
     notifications: NotificationController? = null,
+    agenda: AgendaView? = null,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val theme = Themes.byName(settings.theme) ?: Themes.DEFAULT
@@ -75,7 +76,7 @@ fun TerminalScreen(
     }
     val prompt = PromptFormat.render(settings.prompt, now, settings.user, viewModel.host)
     CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) {
-        TerminalContent(viewModel, prompt, animationsEnabled, status, notifications)
+        TerminalContent(viewModel, prompt, animationsEnabled, status, notifications, agenda)
     }
 }
 
@@ -86,6 +87,7 @@ private fun TerminalContent(
     animationsEnabled: Boolean,
     status: String?,
     notifications: NotificationController?,
+    agenda: AgendaView?,
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val colors = TerminalPalette.current
@@ -98,20 +100,21 @@ private fun TerminalContent(
     Box(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
         Pages(
             viewModel, PagesView(ui.widgetsVisible, animationsEnabled),
-            terminal = { TerminalPage(viewModel, ui, TerminalLook(prompt, animationsEnabled, status), notifications) },
+            terminal = { TerminalPage(viewModel, ui, TerminalLook(prompt, animationsEnabled, status, agenda), notifications) },
             widgets = { WidgetPane(ui.widgetSlots) },
         )
     }
 }
 
-/** How the terminal page is dressed: the rendered prompt, whether the cursor may blink, the status line. */
-private data class TerminalLook(val prompt: String, val animationsEnabled: Boolean, val status: String?)
+/** How the terminal page is dressed: the rendered prompt, whether the cursor may blink, the status line, the next event. */
+private data class TerminalLook(val prompt: String, val animationsEnabled: Boolean, val status: String?, val agenda: AgendaView?)
 
 @Composable
 private fun TerminalPage(viewModel: TerminalViewModel, ui: TerminalUiState, look: TerminalLook, notifications: NotificationController?) {
     Column(Modifier.fillMaxSize()) {
         StatusLine(look.status)
         notifications?.let { NotificationBandHost(it) { outcome -> NotificationCommands.failure(outcome)?.let { viewModel.report(Reply.error(it)) } } }
+        look.agenda?.let { AgendaLine(it) }
         if (ui.booting) BootTyping(viewModel::finishBoot)
         Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
         SuggestionRow(ui.chips.ifEmpty { ui.suggestions.map { Chip(it) } }, viewModel::tapChip)

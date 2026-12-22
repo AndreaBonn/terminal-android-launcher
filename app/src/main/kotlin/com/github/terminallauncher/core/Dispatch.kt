@@ -1,5 +1,7 @@
 package com.github.terminallauncher.core
 
+import java.time.LocalDateTime
+
 /** Opens an app and returns the line to print (implemented by platform/AppLauncher). */
 fun interface AppOpener {
     fun open(app: AppEntry): TerminalLine
@@ -22,6 +24,8 @@ data class Services(
     val notifications: NotificationAccess = NotificationAccess.None,
     val notificationList: NotificationList = NotificationList(),
     val usage: UsageBook = UsageBook(),
+    val calendar: CalendarDirectory = CalendarDirectory.None,
+    val clock: () -> LocalDateTime = LocalDateTime::now,
 )
 
 /**
@@ -76,6 +80,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Notifications -> NotificationCommands.reply(command.action, services.notifications, services.notificationList)
         is Command.Remove -> NotificationCommands.remove(command.action, services.notifications, services.notificationList)
         Command.Voice -> VoiceCommands.reply(services.voice)
+        Command.Agenda -> AgendaCommands.reply(services.calendar, services.clock)
         Command.SysInfo -> services.systemInfo?.let { Reply.text(*formatSystemFacts(it.read()).toTypedArray()) }
             ?: Reply.error("informazioni di sistema non disponibili")
     }

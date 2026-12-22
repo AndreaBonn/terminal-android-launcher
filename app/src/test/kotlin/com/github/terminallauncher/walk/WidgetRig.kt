@@ -133,7 +133,7 @@ class WidgetRig {
     fun awaitedIds(): Set<Int> = listOfNotNull(vm.ui.value.systemScreen, onScreen).mapNotNull(::idOf).toSet()
 
     private fun idOf(screen: SystemScreen): Int? = when (screen) {
-        SystemScreen.ContactsPermission -> null
+        SystemScreen.ContactsPermission, SystemScreen.CalendarPermission -> null
         is SystemScreen.WidgetBind -> screen.appWidgetId
         is SystemScreen.WidgetConfigure -> screen.appWidgetId
     }
@@ -143,5 +143,6 @@ fun SystemScreen?.kind(): String? = when (this) {
     is SystemScreen.WidgetBind -> "bind"
     is SystemScreen.WidgetConfigure -> "configure"
     SystemScreen.ContactsPermission -> "contacts"
+    SystemScreen.CalendarPermission -> "calendar"
     null -> null
 }

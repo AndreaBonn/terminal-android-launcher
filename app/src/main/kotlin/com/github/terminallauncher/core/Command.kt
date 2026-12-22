@@ -99,6 +99,9 @@ sealed interface Command {
     /** `rm`: [action] is null when the words after it are not `alert [n|tutto]`, and the reply is the usage. */
     data class Remove(val action: AlertAction?) : ToolCommand
     data object Voice : ToolCommand
+
+    /** `agenda`: the events of the next 48 hours. */
+    data object Agenda : ToolCommand
     data object Empty : Command
 
     /** Commands that act on the phone or the launcher's settings; the dispatcher routes them as one group. */
@@ -141,6 +144,7 @@ object CommandNames {
     const val TIMER = "timer"
     const val ALARM = "sveglia"
     const val VOICE = "voce"
+    const val AGENDA = "agenda"
     const val CALL = "chiama"
     const val SMS = "sms"
     const val WHATSAPP = "whatsapp"
@@ -182,6 +186,6 @@ object CommandNames {
         OPEN, APPS, HELP, CLEAR, HISTORY, FAVORITES, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, USER, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
         CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX, NOTIFICATIONS,
-        REMOVE,
+        REMOVE, AGENDA,
     ) + SYNONYMS.keys
 }

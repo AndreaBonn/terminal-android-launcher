@@ -53,6 +53,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         contactActions = systemIntents,
         notifications = AndroidNotificationAccess(app, app.notificationOpener, app.notificationOpener, systemIntents),
         usage = usage,
+        calendar = app.calendar,
     )
     val extras = TerminalExtras(
         aliasNames = { aliases.book.entries.keys.toList() },

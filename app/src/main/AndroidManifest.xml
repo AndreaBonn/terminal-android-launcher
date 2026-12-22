@@ -13,6 +13,9 @@
     <!-- Contact names for `chiama`, `sms` and the chat commands: read-only, asked at the first command with a name -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- Calendar events for `agenda` and the next-event line: read-only, asked at the first `agenda` -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

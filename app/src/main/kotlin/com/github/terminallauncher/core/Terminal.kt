@@ -15,6 +15,9 @@ sealed interface SystemScreen {
 
     /** The runtime permission dialog for READ_CONTACTS, asked at the first command that uses a name. */
     data object ContactsPermission : SystemScreen
+
+    /** The runtime permission dialog for READ_CALENDAR, asked at the first `agenda`. */
+    data object CalendarPermission : SystemScreen
 }
 
 /** Something a reply asks the screen to do besides printing. */
