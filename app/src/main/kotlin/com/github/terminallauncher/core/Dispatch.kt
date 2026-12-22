@@ -16,6 +16,7 @@ data class Services(
     val widgets: WidgetController,
     val vpn: VpnControl,
     val voice: VoiceProbe = VoiceProbe { null },
+    val systemInfo: SystemInfoSource? = null,
 )
 
 /**
@@ -27,6 +28,10 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
     private val system get() = services.system
 
     override fun handle(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
+        is Command.Calculate -> when (val result = Calculator.calculate(command.expression)) {
+            is CalcResult.Value -> Reply.text("= ${result.formatted()}")
+            is CalcResult.Error -> Reply.error(result.message)
+        }
         Command.Empty -> Reply()
         Command.Clear -> Reply(clearScreen = true)
         is Command.ListApps -> listApps(command.filter)
@@ -51,6 +56,8 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Widget -> WidgetCommands.reply(command.action, services.widgets)
         is Command.Vpn -> VpnCommands.reply(command, apps(), opener, services.vpn)
         Command.Voice -> VoiceCommands.reply(services.voice)
+        Command.SysInfo -> services.systemInfo?.let { Reply.text(*formatSystemFacts(it.read()).toTypedArray()) }
+            ?: Reply.error("informazioni di sistema non disponibili")
     }
 
     /** Commands are matched first by the parser; then an alias with this exact name; then an app. */

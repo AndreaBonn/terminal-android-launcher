@@ -15,6 +15,8 @@ sealed interface WidgetAction {
 /** A parsed input line. User-facing command names live in [CommandNames]. */
 sealed interface Command {
     data class Open(val query: String) : Command
+    data class Calculate(val expression: String) : Command
+    data object SysInfo : ToolCommand
     /** `app [filtro]` / `ls [filtro]`: every app, or those whose name or package contains [filter]. */
     data class ListApps(val filter: String?) : Command
     data class Help(val topic: String?) : Command
@@ -52,6 +54,8 @@ sealed interface Command {
 
 /** Every command word in one place, so aliases and completion can tell commands from app names. */
 object CommandNames {
+    const val CALC = "calc"
+    const val SYSINFO = "sysinfo"
     const val OPEN = "apri"
     const val APPS = "app"
     const val HELP = "aiuto"
@@ -98,6 +102,6 @@ object CommandNames {
 
     val ALL: List<String> = listOf(
         OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
-        UNALIAS, SHORTCUT, WIDGET, VPN, VOICE,
+        UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO,
     ) + SYNONYMS.keys
 }

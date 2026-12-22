@@ -18,7 +18,7 @@ class CompletionTest {
     fun complete_sharedPrefix_extendsToLongestCommonPrefix() {
         val result = Completer.complete("cal", apps)
         assertEquals("calc", result.text)
-        assertEquals(listOf("Calcio Live", "Calcolatrice"), result.candidates)
+        assertEquals(listOf("calc", "Calcio Live", "Calcolatrice"), result.candidates)
     }
 
     @Test

@@ -7,6 +7,8 @@ object CommandParser {
     private const val ALIAS_SEPARATOR = '='
 
     private val table: Map<String, (List<String>) -> Command?> = mapOf(
+        CommandNames.CALC to { args -> restOf(args)?.let(Command::Calculate) ?: Command.Open(CommandNames.CALC) },
+        CommandNames.SYSINFO to { args -> Command.SysInfo.takeIf { args.isEmpty() } },
         CommandNames.OPEN to { args -> restOf(args)?.let(Command::Open) },
         CommandNames.APPS to { args -> Command.ListApps(restOf(args)) },
         CommandNames.HELP to { args -> Command.Help(restOf(args)?.lowercase()) },

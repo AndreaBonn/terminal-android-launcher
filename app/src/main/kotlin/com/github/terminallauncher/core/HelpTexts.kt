@@ -18,6 +18,8 @@ object HelpTexts {
         "  widget [aggiungi <nome>|rimuovi <n>|pulisci]  pannello dei widget",
         "  vpn [su|giu|nord] Tailscale accesa o spenta, NordVPN aperta",
         "  voce              quale riconoscimento vocale usa il microfono",
+        "  calc <espressione>  calcola un’espressione",
+        "  sysinfo           informazioni di sistema",
         "  cronologia (history) [pulisci]  ultimi 30 comandi; pulisci li cancella anche dal telefono",
         "  pulisci (clear)   svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",
