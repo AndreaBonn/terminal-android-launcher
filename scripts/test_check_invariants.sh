@@ -48,6 +48,41 @@ printf '\nContactsContract\n' > "$root/platform/ContactSource.kt"
 printf '\nContactsContract\n' > "$root/platform/SystemIntents.kt"
 bash "$checker" "$root"
 rm "$root/platform/ContactSource.kt" "$root/platform/SystemIntents.kt"
+# I6: the notification tap lives in platform/NotificationOpener.kt only
+for symbol in PendingIntent contentIntent cancelNotification; do
+  for dir in ui platform core; do
+    mkdir -p "$root/$dir"
+    printf '\nfun probe() { x.%s }\n' "$symbol" > "$root/$dir/Violation.kt"
+    expect_failure "$symbol in $dir/"
+    rm "$root/$dir/Violation.kt"
+  done
+  mkdir -p "$root/platform"
+  printf '\nfun probe() { x.%s }\n' "$symbol" > "$root/platform/NotificationOpener.kt"
+  bash "$checker" "$root"
+  rm "$root/platform/NotificationOpener.kt"
+done
+# A comment or a string naming them is not a use
+printf '\n// PendingIntent contentIntent cancelNotification\nval note = "RemoteInput EXTRA_TEXT"\n' > "$root/ui/Comment.kt"
+bash "$checker" "$root"
+rm "$root/ui/Comment.kt"
+# I6/I7: no reply, no message text, no delete intent, anywhere (not even in the opener)
+for symbol in RemoteInput EXTRA_TEXT EXTRA_BIG_TEXT EXTRA_TEXT_LINES deleteIntent; do
+  for file in platform/Violation.kt platform/NotificationOpener.kt; do
+    printf '\nfun probe() { x.%s }\n' "$symbol" > "$root/$file"
+    expect_failure "$symbol in $file"
+    rm "$root/$file"
+  done
+done
+# I7: nothing named Notification*.kt touches FileStore, in any directory
+for file in platform/NotificationX.kt ui/NotificationBandProbe.kt core/NotificationRowsProbe.kt; do
+  printf '\nfun probe() { FileStore(dir) }\n' > "$root/$file"
+  expect_failure "FileStore in $file"
+  rm "$root/$file"
+done
+# FileStore outside Notification*.kt stays allowed (settings, history)
+printf '\nfun probe() { FileStore(dir) }\n' > "$root/platform/Repository.kt"
+bash "$checker" "$root"
+rm "$root/platform/Repository.kt"
 launcher="$root/com/github/terminallauncher/platform/AppLauncher.kt"
 # Source roots may include a package path before platform.
 sed -i 's/startMainActivity(/removedLaunch(/g' "$launcher"

@@ -1,0 +1,82 @@
+package com.github.terminallauncher.core
+
+/** What a tap on a notification did: [GONE] when it is no longer there or can no longer be opened. */
+enum class OpenOutcome { OPENED, GONE, NO_ACCESS }
+
+/** Sends the tap of one notification, found by its key. Implemented by platform/NotificationOpener (I6). */
+fun interface NotificationOpening {
+    fun open(key: String): OpenOutcome
+}
+
+/** What the `notifiche` command needs from the phone. */
+interface NotificationAccess : NotificationOpening {
+    fun isGranted(): Boolean
+
+    /** The rows of the band as of now. */
+    fun rows(): List<NotificationRow>
+
+    /** Opens the system page where the user turns the access on or off; false when no page answers. */
+    fun openAccessSettings(): Boolean
+
+    object None : NotificationAccess {
+        override fun isGranted() = false
+        override fun rows(): List<NotificationRow> = emptyList()
+        override fun open(key: String) = OpenOutcome.GONE
+        override fun openAccessSettings() = false
+    }
+}
+
+/** `notifiche`, `notifiche <n>` and `notifiche accesso` (assets/plan.md, fase 15). Nothing here reads message text (I7). */
+/** The rows `notifiche` printed last: `notifiche <n>` counts on this list, not on whatever the band shows by then. */
+class NotificationList {
+    var rows: List<NotificationRow> = emptyList()
+}
+
+object NotificationCommands {
+    const val NOT_GRANTED = "accesso alle notifiche non attivo: notifiche accesso"
+    const val GONE = "notifica non più disponibile"
+    const val OUT_OF_LIST = "numero fuori elenco"
+    private const val GRANTED = "accesso alle notifiche attivo"
+    private const val NONE = "nessuna notifica"
+    private const val OPENING_SETTINGS = "apro le impostazioni dell'accesso alle notifiche"
+    private const val UNAVAILABLE = "questa azione non è disponibile su questo telefono"
+
+    /** The line for a tap that opened nothing; null when it opened. */
+    fun failure(outcome: OpenOutcome): String? = when (outcome) {
+        OpenOutcome.OPENED -> null
+        OpenOutcome.GONE -> GONE
+        OpenOutcome.NO_ACCESS -> NOT_GRANTED
+    }
+
+    fun reply(action: NotificationAction, access: NotificationAccess, memory: NotificationList = NotificationList()): Reply = when (action) {
+        NotificationAction.Access ->
+            if (access.openAccessSettings()) Reply.text(OPENING_SETTINGS) else Reply.error(UNAVAILABLE)
+        NotificationAction.List -> if (access.isGranted()) list(access.rows(), memory) else Reply.error(NOT_GRANTED)
+        is NotificationAction.Open -> if (access.isGranted()) open(action.number, access, memory) else Reply.error(NOT_GRANTED)
+    }
+
+    /** Prints the rows and remembers them: the numbers on screen are the numbers `notifiche <n>` will count on. */
+    private fun list(rows: List<NotificationRow>, memory: NotificationList): Reply {
+        memory.rows = rows.filter { it.keys.isNotEmpty() }
+        if (rows.isEmpty()) return Reply.text(GRANTED, NONE)
+        var number = 0
+        val lines = rows.map { row -> if (row.keys.isEmpty()) row.text else "${++number}  ${row.text}" }
+        return Reply.text(GRANTED, *lines.toTypedArray())
+    }
+
+    /**
+     * The number refers to the last printed list. A row stands for one or more notifications: the newest still
+     * there opens; when none is, the row is gone, and no other notification is opened in its place.
+     */
+    private fun open(number: Int, access: NotificationAccess, memory: NotificationList): Reply {
+        val row = memory.rows.getOrNull(number - 1) ?: return Reply.error(OUT_OF_LIST)
+        for (key in row.keys) {
+            when (access.open(key)) {
+                OpenOutcome.OPENED -> return Reply.text("apro ${row.text}")
+                OpenOutcome.NO_ACCESS -> return Reply.error(NOT_GRANTED)
+                OpenOutcome.GONE -> Unit
+            }
+        }
+        return Reply.error(GONE)
+    }
+}

@@ -18,7 +18,7 @@ data class NotificationFact(
 )
 
 /** One line of the band: [keys] are the notifications it stands for, empty for the `+N altre` line. */
-data class NotificationRow(val text: String, val keys: List<String>)
+data class NotificationRow(val text: String, val keys: List<String>, val description: String = text)
 
 /**
  * Turns the active notifications into the lines of the band under the status line (A17, A18): conversations and
@@ -28,6 +28,7 @@ object NotificationRows {
     const val MAX_ROWS = 4
     private const val MISSED_CALL = "missed_call"
     private const val MISSED_CALL_LABEL = "⚠"
+    private const val MISSED_CALL_NAME = "chiamata persa"
     private const val UNKNOWN_NAME = "sconosciuto"
     private const val ELLIPSIS = "…"
     private const val LABEL_LENGTH = 2
@@ -85,6 +86,8 @@ object NotificationRows {
         val suffix = if (count > 1) " ($count)" else ""
         val room = columns - prefix.length - suffix.length
         val name = if (group.name.length > room && room > 1) group.name.take(room - 1) + ELLIPSIS else group.name
-        return NotificationRow(prefix + name + suffix, group.facts.map { it.key })
+        val app = if (group.label == MISSED_CALL_LABEL) MISSED_CALL_NAME else group.facts.first().appLabel
+        val newestFirst = group.facts.sortedByDescending { it.postTime }
+        return NotificationRow(prefix + name + suffix, newestFirst.map { it.key }, "$app ${group.name}$suffix")
     }
 }

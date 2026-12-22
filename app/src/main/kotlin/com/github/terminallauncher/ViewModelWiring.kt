@@ -9,6 +9,7 @@ import com.github.terminallauncher.core.Services
 import com.github.terminallauncher.core.VoiceHints
 import com.github.terminallauncher.core.WidgetController
 import com.github.terminallauncher.platform.AliasRepository
+import com.github.terminallauncher.platform.AndroidNotificationAccess
 import com.github.terminallauncher.platform.AndroidSystemInfoSource
 import com.github.terminallauncher.platform.AndroidVoiceRecognizer
 import com.github.terminallauncher.platform.AndroidWidgetHost
@@ -45,6 +46,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         systemInfo = AndroidSystemInfoSource(app),
         contacts = app.contacts,
         contactActions = systemIntents,
+        notifications = AndroidNotificationAccess(app, app.notificationOpener, systemIntents),
     )
     val extras = TerminalExtras(
         aliasNames = { aliases.book.entries.keys.toList() },

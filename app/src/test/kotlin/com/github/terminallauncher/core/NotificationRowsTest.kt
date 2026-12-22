@@ -84,6 +84,20 @@ class NotificationRowsTest {
     }
 
     @Test
+    fun rowKeys_listTheNewestNotificationFirst() {
+        val rows = NotificationRows.build(listOf(fact(key = "old", time = 1), fact(key = "new", time = 9), fact(key = "mid", time = 5)), 40)
+        assertEquals(listOf("new", "mid", "old"), rows.single().keys)
+    }
+
+    @Test
+    fun rowDescription_spellsTheAppOutInsteadOfTheCode() {
+        assertEquals("WhatsApp Kasia (2)", NotificationRows.build(listOf(fact(messages = 2)), 40).single().description)
+        val call = fact(pkg = "com.google.android.dialer", label = "Phone", title = "Mamma", category = "missed_call", conversation = false)
+        assertEquals("chiamata persa Mamma", NotificationRows.build(listOf(call), 40).single().description)
+        assertEquals("+1 altre", NotificationRows.build(List(5) { fact(key = "k$it", title = "T$it", time = it.toLong()) }, 40).last().description)
+    }
+
+    @Test
     fun sameTitleInDifferentProfilesOrApps_staysApart() {
         val rows = texts(fact(key = "a"), fact(key = "b", profile = 10, time = 2), fact(key = "c", pkg = "org.telegram.messenger", label = "Telegram", time = 3))
         assertEquals(3, rows.size)

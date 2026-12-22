@@ -51,6 +51,15 @@ class SystemIntentsTest {
     }
 
     @Test
+    fun notificationAccess_opensTheListenerPageOfSettings() {
+        assertTrue(system.openNotificationAccess())
+        assertTrue(topActivity(), awaitTop("com.android.settings"))
+        // The detail page is the one addressed to a single listener, not the list of all of them
+        val dump = shell("dumpsys activity activities")
+        assertTrue("not the detail page", dump.contains("NotificationAccessDetailsActivity"))
+    }
+
+    @Test
     fun appInfo_chrome_opensItsDetailsPage() {
         val chrome = AppEntry("Chrome", "com.android.chrome", "com.google.android.apps.chrome.Main", 0)
         assertTrue(system.appInfo(chrome))

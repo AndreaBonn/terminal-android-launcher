@@ -32,6 +32,7 @@ object CommandParser {
         CommandNames.TIMER to { args -> Command.Timer(restOf(args)) },
         CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
+        CommandNames.NOTIFICATIONS to { args -> parseNotifications(args)?.let(Command::Notifications) },
     ) + ContactKind.entries.associate { kind -> kind.word to { args: List<String> -> Command.Reach(kind, restOf(args)) } }
 
     /** Each synonym acts as its target; `history` also takes the English `clear`, `cronologia clear` stays unknown. */
@@ -113,6 +114,13 @@ object CommandParser {
             CommandNames.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
             else -> null
         }
+    }
+
+    private fun parseNotifications(args: List<String>): NotificationAction? = when {
+        args.isEmpty() -> NotificationAction.List
+        args.size != 1 -> null
+        args[0].lowercase() == CommandNames.NOTIFICATIONS_ACCESS -> NotificationAction.Access
+        else -> args[0].toIntOrNull()?.takeIf { it > 0 }?.let(NotificationAction::Open)
     }
 
     private fun parseHistory(word: String?, clearWords: Set<String>): Command? = when {

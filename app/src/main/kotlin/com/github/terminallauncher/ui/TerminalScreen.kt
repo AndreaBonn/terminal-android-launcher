@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import java.time.LocalTime
+import com.github.terminallauncher.core.NotificationCommands
 import com.github.terminallauncher.core.PromptFormat
+import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.TerminalLine
 import com.github.terminallauncher.core.Themes
@@ -59,6 +61,7 @@ fun TerminalScreen(
     animationsEnabled: Boolean = true,
     clock: () -> LocalTime = LocalTime::now,
     status: String? = null,
+    notifications: NotificationController? = null,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val theme = Themes.byName(settings.theme) ?: Themes.DEFAULT
@@ -71,12 +74,18 @@ fun TerminalScreen(
     }
     val prompt = PromptFormat.render(settings.prompt, now)
     CompositionLocalProvider(TerminalPalette provides colorsOf(theme)) {
-        TerminalContent(viewModel, prompt, animationsEnabled, status)
+        TerminalContent(viewModel, prompt, animationsEnabled, status, notifications)
     }
 }
 
 @Composable
-private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animationsEnabled: Boolean, status: String?) {
+private fun TerminalContent(
+    viewModel: TerminalViewModel,
+    prompt: String,
+    animationsEnabled: Boolean,
+    status: String?,
+    notifications: NotificationController?,
+) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val colors = TerminalPalette.current
     LaunchedEffect(Unit) {
@@ -89,6 +98,7 @@ private fun TerminalContent(viewModel: TerminalViewModel, prompt: String, animat
         val paneMax = maxHeight / 2
         Column(Modifier.fillMaxSize()) {
             StatusLine(status)
+            notifications?.let { NotificationBandHost(it) { outcome -> NotificationCommands.failure(outcome)?.let { viewModel.report(Reply.error(it)) } } }
             if (ui.booting) BootTyping(viewModel::finishBoot)
             Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
             WidgetPane(ui.widgetsVisible, ui.widgetSlots, paneMax)

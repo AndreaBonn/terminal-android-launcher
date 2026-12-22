@@ -28,6 +28,7 @@ object HelpTexts {
         "  chi <nome>        numeri ed email del contatto",
         "  gmail|protonmail|outlook <nome> [n]  apre la bozza di email al contatto, non la invia",
         "  slack|webex       apre l'app (non aprono chat per nome)",
+        "  notifiche [n|accesso]  conversazioni in attesa; n apre la n-esima",
         "  timer [10m|1h30m]  avvia un timer (max 24 h)",
         "  sveglia [7:30]    imposta una sveglia",
         "  cronologia (history) [pulisci]  ultimi 30 comandi; pulisci li cancella anche dal telefono",
@@ -63,11 +64,22 @@ object HelpTexts {
         "funzionano solo con Terminal Launcher come Home (impostazioni home)",
     )
 
+    val NOTIFICATIONS = listOf(
+        "notifiche: sotto la riga di stato, una riga per conversazione o chiamata persa",
+        "  notifiche           stato dell'accesso e righe numerate",
+        "  notifiche <n>       apre la notifica della riga n, come dalla tendina",
+        "  notifiche accesso   apre la pagina di sistema dove si attiva l'accesso",
+        "il launcher legge titolo e mittente, mai il testo dei messaggi, e non scrive niente su file",
+        "se l'accesso risulta grigio nella pagina di sistema: impostazioni con restrizioni",
+        "  info terminal launcher, menu con i tre puntini, consenti impostazioni con restrizioni",
+    )
+
     fun page(topic: String?): List<String>? = when (topic) {
         null -> GENERAL
         SYSTEM_TOPIC -> SYSTEM
         LICENSES_TOPIC -> LICENSES
         CommandNames.SHORTCUT -> SHORTCUTS
+        CommandNames.NOTIFICATIONS -> NOTIFICATIONS
         else -> null
     }
 

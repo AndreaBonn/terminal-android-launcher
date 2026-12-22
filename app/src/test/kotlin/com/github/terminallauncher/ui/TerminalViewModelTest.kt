@@ -32,6 +32,15 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun report_appendsTheLineWithItsKindAndScrollsToIt() {
+        val vm = viewModel { _, _ -> Reply() }
+        val before = vm.ui.value.scrollRequest
+        vm.report(Reply.error("notifica non più disponibile"))
+        assertEquals(listOf(TerminalLine("notifica non più disponibile", LineKind.ERROR)), vm.ui.value.lines)
+        assertEquals(before + 1, vm.ui.value.scrollRequest)
+    }
+
+    @Test
     fun enterDuringBoot_finishesBootBeforeTheReply() {
         val vm = viewModel { _, _ -> Reply.text("risposta") }
         vm.startBoot()

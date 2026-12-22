@@ -54,6 +54,10 @@ allowed = {
 forbidden = ("androidx.biometric", "VpnService", "RUN_COMMAND", "BiometricPrompt", "KeyguardManager",
              "setShowWhenLocked", "FLAG_SHOW_WHEN_LOCKED", "requestDismissKeyguard", "AccessibilityService",
              "TYPE_APPLICATION_OVERLAY", "ACTION_CALL", "SmsManager", "applyBatch")
+# I6: the tap on a notification and its removal live in one file; I7: no reply, no message text
+opener_only = ("PendingIntent", "contentIntent", "cancelNotification")
+opener_file = "platform/NotificationOpener.kt"
+never = ("RemoteInput", "EXTRA_TEXT", "EXTRA_BIG_TEXT", "EXTRA_TEXT_LINES", "deleteIntent")
 failed = False
 main_count = 0
 for path in root.rglob("*.kt"):
@@ -76,7 +80,14 @@ for path in root.rglob("*.kt"):
     if "android.intent.action.CALL" in path.read_text():
         print(f"invariant: forbidden android.intent.action.CALL: {relative}", file=sys.stderr)
         failed = True
-    for symbol in forbidden:
+    for symbol in opener_only:
+        if relative != opener_file and not relative.endswith("/" + opener_file) and re.search(r"(?<!\w)" + symbol + r"(?!\w)", code):
+            print(f"invariant: {symbol} outside {opener_file}: {relative}", file=sys.stderr)
+            failed = True
+    if path.name.startswith("Notification") and re.search(r"(?<!\w)FileStore(?!\w)", code):
+        print(f"invariant: FileStore in a notification file: {relative}", file=sys.stderr)
+        failed = True
+    for symbol in forbidden + never:
         if re.search(r"(?<!\w)" + re.escape(symbol) + r"(?!\w)", code):
             print(f"invariant: forbidden {symbol}: {relative}", file=sys.stderr)
             failed = True

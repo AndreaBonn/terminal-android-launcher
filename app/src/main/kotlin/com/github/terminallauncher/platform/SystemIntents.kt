@@ -56,6 +56,14 @@ class SystemIntents(
 
     override fun openSettings(page: SettingsPage): Boolean = start(Intent(settingsAction(page)))
 
+    /** The page of this launcher's listener where the access is turned on; the list of all listeners where that page is missing. */
+    fun openNotificationAccess(): Boolean {
+        val component = ComponentName(context, NotificationRowsListener::class.java).flattenToString()
+        val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component)
+        return start(detail) || start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
     override fun view(link: LinkIntent): Boolean {
         val intent = Intent(link.action, Uri.parse(link.uri))
         return start(intent)

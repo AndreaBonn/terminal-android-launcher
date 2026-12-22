@@ -19,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.github.terminallauncher.core.StatusFormat
 import com.github.terminallauncher.core.SystemScreen
+import com.github.terminallauncher.platform.NotificationRowsListener
 import com.github.terminallauncher.platform.SystemIntents
 import com.github.terminallauncher.platform.areSystemAnimationsEnabled
 import com.github.terminallauncher.platform.statusFlow
@@ -26,6 +27,7 @@ import com.github.terminallauncher.ui.TerminalScreen
 import com.github.terminallauncher.ui.AppIcons
 import com.github.terminallauncher.ui.LocalAppIcons
 import com.github.terminallauncher.ui.LocalWidgetViews
+import com.github.terminallauncher.ui.NotificationController
 import com.github.terminallauncher.ui.TerminalViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -62,12 +64,13 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val status = statusFlow(applicationContext)
+        val notifications = NotificationController(NotificationRowsListener.facts, launcherApp.notificationOpener)
         setContent {
             val snapshot by status.collectAsStateWithLifecycle(initialValue = null)
             val line = snapshot?.let { StatusFormat.format(it.now, it.battery, it.nextAlarm) }
             val icons = AppIcons(cached = launcherApp.icons::cached, load = launcherApp.icons::load)
             CompositionLocalProvider(LocalWidgetViews provides widgetHost::createView, LocalAppIcons provides icons) {
-                TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line)
+                TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line, notifications = notifications)
             }
         }
         lifecycleScope.launch {

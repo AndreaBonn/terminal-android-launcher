@@ -60,3 +60,23 @@ in corso, la categoria, `isConversation`, l'ora e l'utente. Mai `EXTRA_TEXT`, `E
 | `EXTRA_MESSAGES` contiene al massimo 7 messaggi (limite di `MessagingStyle`): per conversazioni più lunghe il conteggio affidabile è `number`, quando l'app lo imposta | inferred |
 | Il sistema non lega il servizio di un pacchetto appena installato e mai avviato (`stopped=true`): `make notif-allow` su un'installazione nuova mostra `accesso concesso, listener non collegato` finché l'app non viene aperta una volta | measured |
 | La voce `enabled_notification_listeners` si aggiorna dopo il callback di disconnessione: `make notif-status` subito dopo `notif-deny` può ancora dire `accesso concesso` | measured |
+
+## Tocco e comando (T1504-T1506)
+
+| Fatto | Fonte | BASIS |
+|---|---|---|
+| Sull'AVD (API 35) il tocco sulla riga `sm (333) 123-4567` di un SMS apre `ConversationListActivity` di Messages (top resumed) e la notifica, auto-cancellante, sparisce da `dumpsys notification` | prova a mano + `NotificationOpenTest` | measured |
+| `notifiche accesso` apre `Settings$NotificationAccessDetailsActivity` (`ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` col componente), ripiego sulla lista se la pagina manca | `SystemIntentsTest`, prova a mano | measured |
+| Un numero fuori rubrica compare come numero formattato (`(333) 123-4567`) nella riga | prova a mano | measured |
+| `ALLOW_IF_VISIBLE` (API 36+) non è stato provato su un AVD 36: il ramo è scritto dalla tabella di T1501 | codice | inferred |
+
+`deleteIntent` è vietato come `RemoteInput` (I6): nessun file lo nomina.
+
+## Limiti del tocco (revisione T1504-T1506)
+
+- `PendingIntent.send()` che non solleva `CanceledException` non prova che l'activity sia partita: l'avvio può essere
+  bloccato dal sistema (restrizioni sugli avvii dallo sfondo) senza eccezione. L'esito `OPENED` vuol dire "inviato",
+  non "aperto"; la prova dell'apertura resta `topResumedActivity` nel test strumentato e la prova a mano. BASIS: inferred.
+- Listener non legato (accesso tolto, servizio non ancora riagganciato): il tocco dà `accesso alle notifiche non attivo:
+  notifiche accesso`, non `notifica non più disponibile`. BASIS: measured (`NotificationOpenTest`).
+- `notifiche <n>` conta sull'ultimo elenco stampato da `notifiche`, non sulle righe del momento; stessa regola per `rm alert`.

@@ -12,6 +12,13 @@ sealed interface WidgetAction {
     data object Purge : WidgetAction
 }
 
+/** `notifiche` lists the band's rows, `notifiche <n>` opens one, `notifiche accesso` opens the system page. */
+sealed interface NotificationAction {
+    data object List : NotificationAction
+    data class Open(val number: Int) : NotificationAction
+    data object Access : NotificationAction
+}
+
 /**
  * The contact commands: `chiama` and `sms` take a name or a number, `chi` prints a contact, the chat words open a
  * messaging app's chat, the mail words write to the contact's address, the work words only open the app.
@@ -76,6 +83,7 @@ sealed interface Command {
 
     /** `chiama|sms|whatsapp|telegram|signal|chi|gmail|protonmail|outlook|slack|webex [nome o numero] [n]`; the argument is the raw text, read by ContactCommands. */
     data class Reach(val kind: ContactKind, val argument: String?) : ToolCommand
+    data class Notifications(val action: NotificationAction) : ToolCommand
     data object Voice : ToolCommand
     data object Empty : Command
 
@@ -128,6 +136,8 @@ object CommandNames {
     const val OUTLOOK = "outlook"
     const val SLACK = "slack"
     const val WEBEX = "webex"
+    const val NOTIFICATIONS = "notifiche"
+    const val NOTIFICATIONS_ACCESS = "accesso"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
     const val VPN_DOWN_ACCENTED = "giù"
@@ -152,6 +162,6 @@ object CommandNames {
     val ALL: List<String> = listOf(
         OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
-        CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX,
+        CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX, NOTIFICATIONS,
     ) + SYNONYMS.keys
 }

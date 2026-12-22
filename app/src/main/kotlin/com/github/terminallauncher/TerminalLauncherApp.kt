@@ -5,6 +5,7 @@ import com.github.terminallauncher.platform.AndroidVoiceProbe
 import com.github.terminallauncher.platform.AppCatalog
 import com.github.terminallauncher.platform.AppIconLoader
 import com.github.terminallauncher.platform.ContactSource
+import com.github.terminallauncher.platform.NotificationOpener
 import com.github.terminallauncher.platform.NotificationRowsListener
 import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemWidgetHost
@@ -20,6 +21,7 @@ class TerminalLauncherApp : Application() {
     val widgetHost: SystemWidgetHost by lazy { SystemWidgetHost(this) }
     val voice: AndroidVoiceProbe by lazy { AndroidVoiceProbe(this) }
     val contacts: ContactSource by lazy { ContactSource(this) }
+    val notificationOpener: NotificationOpener by lazy { NotificationOpener(this) }
 
     override fun onCreate() {
         super.onCreate()

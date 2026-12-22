@@ -114,6 +114,9 @@ class TerminalViewModel(
         show(request.onResult(accepted))
     }
 
+    /** A line from outside the prompt, e.g. a tap on the notification band that found nothing to open. */
+    fun report(reply: Reply) = show(reply)
+
     /** The Activity has opened the requested screen; it must not open it again on recomposition. */
     fun onSystemScreenOpened() = state.update { it.copy(systemScreen = null) }
 
