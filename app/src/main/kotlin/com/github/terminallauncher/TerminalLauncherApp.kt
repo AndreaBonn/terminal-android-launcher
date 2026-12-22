@@ -5,6 +5,7 @@ import com.github.terminallauncher.platform.AndroidVoiceProbe
 import com.github.terminallauncher.platform.AppCatalog
 import com.github.terminallauncher.platform.AppIconLoader
 import com.github.terminallauncher.platform.ContactSource
+import com.github.terminallauncher.platform.NotificationRowsListener
 import com.github.terminallauncher.platform.ProfileManager
 import com.github.terminallauncher.platform.SystemWidgetHost
 
@@ -24,5 +25,6 @@ class TerminalLauncherApp : Application() {
         super.onCreate()
         // Warm the cache off the main thread, so the first `chiama <nome>` finds the names already loaded
         contacts.refresh()
+        NotificationRowsListener.rebindIfNeeded(this)
     }
 }

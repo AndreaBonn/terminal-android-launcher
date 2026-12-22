@@ -1,0 +1,62 @@
+# ADR 008 - Notifiche in cima: cosa si legge e cosa no
+
+Stato: accettata (T1501, 2026-12-22). Il numero è 008 perché `assets/tasks.md` T1501 scriveva 007 e la sua
+numerazione resta da riallineare.
+
+## Gli esperimenti sull'AVD
+
+AVD `terminal-launcher` (API 35). Il listener (`platform/NotificationRowsListener.kt`) è dichiarato nel manifest con
+`BIND_NOTIFICATION_LISTENER_SERVICE` e `default_filter_types = conversations|alerting`. `make notif-allow`,
+`notif-deny` e `notif-status` usano `cmd notification allow_listener|disallow_listener` e `dumpsys notification`.
+
+```
+$ make notif-status                  -> accesso non concesso
+$ make notif-allow; make notif-status -> listener collegato
+$ make notif-deny; make notif-status  -> accesso non concesso
+```
+
+Le notifiche di prova vengono da tre fonti: `cmd notification post -S messaging` (pacchetto `com.android.shell`),
+`adb emu sms send <numero> <testo>` (Google Messages) e `adb emu gsm call|cancel <numero>` (Dialer). Un probe
+strumentato leggeva `activeNotifications` e `currentRanking` nel processo del launcher e stampava i campi; il probe
+non è rimasto nel repo, il suo posto l'ha preso `NotificationListenerTest`.
+
+| Fatto | Fonte | BASIS |
+|---|---|---|
+| Il listener si collega entro 2 s da `allow_listener` e si scollega subito con `disallow_listener`; la voce in `enabled_notification_listeners` si aggiorna qualche millisecondo dopo il callback, quindi chi la legge subito dopo può vedere il valore vecchio | `make notif-*`, `NotificationListenerTest` | measured |
+| `Ranking.isConversation()` è `true` per Google Messages (SMS, con shortcut di conversazione), `false` per le notifiche del shell anche se `MessagingStyle` e per la chiamata persa del Dialer | probe, 3 fonti | measured |
+| La chiamata persa ha `category = missed_call` e non è una conversazione; il riepilogo `GroupSummary_MissedCall` ha categoria nulla e `FLAG_GROUP_SUMMARY`, quindi si distingue dalla singola chiamata | probe | measured |
+| Con più notifiche non raggruppate (5 nel momento della misura) il sistema ha aggiunto un riepilogo `ranker_group` (flag 1792, `FLAG_GROUP_SUMMARY` incluso) senza titolo | probe | measured |
+| `EXTRA_MESSAGES` ha la lunghezza giusta per il shell (2-3 messaggi), ma Google Messages ne mette 1 anche con 2 SMS non letti: lì il conteggio è in `Notification.number` (2). Il conteggio da mostrare è il massimo dei due | probe | measured |
+| `EXTRA_CONVERSATION_TITLE` c'è nel `MessagingStyle` del shell, assente in Google Messages e Dialer; il titolo `EXTRA_TITLE` porta il nome del contatto (`Kasia Prova`) | probe | measured |
+| Per un numero non in rubrica (`555-1234`, `5559876`) Android 15 marca la notifica sensibile (`mSensitiveContent=true` in `dumpsys`): titolo vuoto e testo sostituito da una stringa fissa di 37 caratteri, anche nel mittente dei messaggi. Con un contatto in rubrica (+393331234567) titolo e mittente sono in chiaro | probe + `dumpsys notification` | measured |
+| Perché il sistema marchi sensibili le notifiche di numeri sconosciuti non è stato verificato (classificatore del sistema, probabilmente per le sequenze di cifre) | | inferred |
+| Con titolo vuoto, per le conversazioni `conversationShortcutInfo.shortLabel` dà il nome (`555-1234`); la chiamata persa non ha shortcut, quindi senza nome la riga mostra `sconosciuto` | probe | measured |
+| `RECEIVE_SENSITIVE_NOTIFICATIONS` ha protezione `signature\|role` (`pm list permissions -f`): un'app normale non può averla, la redazione resta | `pm list permissions` | measured |
+| `contentIntent` inviato senza opzioni dal launcher in primo piano (Home) non avvia niente su API 35; con `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` e con `ALLOW_IF_VISIBLE` apre `ConversationListActivity` di Google Messages (top resumed); con `DENIED` no. `ALLOW_IF_VISIBLE` esiste e funziona già su API 35 | probe, 4 modi | measured |
+| Il probe gira nel processo e con l'uid del launcher, quindi un'esenzione per le app strumentate non è esclusa: la prova vera dell'avvio è il tocco su una riga (T1505) | | inferred |
+| Il pacchetto del test APK non può pubblicare notifiche: gira con l'uid del launcher (`Package ...test is not owned by uid`), e il launcher non può dichiarare `POST_NOTIFICATIONS` (`make perms`) | probe | measured |
+
+## Cosa si legge (I7)
+
+Dal listener entrano in `NotificationFact` solo: chiave, pacchetto, etichetta dell'app, `EXTRA_TITLE`,
+`EXTRA_CONVERSATION_TITLE`, la lunghezza di `EXTRA_MESSAGES` (le voci non si aprono), `number`, i flag di riepilogo e
+in corso, la categoria, `isConversation`, l'ora e l'utente. Mai `EXTRA_TEXT`, `EXTRA_BIG_TEXT`, `EXTRA_TEXT_LINES`,
+`RemoteInput`. Niente su file né nel log. `NotificationListenerTest` verifica che il testo di prova non compaia nel fatto.
+
+## Decisioni
+
+- Il conteggio di una riga è la somma, sulle notifiche del gruppo, del massimo fra `number`, messaggi e 1.
+- Nome della riga: titolo della conversazione, altrimenti titolo, altrimenti etichetta dello shortcut; vuoto o solo
+  emoji diventa `sconosciuto`.
+- Il contenuto delle notifiche redatte (numeri fuori rubrica) non si recupera: limite del sistema, non del launcher.
+- `NotificationRowsListener.rebindIfNeeded` chiede il ribind solo se l'accesso risulta concesso e il servizio non è collegato.
+
+## Limiti noti
+
+| Limite | BASIS |
+|---|---|
+| `Ranking.isConversation()` esiste da API 30: con minSdk 26, su API 26-29 il campo è sempre `false` e la fascia mostra solo le chiamate perse (e, da T1509, le app in allowlist) | measured (guardia `SDK_INT >= R` nel codice; non provato su un AVD 26-29) |
+| `default_filter_types = conversations\|alerting` esclude le notifiche silenziose: una conversazione con canale silenzioso non arriva al listener. Da trattare in T1509 | inferred (documentazione del filtro, non misurato) |
+| `EXTRA_MESSAGES` contiene al massimo 7 messaggi (limite di `MessagingStyle`): per conversazioni più lunghe il conteggio affidabile è `number`, quando l'app lo imposta | inferred |
+| Il sistema non lega il servizio di un pacchetto appena installato e mai avviato (`stopped=true`): `make notif-allow` su un'installazione nuova mostra `accesso concesso, listener non collegato` finché l'app non viene aperta una volta | measured |
+| La voce `enabled_notification_listeners` si aggiorna dopo il callback di disconnessione: `make notif-status` subito dopo `notif-deny` può ancora dire `accesso concesso` | measured |

@@ -4,7 +4,7 @@ GRADLE := ./gradlew --console=plain
 ADB ?= adb
 PACKAGE := com.github.terminallauncher
 
-.PHONY: setup test lint limits perms crashes install uninstall home home-status apk-size
+.PHONY: setup test lint limits perms crashes install uninstall home home-status apk-size notif-allow notif-deny notif-status
 
 setup:
 	$(GRADLE) assembleDebug
@@ -47,3 +47,20 @@ home-status:
 # Size in bytes of the debug APK, to compare before and after a change that adds assets
 apk-size: setup
 	@stat -c %s $(APK)
+
+LISTENER := $(PACKAGE)/$(PACKAGE).platform.NotificationRowsListener
+
+# Notification access on the connected device (the user does it in Settings on a real phone)
+notif-allow:
+	$(ADB) shell cmd notification allow_listener $(LISTENER)
+
+notif-deny:
+	$(ADB) shell cmd notification disallow_listener $(LISTENER)
+
+# Prints `listener collegato` when the system has bound the service, `accesso non concesso` when the access is off
+notif-status:
+	@if $(ADB) shell dumpsys notification | sed -n '/Live notification listeners/,/Snoozed/p' | grep -q '$(PACKAGE)'; then \
+	echo 'listener collegato'; \
+	elif $(ADB) shell settings get secure enabled_notification_listeners | grep -q '$(PACKAGE)'; then \
+	echo 'accesso concesso, listener non collegato'; \
+	else echo 'accesso non concesso'; fi
