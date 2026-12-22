@@ -162,7 +162,7 @@ class TerminalViewModelTest {
         var slots = listOf(WidgetSlot(1, "clock/.Digital", 120))
         val extras = TerminalExtras(widgetSlots = { slots })
         val vm = TerminalViewModel({ line, _ ->
-            if (line == "widget") Reply(effect = UiEffect.ToggleWidgets) else Reply.text("ok").also { slots = emptyList() }
+            if (line == "widget") Reply(effect = UiEffect.ShowWidgetPage) else Reply.text("ok").also { slots = emptyList() }
         }, { emptyList() }, settings, extras)
         vm.onInputChange("widget"); vm.submit()
         vm.onInputChange("widget rimuovi 1"); vm.submit()

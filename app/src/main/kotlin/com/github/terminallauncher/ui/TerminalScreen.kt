@@ -2,7 +2,7 @@ package com.github.terminallauncher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -92,20 +92,30 @@ private fun TerminalContent(
     LaunchedEffect(Unit) {
         if (animationsEnabled && BootGate.claim()) viewModel.startBoot()
     }
-    // Home screen: Back has nowhere to go, so it is consumed instead of closing the launcher
-    BackHandler(enabled = true) {}
-    // BoxWithConstraints sees the height left by the keyboard, so the widget panel shrinks when it opens
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
-        val paneMax = maxHeight / 2
-        Column(Modifier.fillMaxSize()) {
-            StatusLine(status)
-            notifications?.let { NotificationBandHost(it) { outcome -> NotificationCommands.failure(outcome)?.let { viewModel.report(Reply.error(it)) } } }
-            if (ui.booting) BootTyping(viewModel::finishBoot)
-            Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
-            WidgetPane(ui.widgetsVisible, ui.widgetSlots, paneMax)
-            SuggestionRow(ui.chips.ifEmpty { ui.suggestions.map { Chip(it) } }, viewModel::tapChip)
-            PromptInput(PromptLine(prompt, ui.input, ui.ghost, ui.focusRequest, animationsEnabled), viewModel)
-        }
+    // Home screen: Back has nowhere to go from the terminal, so it is consumed instead of closing the launcher;
+    // from the widget page it goes back to the terminal
+    BackHandler(enabled = true, onBack = viewModel::showTerminal)
+    Box(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
+        Pages(
+            viewModel, PagesView(ui.widgetsVisible, animationsEnabled),
+            terminal = { TerminalPage(viewModel, ui, TerminalLook(prompt, animationsEnabled, status), notifications) },
+            widgets = { WidgetPane(ui.widgetSlots) },
+        )
+    }
+}
+
+/** How the terminal page is dressed: the rendered prompt, whether the cursor may blink, the status line. */
+private data class TerminalLook(val prompt: String, val animationsEnabled: Boolean, val status: String?)
+
+@Composable
+private fun TerminalPage(viewModel: TerminalViewModel, ui: TerminalUiState, look: TerminalLook, notifications: NotificationController?) {
+    Column(Modifier.fillMaxSize()) {
+        StatusLine(look.status)
+        notifications?.let { NotificationBandHost(it) { outcome -> NotificationCommands.failure(outcome)?.let { viewModel.report(Reply.error(it)) } } }
+        if (ui.booting) BootTyping(viewModel::finishBoot)
+        Scrollback(ui.lines, ui.scrollRequest, Modifier.weight(1f))
+        SuggestionRow(ui.chips.ifEmpty { ui.suggestions.map { Chip(it) } }, viewModel::tapChip)
+        PromptInput(PromptLine(look.prompt, ui.input, ui.ghost, ui.focusRequest, look.animationsEnabled), viewModel)
     }
 }
 

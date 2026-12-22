@@ -36,7 +36,7 @@ class WidgetCommandTest {
 
     @Test
     fun widget_alone_togglesThePane() {
-        assertEquals(UiEffect.ToggleWidgets, run("widget", FakeHost(allowed = true, configure = false)).effect)
+        assertEquals(UiEffect.ShowWidgetPage, run("widget", FakeHost(allowed = true, configure = false)).effect)
     }
 
     /** Walk M5 trace `widget` on an empty panel: the pane draws nothing, so the line is the only answer. */
@@ -44,14 +44,14 @@ class WidgetCommandTest {
     fun widget_onAnEmptyPanel_saysHowToAddOne() {
         val reply = run("widget", FakeHost(allowed = true, configure = false))
         assertEquals(listOf(Messages.WIDGETS_EMPTY), reply.texts())
-        assertEquals(UiEffect.ToggleWidgets, reply.effect)
+        assertEquals(UiEffect.ShowWidgetPage, reply.effect)
     }
 
     @Test
     fun widget_withWidgets_onlyToggles() {
         val host = FakeHost(allowed = true, configure = false)
         run("widget aggiungi orologio", host)
-        assertEquals(Reply(effect = UiEffect.ToggleWidgets), run("widget", host))
+        assertEquals(Reply(effect = UiEffect.ShowWidgetPage), run("widget", host))
     }
 
     @Test

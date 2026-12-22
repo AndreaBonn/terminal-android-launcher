@@ -19,7 +19,7 @@ sealed interface SystemScreen {
 
 /** Something a reply asks the screen to do besides printing. */
 sealed interface UiEffect {
-    data object ToggleWidgets : UiEffect
+    data object ShowWidgetPage : UiEffect
 
     /** Forget the history: in memory, in the chips and in history.json. */
     data object ClearHistory : UiEffect

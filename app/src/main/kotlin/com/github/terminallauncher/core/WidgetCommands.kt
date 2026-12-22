@@ -6,7 +6,7 @@ object WidgetCommands {
         // An empty pane draws nothing: without the line, `widget` would look like it did nothing
         WidgetAction.Toggle -> Reply(
             lines = if (widgets.board.slots.isEmpty()) Reply.text(Messages.WIDGETS_EMPTY).lines else emptyList(),
-            effect = UiEffect.ToggleWidgets,
+            effect = UiEffect.ShowWidgetPage,
         )
         is WidgetAction.Add -> action.name?.let { replyOf(widgets.add(it), widgets) }
             ?: Reply.text(Messages.widgetChoices(widgets.providerLabels()))

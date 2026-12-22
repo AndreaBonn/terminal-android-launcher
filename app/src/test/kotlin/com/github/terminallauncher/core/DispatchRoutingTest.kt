@@ -39,7 +39,7 @@ class DispatchRoutingTest {
         assertEquals(listOf("scorciatoie disponibili solo con Terminal Launcher come Home (impostazioni home)"), texts("sc"))
     }
     @Test fun dispatch_widget_togglesPanel() {
-        assertEquals(UiEffect.ToggleWidgets, run("widget").effect)
+        assertEquals(UiEffect.ShowWidgetPage, run("widget").effect)
     }
     @Test fun dispatch_vpn_sendsConnectIntent() {
         run("vpn su")

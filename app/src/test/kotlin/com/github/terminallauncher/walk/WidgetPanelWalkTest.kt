@@ -39,7 +39,8 @@ class WidgetPanelWalkTest {
     private val model = StateModel(
         system = ::System,
         events = mapOf(
-            "widget" to { sys: System -> sys.toggle() },
+            // The prompt is on the terminal page: `widget` cannot be typed from the widget page (Q13)
+            "widget" to { sys: System -> if (!sys.rig.vm.ui.value.widgetsVisible) sys.toggle() },
             "add" to { sys: System -> if (sys.rig.store.board.slots.size < 2) sys.add() },
             "remove1" to { sys: System -> sys.rig.type("widget rimuovi 1") },
             "restart" to { sys: System -> sys.rig.restart() },
@@ -56,13 +57,13 @@ class WidgetPanelWalkTest {
     )
 
     /**
-     * plan.md:133-136 and WidgetPane KDoc: `widget` shows or hides the panel, an add shows it, a removal leaves it
-     * as it is, a new process starts with it hidden ("Hidden until `widget` shows it").
+     * plan.md Q13 and fase 16: `widget` goes to the widget page, an add shows it, a removal leaves the page as it
+     * is, a new process starts on the terminal.
      */
     @Test
     fun walk_transitionsMatchTheSpec() {
         val expected = (0..2).flatMap { n ->
-            listOf("hidden/$n --widget--> shown/$n", "shown/$n --widget--> hidden/$n", "shown/$n --restart--> hidden/$n")
+            listOf("hidden/$n --widget--> shown/$n", "shown/$n --restart--> hidden/$n")
         } + (0..1).flatMap { n ->
             listOf("hidden/$n --add--> shown/${n + 1}", "shown/$n --add--> shown/${n + 1}")
         } + (1..2).flatMap { n ->

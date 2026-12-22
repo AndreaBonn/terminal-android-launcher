@@ -136,7 +136,7 @@ class TerminalViewModel(
             )
         }
         when (val effect = reply.effect) {
-            UiEffect.ToggleWidgets -> state.update { it.copy(widgetsVisible = !it.widgetsVisible) }
+            UiEffect.ShowWidgetPage -> state.update { it.copy(widgetsVisible = true) }
             UiEffect.ClearHistory -> clearHistory()
             is UiEffect.SystemRequest -> {
                 // A request still waiting for its screen is cancelled, so its widget id is freed, not leaked
@@ -230,12 +230,29 @@ class TerminalViewModel(
         if (gone.isNotEmpty()) show(Reply.text(*gone.toTypedArray()))
     }
 
+    /** The prompt takes focus and opens the keyboard (asked by the terminal page once it is on screen again). */
+    fun requestFocus() = state.update { it.copy(focusRequest = it.focusRequest + 1) }
+
+    /** The pager settled on a page (a swipe or a request from here). */
+    fun onPage(widgets: Boolean) = state.update {
+        when {
+            it.widgetsVisible == widgets -> it
+            widgets -> it.copy(widgetsVisible = true)
+            else -> it.copy(widgetsVisible = false)
+        }
+    }
+
+    /** Back: from the widget page to the terminal; on the terminal there is nowhere to go. */
+    fun showTerminal() = onPage(widgets = false)
+
     private fun homeState() = state.update {
         it.copy(
+            widgetsVisible = false,
             input = "",
             suggestions = suggestionsFor(""),
             scrollRequest = it.scrollRequest + 1,
-            focusRequest = it.focusRequest + 1,
+            // From the widget page the prompt is off screen: Pages asks for focus once the terminal has arrived
+            focusRequest = if (it.widgetsVisible) it.focusRequest else it.focusRequest + 1,
         )
     }
 

@@ -3,13 +3,13 @@ package com.github.terminallauncher.ui
 import android.widget.TextView
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.unit.height
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.Reply
@@ -27,9 +27,11 @@ class WidgetPaneTest {
     private val created = mutableMapOf<Int, TextView>()
     private val slots = (1..6).map { WidgetSlot(appWidgetId = it, provider = "p/.W$it", heightDp = 200) }.toMutableList()
 
+    private lateinit var viewModel: TerminalViewModel
+
     private fun show() {
-        val viewModel = TerminalViewModel(
-            CommandHandler { line, _ -> if (line == "widget") Reply(effect = UiEffect.ToggleWidgets) else Reply() },
+        viewModel = TerminalViewModel(
+            CommandHandler { line, _ -> if (line == "widget") Reply(effect = UiEffect.ShowWidgetPage) else Reply() },
             apps = { emptyList() },
             settings = MutableStateFlow(LauncherSettings()),
             extras = TerminalExtras(widgetSlots = { slots.toList() }),
@@ -49,27 +51,35 @@ class WidgetPaneTest {
         compose.waitForIdle()
     }
 
-    private fun paneShown() = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(WIDGET_PANE_TAG))
-        .fetchSemanticsNodes().isNotEmpty()
+    private fun paneShown() = runCatching { compose.onNodeWithTag(WIDGET_PANE_TAG).assertIsDisplayed() }.isSuccess
 
     @Test
-    fun widget_togglesThePanel() {
+    fun widget_opensTheWidgetPage_andBackToTheTerminalHidesIt() {
         show()
         assertTrue(!paneShown())
         run("widget")
         assertTrue(paneShown())
-        run("widget")
+        compose.runOnUiThread { viewModel.showTerminal() }
+        compose.waitForIdle()
         assertTrue(!paneShown())
     }
 
+    private fun top(id: Int): Int {
+        val at = IntArray(2)
+        created.getValue(id).getLocationOnScreen(at)
+        return at[1]
+    }
+
     @Test
-    fun tallWidgets_stayWithinHalfTheScreen_andThePromptStaysVisible() {
+    fun tallWidgets_scrollInThePage() {
         show()
         run("widget")
-        val pane = compose.onNodeWithTag(WIDGET_PANE_TAG).getBoundsInRoot()
-        val root = compose.onRoot().getBoundsInRoot()
-        assertTrue("pane ${pane.height} root ${root.height}", pane.height <= root.height / 2)
-        compose.onNodeWithTag(INPUT_TAG).assertIsDisplayed()
+        val viewportBottom = compose.onNodeWithTag(WIDGET_PANE_TAG).fetchSemanticsNode().boundsInWindow.bottom
+        // Six widgets of 200 dp do not fit: the last one starts below the viewport until the page is scrolled
+        compose.runOnUiThread { assertTrue("last widget already in view", top(6) >= viewportBottom) }
+        repeat(2) { compose.onNodeWithTag(WIDGET_PANE_TAG).performTouchInput { swipeUp() } }
+        compose.waitForIdle()
+        compose.runOnUiThread { assertTrue("last widget not scrolled into view: ${top(6)} vs $viewportBottom", top(6) < viewportBottom) }
     }
 
     @Test
@@ -77,8 +87,9 @@ class WidgetPaneTest {
         show()
         run("widget")
         slots.removeAt(0)
-        // Any other line refreshes the slots without hiding the panel
-        run("aiuto")
+        // Any reply refreshes the slots without leaving the widget page (the prompt is off screen there)
+        compose.runOnUiThread { viewModel.report(Reply()) }
+        compose.waitForIdle()
         compose.runOnUiThread {
             assertTrue("removed widget still shown", created.getValue(1).isAttachedToWindow.not())
             assertTrue("second widget not shown", created.getValue(2).isAttachedToWindow)
