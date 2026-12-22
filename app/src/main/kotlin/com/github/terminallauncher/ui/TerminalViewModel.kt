@@ -9,12 +9,10 @@ import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.Chip
 import com.github.terminallauncher.core.CommandHandler
 import com.github.terminallauncher.core.CommandMemory
-import com.github.terminallauncher.core.Completer
 import com.github.terminallauncher.core.HostName
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.Messages
-import com.github.terminallauncher.core.QuickRun
 import com.github.terminallauncher.core.PromptFormat
 import com.github.terminallauncher.core.Reply
 import com.github.terminallauncher.core.Scrollback
@@ -38,7 +36,8 @@ class TerminalViewModel(
 ) : ViewModel() {
     // Loaded before the first state, so the chips of the empty prompt show the saved history at once
     private val memory = CommandMemory(extras.history)
-    private val state = MutableStateFlow(TerminalUiState(widgetSlots = extras.widgetSlots(), suggestions = suggestionsFor("")))
+    private val assist = InputAssist(memory, apps, extras, InputLine({ state.value.input }, ::onInputChange, ::submit))
+    private val state: MutableStateFlow<TerminalUiState> = MutableStateFlow(TerminalUiState(widgetSlots = extras.widgetSlots(), suggestions = assist.suggestionsFor("")))
     val ui: StateFlow<TerminalUiState> = state.asStateFlow()
     /** The device name as the prompt draws it; read once, the name does not change while the launcher runs. */
     val host: String = HostName.normalize(extras.deviceName())
@@ -48,7 +47,7 @@ class TerminalViewModel(
 
     fun onInputChange(text: String) {
         if (state.value.booting) finishBoot()
-        state.update { it.copy(input = text, suggestions = suggestionsFor(text), chips = emptyList(), ghost = ghostFor(text)) }
+        state.update { it.copy(input = text, suggestions = assist.suggestionsFor(text), chips = emptyList(), ghost = assist.ghostFor(text)) }
     }
 
     /** Starts the boot effect if `avvio si`; the screen calls it once per process, with animations on. */
@@ -78,7 +77,7 @@ class TerminalViewModel(
         if (answered == null && reply.effect != UiEffect.ClearHistory) memory.settle(line, hasFailed = reply.lines.firstOrNull()?.kind == LineKind.ERROR)
         state.update {
             val base = if (reply.clearScreen) emptyList() else Scrollback.append(it.lines, listOf(echo))
-            it.copy(lines = base, input = "", suggestions = suggestionsFor(""), chips = emptyList(), ghost = "")
+            it.copy(lines = base, input = "", suggestions = assist.suggestionsFor(""), chips = emptyList(), ghost = "")
         }
         show(reply)
     }
@@ -152,36 +151,20 @@ class TerminalViewModel(
     private fun clearHistory() {
         // Both are cleared (no short-circuit): a failure of one must not leave the other full
         val cleared = listOf(memory.clear(), extras.usage.clear()).all { it }
-        state.update { it.copy(suggestions = suggestionsFor(it.input)) }
+        state.update { it.copy(suggestions = assist.suggestionsFor(it.input)) }
         show(if (cleared) Reply.text(Messages.HISTORY_CLEARED) else Reply.error(Messages.HISTORY_NOT_CLEARED))
     }
 
     override fun onCleared() = voice.close()
 
     /** The app catalog changed (install, uninstall, profile paused): the chips of the typed text follow it. */
-    fun onAppsChanged() = state.update { it.copy(suggestions = suggestionsFor(it.input), ghost = ghostFor(it.input)) }
+    fun onAppsChanged() = state.update { it.copy(suggestions = assist.suggestionsFor(it.input), ghost = assist.ghostFor(it.input)) }
 
-    fun complete() = onInputChange(Completer.complete(state.value.input, apps(), extras.aliasNames(), extras.contacts()).text)
-
-    /** What [complete] would add to [text], when it only extends it: the zsh-style suggestion after the cursor. */
-    private fun ghostFor(text: String): String {
-        if (text.isBlank()) return ""
-        val completed = Completer.complete(text, apps(), extras.aliasNames(), extras.contacts()).text
-        val extends = completed.length > text.length && completed.startsWith(text, ignoreCase = true)
-        return if (extends) completed.substring(text.length) else ""
-    }
-
-    /** Chip tapped: the candidate replaces the word being typed. */
-    fun pick(candidate: String) = onInputChange(Completer.replaceWord(state.value.input, candidate))
-
-    /** Chip tapped: the candidate replaces the word being typed, and the line runs if it only opens or shows. */
-    fun tapChip(candidate: String) {
-        pick(candidate)
-        if (QuickRun.runsAtOnce(state.value.input)) submit()
-    }
-
+    // Chips, ghost text and completion live in [InputAssist]; the history walks the same memory
+    fun complete() = assist.complete()
+    fun pick(candidate: String) = assist.pick(candidate)
+    fun tapChip(candidate: String) = assist.tapChip(candidate)
     fun historyUp() = memory.up()?.let(::onInputChange)
-
     fun historyDown() = memory.down()?.let(::onInputChange)
 
     init {
@@ -232,7 +215,7 @@ class TerminalViewModel(
         it.copy(
             widgetsVisible = false,
             input = "",
-            suggestions = suggestionsFor(""),
+            suggestions = assist.suggestionsFor(""),
             scrollRequest = it.scrollRequest + 1,
             // From the widget page the prompt is off screen: Pages asks for focus once the terminal has arrived
             focusRequest = if (it.widgetsVisible) it.focusRequest else it.focusRequest + 1,
@@ -241,14 +224,6 @@ class TerminalViewModel(
 
     /** The prompt as drawn now: the `prompt` setting with {utente} and {ora} filled in. */
     fun promptText(): String = PromptFormat.render(settings.value.prompt, LocalTime.now(), settings.value.user, host)
-
-    /** Empty input: the most recent distinct commands, newest first. Otherwise: completion candidates. */
-    private fun suggestionsFor(text: String): List<String> =
-        if (text.isBlank()) {
-            memory.recent(Completer.MAX_CANDIDATES)
-        } else {
-            Completer.complete(text, apps(), extras.aliasNames(), extras.contacts()).candidates
-        }
 
     class Factory(
         private val handler: CommandHandler,

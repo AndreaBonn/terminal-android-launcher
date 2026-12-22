@@ -13,7 +13,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Fase 2: lista widget chiara, numerata, toccabile
 
-- [ ] T110 Estrarre InputAssist da TerminalViewModel (<= 220 righe), comportamento invariato | req: R5 | par: ok | rollback: revert
+- [x] T110 Estrarre InputAssist da TerminalViewModel (<= 220 righe), comportamento invariato | req: R5 | par: ok | rollback: revert
 - [ ] T111 WidgetProvider con appLabel e cells, calcolati in AndroidWidgetHost (test AVD) (Sera: default, formula delle celle verificata sulla documentazione Android prima di usarla) | req: R4 | par: ok | rollback: revert
 - [ ] T112 WidgetCatalog: ordine, gruppi per app, numeri, misura solo sui duplicati | req: R4, R6, R7 | dip: T111 | par: ok | rollback: revert
 - [x] T113 LineAction su TerminalLine, regola TapRun (D8), NumberedRows (contratto) (Sera: D8 sì, regola separata TapRun, la voce resta com'è) | req: R5, R13 | par: contratto | rollback: revert
