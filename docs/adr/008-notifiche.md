@@ -68,7 +68,7 @@ in corso, la categoria, `isConversation`, l'ora e l'utente. Mai `EXTRA_TEXT`, `E
 | Sull'AVD (API 35) il tocco sulla riga `sm (333) 123-4567` di un SMS apre `ConversationListActivity` di Messages (top resumed) e la notifica, auto-cancellante, sparisce da `dumpsys notification` | prova a mano + `NotificationOpenTest` | measured |
 | `notifiche accesso` apre `Settings$NotificationAccessDetailsActivity` (`ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` col componente), ripiego sulla lista se la pagina manca | `SystemIntentsTest`, prova a mano | measured |
 | Un numero fuori rubrica compare come numero formattato (`(333) 123-4567`) nella riga | prova a mano | measured |
-| `ALLOW_IF_VISIBLE` (API 36+) non è stato provato su un AVD 36: il ramo è scritto dalla tabella di T1501 | codice | inferred |
+| `ALLOW_IF_VISIBLE` (API 36+) non è stato provato su un AVD 36: il ramo è scritto dalla tabella di T1501. B4 (2026-12-22): l'AVD `terminal-launcher-36` esiste (`system-images;android-36;google_apis;x86_64`, `pixel_7_pro`) ma non parte: l'emulatore impone una partizione dati da 6 GB (riscrive `disk.dataPartition.size` a ogni avvio) e pretende 7372 MB liberi, con 4,4-5,7 GB liberi su `/` e 4,8 GB di RAM disponibile (l'AVD 35 ne usa 7). Riprovare con almeno 8 GB liberi | `emulator -avd terminal-launcher-36`: `FATAL: Not enough space to create userdata partition` | measured (il blocco); l'esito di `ALLOW_IF_VISIBLE` resta unknown |
 
 `deleteIntent` è vietato come `RemoteInput` (I6): nessun file lo nomina.
 
