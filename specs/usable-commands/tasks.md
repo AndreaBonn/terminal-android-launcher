@@ -60,11 +60,11 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Difetti trovati durante la notte
 
-- [ ] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) | req: R5 | rollback: revert
+- [?] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) (Q: non riprodotto in 4 varianti di stress: si cattura lo stack trace con più run della suite completa, o si chiude come non riproducibile?) | req: R5 | rollback: revert
 
 ## Documentazione
 
-- [ ] T170 Documentazione del repo con la skill repo-readme-generator (README, SECURITY, LICENSE secondo la skill, diagrammi, screenshot dall'emulatore), solo file locali: niente push né modifiche a GitHub (Sera: richiesta dell'utente "Al termine di questo piano, metti anche la creazione della documentazione del repo secondo le direttive di /repo-readme-generator") | req: R1 | dip: T146, T156, B1 | rollback: revert
+- [ ] T170 Documentazione del repo con la skill repo-readme-generator (README, SECURITY, LICENSE secondo la skill, diagrammi, screenshot dall'emulatore), solo file locali: niente push né modifiche a GitHub (Sera: richiesta dell'utente "Al termine di questo piano, metti anche la creazione della documentazione del repo secondo le direttive di /repo-readme-generator") | req: R1 | dip: T146, T156 | rollback: revert
 
 ## Verifica sul telefono
 
