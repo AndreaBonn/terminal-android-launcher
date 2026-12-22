@@ -1,7 +1,16 @@
 package com.github.terminallauncher.core
 
-/** An installed widget provider: label to type, flattened component, default height. */
-data class WidgetProvider(val label: String, val component: String, val heightDp: Int)
+/**
+ * An installed widget provider: label to type, flattened component, default height, the label of the app that
+ * ships it and its default size in launcher grid cells ("4x2").
+ */
+data class WidgetProvider(
+    val label: String,
+    val component: String,
+    val heightDp: Int,
+    val appLabel: String = "",
+    val cells: String = "",
+)
 
 /** The AppWidget calls the add flow needs (platform/SystemWidgetHost through an adapter, fakes in tests). */
 interface WidgetHost {

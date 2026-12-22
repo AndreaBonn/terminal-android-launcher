@@ -1,7 +1,10 @@
 package com.github.terminallauncher.platform
 
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
+import com.github.terminallauncher.core.WidgetCells
 import com.github.terminallauncher.core.WidgetHost
 import com.github.terminallauncher.core.WidgetProvider
 import com.github.terminallauncher.core.WidgetSlot
@@ -16,8 +19,27 @@ class AndroidWidgetHost(private val context: Context, val system: SystemWidgetHo
                 label = info.loadLabel(context.packageManager),
                 component = info.provider.flattenToString(),
                 heightDp = (info.minHeight / density).toInt().coerceAtLeast(MIN_HEIGHT_DP),
+                appLabel = appLabel(info),
+                cells = cells(info, density),
             )
         }
+    }
+
+    /** Label of the app that provides the widget; installedProviders lists only the main profile's widgets. */
+    private fun appLabel(info: AppWidgetProviderInfo): String {
+        val pkg = info.provider.packageName
+        val label = runCatching {
+            context.packageManager.getApplicationInfo(pkg, 0).loadLabel(context.packageManager).toString()
+        }.getOrDefault("")
+        return label.ifBlank { pkg }
+    }
+
+    /** API 31+: targetCellWidth/Height when the provider declares them (0 otherwise); else [WidgetCells.fromDp]. */
+    private fun cells(info: AppWidgetProviderInfo, density: Float): String {
+        val declared = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            info.targetCellWidth > 0 && info.targetCellHeight > 0
+        if (declared) return WidgetCells.label(info.targetCellWidth, info.targetCellHeight)
+        return WidgetCells.label(WidgetCells.fromDp(info.minWidth / density), WidgetCells.fromDp(info.minHeight / density))
     }
 
     override fun allocate(): Int = system.allocateId()

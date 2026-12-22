@@ -45,4 +45,14 @@ class AndroidWidgetHostTest {
         val providers = host.providers()
         assertTrue(providers.isNotEmpty() && providers.all { it.heightDp >= 48 })
     }
+
+    @Test
+    fun providers_haveAppLabelAndCellSize() {
+        val providers = host.providers()
+        assertTrue(providers.isNotEmpty())
+        providers.forEach {
+            assertTrue("empty appLabel for ${it.component}", it.appLabel.isNotBlank())
+            assertTrue("cells '${it.cells}' for ${it.component}", Regex("""\d+x\d+""").matches(it.cells))
+        }
+    }
 }
