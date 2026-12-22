@@ -64,7 +64,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Documentazione
 
-- [ ] T170 Documentazione del repo con la skill repo-readme-generator (README, SECURITY, LICENSE secondo la skill, diagrammi, screenshot dall'emulatore), solo file locali: niente push né modifiche a GitHub (Sera: richiesta dell'utente "Al termine di questo piano, metti anche la creazione della documentazione del repo secondo le direttive di /repo-readme-generator") | req: R1 | dip: T146, T156 | rollback: revert
+- [x] T170 Documentazione del repo con la skill repo-readme-generator (README, SECURITY, LICENSE secondo la skill, diagrammi, screenshot dall'emulatore), solo file locali: niente push né modifiche a GitHub (Sera: richiesta dell'utente "Al termine di questo piano, metti anche la creazione della documentazione del repo secondo le direttive di /repo-readme-generator") | req: R1 | dip: T146, T156 | rollback: revert
 
 ## Verifica sul telefono
 
