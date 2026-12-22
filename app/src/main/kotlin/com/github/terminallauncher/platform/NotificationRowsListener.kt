@@ -64,8 +64,9 @@ class NotificationRowsListener : NotificationListenerService() {
     private fun toFact(sbn: StatusBarNotification, ranking: RankingMap, smsPackage: String?): NotificationFact {
         val rank = Ranking().takeIf { ranking.getRanking(sbn.key, it) }
         val extras = sbn.notification.extras
-        val shortcutLabel = rank?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R }
-            ?.conversationShortcutInfo?.shortLabel
+        // Both Ranking calls exist from API 31 (S): on 30 they throw NoSuchMethodError
+        val hasConversations = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val shortcutLabel = if (hasConversations) rank?.conversationShortcutInfo?.shortLabel else null
         return NotificationFact(
             key = sbn.key,
             packageName = sbn.packageName,
@@ -77,7 +78,7 @@ class NotificationRowsListener : NotificationListenerService() {
             isGroupSummary = sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             isOngoing = sbn.isOngoing,
             category = sbn.notification.category,
-            isConversation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && rank?.isConversation == true,
+            isConversation = hasConversations && rank?.isConversation == true,
             postTime = sbn.postTime,
             profile = sbn.user.hashCode(), // UserHandle.hashCode() is the user id
             isAllowlisted = NotificationRows.isAllowlisted(sbn.packageName, smsPackage),
