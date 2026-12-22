@@ -81,7 +81,45 @@ internal object CommandTable {
         help = "le notifiche",
     )
 
-    val specs: List<CommandSpec> = listOf(widget, theme, boot, private, vpn, profile, wallpaper, history, remove, notifications)
+    /** `help` is the English name of the same command; the topics are the command names and two pages of their own. */
+    val help = CommandSpec(
+        name = CommandNames.HELP,
+        synonyms = listOf(CommandNames.SYNONYM_HELP),
+        args = listOf(ArgNode.Dynamic(ValueSource.COMMANDS)),
+        help = "questa guida",
+    )
+
+    val settings = CommandSpec(
+        name = CommandNames.SETTINGS,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.Dynamic(ValueSource.SETTINGS_PAGES)),
+        help = "pagine di sistema",
+    )
+
+    val open = appCommand(CommandNames.OPEN, "apre un'app")
+    val info = appCommand(CommandNames.INFO, "informazioni dell'app")
+    val uninstall = appCommand(CommandNames.UNINSTALL, "toglie un'app")
+    val shortcut = appCommand(CommandNames.SHORTCUT, "scorciatoie dell'app")
+
+    /** The argument is an alias name typed freely: `alias` lists them, nothing completes it. */
+    val unalias = CommandSpec(
+        name = CommandNames.UNALIAS,
+        synonyms = emptyList(),
+        args = listOf(ArgNode.FreeText("<alias>")),
+        help = "toglie un alias",
+    )
+
+    private fun appCommand(name: String, help: String) =
+        CommandSpec(name = name, synonyms = emptyList(), args = listOf(ArgNode.Dynamic(ValueSource.APPS)), help = help)
+
+    val specs: List<CommandSpec> =
+        listOf(widget, theme, boot, private, vpn, profile, wallpaper, history, remove, notifications, help, settings, open, info, uninstall, shortcut, unalias)
+
+    /** The topics of `aiuto` besides the commands: the system page and the licences. */
+    val EXTRA_HELP_TOPICS: List<String> = listOf("sistema", "licenze")
+
+    /** A command whose argument is the name of an installed app. */
+    fun takesApp(spec: CommandSpec): Boolean = spec.args.any { it is ArgNode.Dynamic && it.source == ValueSource.APPS }
 
     /** Subcommands whose argument is chosen among values read at run time, and where the values come from. */
     private val ARGUMENT_SOURCES = mapOf(

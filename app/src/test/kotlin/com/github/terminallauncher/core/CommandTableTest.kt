@@ -94,4 +94,53 @@ class CommandTableTest {
         assertEquals(Command.Notifications(NotificationAction.Open(4)), CommandParser.parse("notifiche 4"))
         assertTrue(CommandParser.parse("notifiche 0") is Command.Unknown)
     }
+
+    private fun complete(line: String) = Completer.complete(line, CompletionSources())
+
+    @Test
+    fun batchD_helpAndSettings_areInTheTable() {
+        assertEquals(listOf(ArgNode.Dynamic(ValueSource.COMMANDS)), CommandTable.spec("aiuto")!!.args)
+        assertEquals(CommandTable.help, CommandTable.spec("help"))
+        assertEquals(listOf(ArgNode.Dynamic(ValueSource.SETTINGS_PAGES)), CommandTable.spec("impostazioni")!!.args)
+    }
+
+    @Test
+    fun batchD_helpCompletion_offersCommandNamesAndTheTwoExtraTopics() {
+        val result = complete("aiuto wi")
+        assertEquals("aiuto widget", result.text)
+        assertEquals(listOf("widget"), result.candidates)
+        assertEquals("help widget", complete("help wi").text)
+        assertEquals(listOf("licenze"), complete("aiuto lic").candidates)
+        assertEquals(listOf("sistema"), complete("aiuto sist").candidates)
+        assertEquals(Completer.MAX_CANDIDATES, complete("aiuto ").candidates.size)
+        assertEquals(emptyList<String>(), complete("aiuto widget ").candidates)
+        assertEquals("aiuto widget", Completer.replaceWord("aiuto wi", "widget"))
+    }
+
+    @Test
+    fun batchD_settingsCompletion_offersThePages() {
+        assertEquals(listOf("schermo", "suoni"), complete("impostazioni s").candidates)
+        assertEquals("impostazioni wifi", complete("impostazioni wi").text)
+        assertEquals(listOf("bluetooth", "batteria"), complete("impostazioni b").candidates)
+        assertEquals(emptyList<String>(), complete("impostazioni zzz").candidates)
+    }
+
+    @Test
+    fun batchD_parserKeepsTheOldReading() {
+        assertEquals(Command.Help("widget"), CommandParser.parse("AIUTO Widget"))
+        assertEquals(Command.Help(null), CommandParser.parse("help"))
+        assertEquals(Command.Settings("wifi"), CommandParser.parse("impostazioni WIFI"))
+        assertEquals(Command.Settings(null), CommandParser.parse("impostazioni"))
+    }
+
+    @Test
+    fun batchE_appCommands_areInTheTableAndParseAsBefore() {
+        listOf("apri", "info", "disinstalla", "sc").forEach {
+            assertEquals(it, listOf(ArgNode.Dynamic(ValueSource.APPS)), CommandTable.spec(it)!!.args)
+        }
+        assertEquals(Command.Open("chrome"), CommandParser.parse("apri chrome"))
+        assertEquals(Command.Info("chrome"), CommandParser.parse("info chrome"))
+        assertEquals(Command.Unknown("info"), CommandParser.parse("info"))
+        assertEquals(Command.Unknown("togli-alias"), CommandParser.parse("togli-alias"))
+    }
 }

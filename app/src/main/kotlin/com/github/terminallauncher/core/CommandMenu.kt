@@ -31,4 +31,29 @@ internal object CommandMenu {
         text = text,
         action = LineAction(command = command, runsAtOnce = !command.endsWith(" ") && TapRun.runsAtOnce(command), label = label),
     )
+
+    private const val APP_HINT = "per l'elenco delle app scrivi ls"
+    private const val ALIAS_HINT = "per vederli scrivi alias"
+
+    /**
+     * What a command that needs a free argument prints when typed alone: what to write and a way to find it.
+     * Null for a line that is not exactly one such command, so the dispatcher keeps its own error.
+     */
+    fun bareFreeArgument(line: String): List<TerminalLine>? {
+        val word = CommandParser.tokenize(line).singleOrNull() ?: return null
+        val spec = CommandTable.spec(word) ?: return null
+        val node = spec.args.singleOrNull() ?: return null
+        val placeholder = when {
+            node is ArgNode.Dynamic && node.source == ValueSource.APPS -> "<app>"
+            node is ArgNode.FreeText -> node.placeholder
+            else -> return null
+        }
+        val usage = "${spec.name} $placeholder: ${spec.help}"
+        val lines = if (CommandTable.takesApp(spec)) {
+            listOf(usage, "scrivi ${spec.name} e il nome dell'app, per esempio: ${spec.name} chrome", APP_HINT)
+        } else {
+            listOf(usage, "scrivi ${spec.name} e il nome dell'alias; $ALIAS_HINT")
+        }
+        return lines.map(::TerminalLine)
+    }
 }

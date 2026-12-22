@@ -97,4 +97,34 @@ class DispatchRoutingTest {
     @Test fun dispatch_openingAnApp_carriesNoAppReference() {
         assertEquals(listOf(null), run("tailscale").lines.map { it.app })
     }
+
+    @Test fun info_alone_showsAMenu() {
+        val reply = run("info")
+        assertEquals(
+            listOf(
+                "info <app>: informazioni dell'app",
+                "scrivi info e il nome dell'app, per esempio: info chrome",
+                "per l'elenco delle app scrivi ls",
+            ),
+            reply.lines.map { it.text },
+        )
+        assertEquals(listOf(LineKind.OUTPUT, LineKind.OUTPUT, LineKind.OUTPUT), reply.lines.map { it.kind })
+    }
+    @Test fun appCommands_alone_showAMenuNotAnError() {
+        listOf("apri", "disinstalla", "INFO").forEach { line ->
+            val lines = run(line).lines
+            assertEquals(line, LineKind.OUTPUT, lines.first().kind)
+            assertEquals(line, "per l'elenco delle app scrivi ls", lines.last().text)
+        }
+    }
+    @Test fun unalias_alone_showsAMenuThatPointsToAlias() {
+        assertEquals(
+            listOf("togli-alias <alias>: toglie un alias", "scrivi togli-alias e il nome dell'alias; per vederli scrivi alias"),
+            texts("togli-alias"),
+        )
+    }
+    @Test fun badArguments_stayErrors() {
+        assertEquals(listOf(Messages.commandNotFound("alias wa=")), texts("alias wa="))
+        assertEquals(LineKind.ERROR, run("cronologia altro").lines.first().kind)
+    }
 }

@@ -9,19 +9,12 @@ object CommandParser {
     private val table: Map<String, (List<String>) -> Command?> = mapOf<String, (List<String>) -> Command?>(
         CommandNames.CALC to { args -> restOf(args)?.let(Command::Calculate) ?: Command.Open(CommandNames.CALC) },
         CommandNames.SYSINFO to { args -> Command.SysInfo.takeIf { args.isEmpty() } },
-        CommandNames.OPEN to { args -> restOf(args)?.let(Command::Open) },
         CommandNames.APPS to { args -> Command.ListApps(restOf(args)) },
-        CommandNames.HELP to { args -> Command.Help(restOf(args)?.lowercase()) },
         CommandNames.CLEAR to { Command.Clear },
         CommandNames.FAVORITES to { args -> Command.Favorites.takeIf { args.isEmpty() } },
-        CommandNames.INFO to { args -> restOf(args)?.let(Command::Info) },
-        CommandNames.UNINSTALL to { args -> restOf(args)?.let(Command::Uninstall) },
-        CommandNames.SETTINGS to { args -> Command.Settings(restOf(args)?.lowercase()) },
         CommandNames.PROMPT to { args -> Command.Prompt(restOf(args)) },
         CommandNames.USER to { args -> Command.User(restOf(args)) },
         CommandNames.ALIAS to { args -> parseAlias(restOf(args)) },
-        CommandNames.UNALIAS to { args -> restOf(args)?.let(Command::Unalias) },
-        CommandNames.SHORTCUT to { args -> Command.Shortcut(args) },
         CommandNames.SEARCH to { args -> Command.Search(restOf(args)) },
         CommandNames.NAVIGATE to { args -> Command.Navigate(restOf(args)) },
         CommandNames.TIMER to { args -> Command.Timer(restOf(args)) },
@@ -93,6 +86,13 @@ object CommandParser {
         CommandNames.HISTORY -> parseHistory(spec.name, args)
         CommandNames.REMOVE -> Command.Remove(parseAlert(spec, args))
         CommandNames.NOTIFICATIONS -> parseNotifications(spec, args)?.let(Command::Notifications)
+        CommandNames.OPEN -> restOf(args)?.let(Command::Open)
+        CommandNames.HELP -> Command.Help(restOf(args)?.lowercase())
+        CommandNames.INFO -> restOf(args)?.let(Command::Info)
+        CommandNames.UNINSTALL -> restOf(args)?.let(Command::Uninstall)
+        CommandNames.SETTINGS -> Command.Settings(restOf(args)?.lowercase())
+        CommandNames.UNALIAS -> restOf(args)?.let(Command::Unalias)
+        CommandNames.SHORTCUT -> Command.Shortcut(args)
         else -> null
     }
 

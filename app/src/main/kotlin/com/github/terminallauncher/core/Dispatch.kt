@@ -58,7 +58,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         Command.Favorites -> favoritesReply()
         is Command.Help -> helpReply(command.topic)
         is Command.Open -> openByNumber(line, command.query) ?: openAliasOrApp(command.query)
-        is Command.Unknown -> Reply.error(Messages.commandNotFound(command.line))
+        is Command.Unknown -> CommandMenu.bareFreeArgument(command.line)?.let { Reply(it) } ?: Reply.error(Messages.commandNotFound(command.line))
         is Command.ToolCommand -> handleTool(command)
     }
 

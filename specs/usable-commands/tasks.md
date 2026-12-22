@@ -35,7 +35,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T130 Spike AVD: pressione lunga su contenitore Compose vs AppWidgetHostView intercettata, tocco breve al widget (Sera: D9 sì, se lo spike fallisce si fa T133) | req: R11 | par: ok | rollback: revert
 - [ ] T131 Riga [+ aggiungi] sempre presente sulla pagina widget, porta all'elenco | req: R10 | dip: T114, T115 | par: ok | rollback: revert
 - [ ] T132 Pressione lunga -> [rimuovi], tocco -> "widget rimuovi <n>" nel prompt, tocco breve al widget | req: R11 | dip: T130, T131 | par: seq | rollback: revert
-- [ ] T133 Solo se lo spike T130 fallisce (Sera: D9 sì): riga "1  Meteo  [rimuovi]" sopra ogni widget | req: R11 | dip: T130 | par: seq | rollback: revert
+- [x] T133 Non necessaria: lo spike T130 e T132 hanno misurato che la pressione lunga funziona anche nel pannello scorrevole (Sera: D9 sì): riga "1  Meteo  [rimuovi]" sopra ogni widget | req: R11 | dip: T130 | par: seq | rollback: revert
 
 ## Fase 5: migrazione degli altri comandi
 
@@ -43,8 +43,8 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T141 Lotto A in tabella: tema (menu numerato), avvio, privato | req: R9, R12, R13 | dip: T140 | par: seq | rollback: revert
 - [x] T142 Lotto B in tabella: vpn, profilo a due livelli, sfondo (menu) | req: R9, R12 | dip: T141 | par: seq | rollback: revert
 - [x] T143 Lotto C in tabella: cronologia (con history clear), rm (menu), notifiche | req: R9, R12 | dip: T142 | par: seq | rollback: revert
-- [ ] T144 Lotto D in tabella: aiuto <comando>, impostazioni <pagina> | req: R12 | dip: T143 | par: seq | rollback: revert
-- [ ] T145 Comandi ad argomento libero nudi -> menu invece di errore, APP_ARGUMENT_COMMANDS dalla tabella | req: R9 | dip: T144 | par: seq | rollback: revert
+- [x] T144 Lotto D in tabella: aiuto <comando>, impostazioni <pagina> | req: R12 | dip: T143 | par: seq | rollback: revert
+- [x] T145 Comandi ad argomento libero nudi -> menu invece di errore, APP_ARGUMENT_COMMANDS dalla tabella | req: R9 | dip: T144 | par: seq | rollback: revert
 - [ ] T146 Contract: via costanti dei sottocomandi e mappa vecchia, sinossi tutte dalla tabella, nota d'aiuto sui tocchi | req: R1, R14 | dip: T141, T142, T143, T144, T145 | par: seq | rollback: revert
 
 ## Fase 6: liste numerate ovunque
@@ -57,6 +57,10 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] T155 agenda numerata senza azione | req: R13 | dip: T113 | par: ok | rollback: revert
 - [ ] T156 Click-through AVD di una riga per lista e TalkBack su una riga | req: R5, R13, R15 | dip: T151, T152, T153, T154, T155 | par: seq | rollback: revert
 - [x] T157 "apri <n>" apre l'app numero n della lista completa di ls; ls filtrato mostra i numeri della lista completa; un'app che si chiama esattamente come il numero vince sul numero (Sera: D11 "apri 3 nella lista ls mi piace"; default, numeri della lista completa come R7) | req: R16 | dip: T151 | par: seq | rollback: revert
+
+## Difetti trovati durante la notte
+
+- [ ] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) | req: R5 | rollback: revert
 
 ## Verifica sul telefono
 

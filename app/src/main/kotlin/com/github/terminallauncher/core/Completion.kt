@@ -16,8 +16,6 @@ data class CompletionSources(
 /** Completes the first word against commands and apps, or the argument of a command that takes an app. */
 object Completer {
     const val MAX_CANDIDATES = 5
-    private val APP_ARGUMENT_COMMANDS =
-        setOf(CommandNames.OPEN, CommandNames.INFO, CommandNames.UNINSTALL, CommandNames.SHORTCUT)
 
     /** Kept so the callers that pass the pieces one by one still compile; the sources are the one real entry. */
     fun complete(line: String, apps: List<AppEntry>, aliasNames: List<String> = emptyList(), contacts: List<Contact> = emptyList()): Completion =
@@ -33,9 +31,10 @@ object Completer {
         // Not a command at all: the whole line is an app name with spaces ("google ma")
         if (head.lowercase() !in CommandNames.ALL) return completeWord(input, emptyList(), apps)
         val typed = input.substring(firstSpace + 1).trimStart()
-        CommandTable.spec(head)?.let { return completeArguments(head, typed, it, sources) }
+        val spec = CommandTable.spec(head)
+        if (spec != null && !CommandTable.takesApp(spec)) return completeArguments(head, typed, spec, sources)
         ContactKind.entries.firstOrNull { it.word == head.lowercase() }?.let { return completeName(head, typed, it, contacts) }
-        if (head.lowercase() !in APP_ARGUMENT_COMMANDS) return Completion(input, emptyList())
+        if (spec == null) return Completion(input, emptyList())
         val argument = completeWord(typed, emptyList(), apps)
         val text = if (argument.candidates.isEmpty()) input else "$head ${argument.text}"
         return Completion(text, argument.candidates)
@@ -49,6 +48,7 @@ object Completer {
         if (firstSpace < 0) return candidate
         val head = line.substring(0, firstSpace)
         CommandTable.spec(head)?.let { spec ->
+            if (CommandTable.takesApp(spec)) return "$head $candidate"
             // Only the last word is replaced: `profilo lavoro pa` keeps `lavoro`
             val typed = line.substring(firstSpace + 1).trimStart().split(' ')
             // A subcommand taking widgets owns everything after it: the name being typed may be several words
@@ -57,8 +57,7 @@ object Completer {
             val done = typed.dropLast(1)
             return (listOf(head) + done + candidate).joinToString(" ") + continuation(spec, done, candidate)
         }
-        val takesArgument = head.lowercase() in APP_ARGUMENT_COMMANDS || ContactKind.entries.any { it.word == head.lowercase() }
-        return if (takesArgument) "$head $candidate" else candidate
+        return if (ContactKind.entries.any { it.word == head.lowercase() }) "$head $candidate" else candidate
     }
 
     /** The next word after a command of the table, at the level reached by the words already typed. */
@@ -69,7 +68,7 @@ object Completer {
         sourcedArgument(tokens, spec)?.let { (word, source) -> return completeSourced(head, word, tokens.drop(1).joinToString(" "), source, sources) }
         val values = CommandTable.levelAfter(spec, done).flatMap { valuesOf(head, it, sources) }.filter { it.startsWith(partial) }
         if (values.isEmpty()) return Completion("$head $typed", emptyList())
-        return Completion((listOf(head) + done + longestCommonPrefix(values)).joinToString(" "), values)
+        return Completion((listOf(head) + done + longestCommonPrefix(values)).joinToString(" "), values.take(MAX_CANDIDATES))
     }
 
     /** The subcommand typed first and where its argument comes from, once the user is past it (`widget aggiungi `). */
@@ -91,7 +90,12 @@ object Completer {
     private fun valuesOf(head: String, node: ArgNode, sources: CompletionSources): List<String> = when (node) {
         is ArgNode.Word -> CommandTable.spellings(head, node.word)
         is ArgNode.Choice -> node.values
-        is ArgNode.Dynamic -> if (node.source == ValueSource.THEMES) sources.themes else emptyList()
+        is ArgNode.Dynamic -> when (node.source) {
+            ValueSource.THEMES -> sources.themes
+            ValueSource.COMMANDS -> HELP_TABLE.map { it.name } + CommandTable.EXTRA_HELP_TOPICS
+            ValueSource.SETTINGS_PAGES -> SettingsPage.WORDS
+            else -> emptyList()
+        }
         else -> emptyList()
     }
 
