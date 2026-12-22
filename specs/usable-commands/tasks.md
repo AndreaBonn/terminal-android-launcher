@@ -64,7 +64,13 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Documentazione
 
-- [x] T170 Documentazione del repo con la skill repo-readme-generator (README, SECURITY, LICENSE secondo la skill, diagrammi, screenshot dall'emulatore), solo file locali: niente push né modifiche a GitHub (Sera: richiesta dell'utente "Al termine di questo piano, metti anche la creazione della documentazione del repo secondo le direttive di /repo-readme-generator") | req: R1 | dip: T146, T156 | rollback: revert
+- [x] T170 Documentazione del repo con la skill repo-readme-generator (README, SECURITY, LICENSE secondo la skill, diagrammi, screenshot dall'emulatore), solo file locali: niente push né modifiche a GitHub (Sera: richiesta dell'utente "Al termine di questo piano, metti anche la creazione della documentazione del repo secondo le direttive di /repo-readme-generator") | req: - | dip: T146, T156 | rollback: revert
+
+## Esito di /analyze (2026-12-23)
+
+- [?] A2 R14 chiede che nessuna parola di sottocomando resti in HelpTable, ma gli esempi d'aiuto le contengono (core/HelpTable.kt:131) (Q: restringere R14 alle sole sinossi, generare anche gli esempi dalla tabella, o dichiarare lo scarto?) | req: R14
+- [?] A3 L'azione TalkBack "rimuovi widget" (ui/WidgetPane.kt:71, testata) non è in R11 (Q: aggiungerla a R11, toglierla, o lasciarla fuori spec?) | req: R11
+- [?] A5 `apri <n>`: un alias esatto vince sul numero (core/Dispatch.kt:95), R16 nomina solo l'app (Q: scrivere in R16 che alias e app esatti vincono, o far vincere solo l'app?) | req: R16
 
 ## Verifica sul telefono
 

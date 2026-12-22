@@ -31,10 +31,10 @@ launcher smetta di sembrare un terminale.
 
 - I1 Ogni riga che il parser accetta oggi produce lo stesso `Command` dopo la migrazione, salvo le forme elencate come cambiate di proposito (forme nude di R8/R9) | fissato da: `CommandParseGoldenTest` (T100)
 - I2 Ogni esempio dell'aiuto è accettato dal parser, ogni pagina sta nello schermo, `help` resta sinonimo di `aiuto` | fissato da: `app/src/test/.../core/HelpPagesTest.kt::everyExample_isAcceptedByTheParser`, `::pagesFitTheScreen`, `::help_isASynonymOfAiuto`
-- I3 Dalla voce, i comandi che cambiano o cancellano qualcosa (incluso `widget aggiungi meteo`) aspettano Invio | fissato da: `core/VoiceGateTest.kt::commandsThatChangeSomething_waitInThePrompt` (bloccato se si sceglie D8-A)
-- I4 Aggiunta per nome, flusso bind/configure, nessun id allocato perso, `widget` nudo apre la pagina | fissato da: `core/WidgetAddTest.kt` (tutti tranne `providersWithTheSameLabel_areTellApartByPackage`, sostituito in T117), `core/WidgetCommandTest.kt::widget_alone_togglesThePane`
+- I3 Dalla voce, i comandi che cambiano o cancellano qualcosa (incluso `widget aggiungi meteo`) aspettano Invio | fissato da: `core/VoiceGateTest.kt::commandsThatChangeSomething_waitInThePrompt` (invariato con D8-A, regola TapRun separata scelta in T113)
+- I4 Aggiunta per nome, flusso bind/configure, nessun id allocato perso, `widget` nudo apre la pagina | fissato da: `core/WidgetAddTest.kt` (tutti; il caso dei nomi uguali è in `core/WidgetAddNamesTest.kt::providersWithTheSameLabel_areTellApartBySize`, T117), `core/WidgetCommandTest.kt::widget_alone_togglesThePane`
 - I5 Formato di `widgets.json` invariato | fissato da: `core/WidgetBoardTest.kt::codec_roundTrip`
 - I6 Invarianti di progetto I1-I5: nessun `startActivity(`/`startMainActivity`/`sendBroadcast(` fuori dai file ammessi, niente INTERNET | fissato da: `scripts/check_invariants.sh` + `scripts/test_check_invariants.sh` (`make lint`)
 - I7 File <= 300 righe, funzioni <= 30 | fissato da: `scripts/check_limits.sh` (`make limits`)
 - I8 Completamento della prima parola, degli argomenti app e dei nomi contatto invariato | fissato da: `core/CompletionTest.kt`, `core/ContactCompletionTest.kt`
-- I9 Le righe della lista app mostrano ancora l'icona | fissato da: test androidTest nuovo in T151 (prima di toccare `AppLine`)
+- I9 Le righe della lista app mostrano ancora l'icona | fissato da: `ui/AppFilterScreenTest.kt::ls_appRow_hasAnIconSlotBeforeTheName` (T150)

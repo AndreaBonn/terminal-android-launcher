@@ -13,7 +13,7 @@ Requisiti completi in `spec.md` (R1-R15). Condizioni di chiusura:
 - [ ] R1-R15 coperti da almeno un test che fallisce senza la modifica (`tasks.md`, colonna `req`)
 - [ ] `./gradlew testDebugUnitTest` verde, `make lint` verde (limiti + invarianti + lint Android)
 - [ ] `ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest` verde sull'AVD `terminal-launcher` (mai sul telefono: disinstalla l'app)
-- [ ] Click-through sull'AVD registrato per: chip `widget`, lista `widget aggiungi` toccata, `widget aggiungi 3`, `widget rimuovi` nudo, `[+ aggiungi]`, pressione lunga sul widget, una riga di ciascuna lista di R13, TalkBack su una riga
+- [x] Click-through sull'AVD registrato (T156, `ClickThroughTest`, 5 test verdi) per: chip `widget`, lista `widget aggiungi` toccata, `widget aggiungi 3`, `widget rimuovi` nudo, `[+ aggiungi]`, pressione lunga sul widget, una riga di ciascuna lista di R13, TalkBack su una riga
 - [ ] `CommandParseGoldenTest` (T100) verde, con le sole righe cambiate di proposito elencate nel suo file
 
 SIGNAL: `make crashes` (DropBoxManager `data_app_crash` del pacchetto) sul telefono | atteso 0 | entro 7 giorni d'uso dopo l'installazione della release. Il launcher non ha rete né telemetria: è l'unico segnale osservabile senza chiedere alla persona.
@@ -72,7 +72,12 @@ Fasi, ciascuna mergiabile da sola con l'app funzionante:
 - `core/CompletionSources` (data class degli insiemi dinamici passati al completer) -> R3, R12 | più semplice scartata: un quinto e sesto parametro a `Completer.complete`, vietato dal limite di 4 parametri.
 - `core/CommandMenu.kt` (menu O3 generato dalla tabella) -> R8, R9 | più semplice scartata: menu scritti a mano, stesso motivo della tabella.
 - `ui/InputAssist.kt` (suggerimenti, testo fantasma, tocco chip e riga estratti da `TerminalViewModel`) -> R5 senza sforare i 300 righe | più semplice scartata: aggiungere al ViewModel, che arriverebbe oltre il limite.
-- eventuale sottoclasse di `AppWidgetHostView` con intercettazione della pressione lunga (solo se lo spike T130 la indica) -> R11 | più semplice scartata: `combinedClickable` sul contenitore Compose, da misurare nello spike; se basta, la sottoclasse non entra.
+- `platform/LongPressWidgetHostView.kt`, sottoclasse di `AppWidgetHostView` con la pressione lunga in `onInterceptTouchEvent` -> R11 | più semplice scartata: `combinedClickable` sul contenitore Compose, che lo spike T130 ha misurato senza effetto (il widget consuma il DOWN; ADR 013). D9 non innescata.
+- `core/TapRun.kt` (regola del tocco separata da QuickRun, D8) -> R5 | più semplice scartata: estendere QuickRun, che avrebbe cambiato anche la voce (I3).
+- `core/WidgetCells.kt` (misura in celle dei widget) -> R4 | più semplice scartata: formula dentro `platform/AndroidWidgetHost.kt`, non testabile sulla JVM.
+- `ui/TappableRow.kt` (riga dello scrollback con azione, 44dp, ruolo pulsante) -> R5 | più semplice scartata: logica dentro `TerminalScreen.kt`, vicino al limite di righe.
+- `AppList` in `core/AppFilter.kt` (righe numerate di ls e `apri <n>`) -> R13, R16 | più semplice scartata: numerazione in `Dispatch.kt`, che ha già il routing.
+- `HistoryRows` in `core/History.kt` (righe di cronologia e fav con azione) -> R13 | più semplice scartata: stessa ragione.
 
 ## Operazioni
 
@@ -203,8 +208,8 @@ T154. `chiama|sms <nome>` con più numeri e `gmail <nome>` con più indirizzi: r
 T155. `agenda` numerata senza azione; `tema` già da T141. - file: `core/AgendaCommands.kt`, test - rischio: basso
     verify: `UT '*AgendaCommandTest'` righe numerate allineate (rosso) | livello: unit | dip: T113 | par: ok | rollback: revert
 
-T156. Click-through sull'AVD: una riga per ogni lista di R13 e TalkBack (label annunciata) su una riga. - file: `app/src/androidTest/.../ui/NumberedListsScreenTest.kt` - rischio: medio
-    verify: `AT...NumberedListsScreenTest` (rosso: assente) | livello: e2e | dip: T151, T152, T153, T154, T155 | par: seq | rollback: revert
+T156. Click-through sull'AVD: una riga per ogni lista di R13 e TalkBack (label annunciata) su una riga. - file: `app/src/androidTest/.../ui/ClickThroughTest.kt` - rischio: medio
+    verify: `AT...ClickThroughTest` (rosso: assente) | livello: e2e | dip: T151, T152, T153, T154, T155 | par: seq | rollback: revert
 
 ## Fuori scope
 
