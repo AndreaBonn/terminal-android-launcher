@@ -113,6 +113,7 @@ object NoSystem : SystemActions {
     override fun openSettings(page: SettingsPage) = false
     override fun view(link: LinkIntent) = false
     override fun navigate(request: NavigationRequest): String? = null
+    override fun clock(request: ClockRequest) = false
 }
 
 /** Settings kept in memory only. */

@@ -29,6 +29,8 @@ object CommandParser {
         CommandNames.VPN to { args -> parseVpn(restOf(args)?.lowercase())?.let(Command::Vpn) },
         CommandNames.SEARCH to { args -> Command.Search(restOf(args)) },
         CommandNames.NAVIGATE to { args -> Command.Navigate(restOf(args)) },
+        CommandNames.TIMER to { args -> Command.Timer(restOf(args)) },
+        CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
     )
 

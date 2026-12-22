@@ -71,6 +71,12 @@ class CompletionTest {
         assertEquals("history", result.text)
         assertEquals(listOf("history"), result.candidates)
     }
+
+    @Test
+    fun complete_clockCommands_completeFromTheirPrefix() {
+        assertEquals("timer", Completer.complete("tim", apps).text)
+        assertEquals("sveglia", Completer.complete("sve", apps).text)
+    }
 }
 
 class ReplaceWordTest {

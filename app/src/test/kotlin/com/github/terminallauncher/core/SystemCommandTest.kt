@@ -16,6 +16,7 @@ class SystemCommandTest {
         override fun openSettings(page: SettingsPage) = result.also { calls += "settings $page" }
         override fun view(link: LinkIntent) = result.also { calls += "view ${link.uri}" }
         override fun navigate(request: NavigationRequest): String? = null
+        override fun clock(request: ClockRequest) = false
     }
 
     private val system = FakeSystem()

@@ -44,6 +44,10 @@ sealed interface Command {
     data class Vpn(val action: VpnAction) : ToolCommand
     data class Search(val query: String?) : ToolCommand
     data class Navigate(val place: String?) : ToolCommand
+
+    /** `timer [durata]` and `sveglia [orario]`; the argument is the raw text, read by AlarmCommands. */
+    data class Timer(val length: String?) : ToolCommand
+    data class Alarm(val time: String?) : ToolCommand
     data object Voice : ToolCommand
     data object Empty : Command
 
@@ -82,6 +86,8 @@ object CommandNames {
     const val VPN = "vpn"
     const val SEARCH = "cerca"
     const val NAVIGATE = "naviga"
+    const val TIMER = "timer"
+    const val ALARM = "sveglia"
     const val VOICE = "voce"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
@@ -106,6 +112,6 @@ object CommandNames {
 
     val ALL: List<String> = listOf(
         OPEN, APPS, HELP, CLEAR, HISTORY, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, BOOT, ALIAS,
-        UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE,
+        UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
     ) + SYNONYMS.keys
 }

@@ -5,3 +5,5 @@ android.permission.REQUEST_DELETE_PACKAGES
 android.permission.RECORD_AUDIO
 # Added by androidx.core for ContextCompat.registerReceiver(RECEIVER_NOT_EXPORTED); signature-level, own package
 com.github.terminallauncher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+# Timer and alarm through the Clock app (AlarmClock.ACTION_SET_ALARM/ACTION_SET_TIMER); normal, granted at install
+com.android.alarm.permission.SET_ALARM

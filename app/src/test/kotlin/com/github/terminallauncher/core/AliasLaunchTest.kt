@@ -19,6 +19,7 @@ class AliasLaunchTest {
         override fun openSettings(page: SettingsPage) = false
         override fun view(link: LinkIntent) = handles.also { viewed += link.uri }
         override fun navigate(request: NavigationRequest): String? = null
+        override fun clock(request: ClockRequest) = false
     }
 
     private val whatsapp = AppEntry("WhatsApp", "com.whatsapp", "com.whatsapp.Main", 0)

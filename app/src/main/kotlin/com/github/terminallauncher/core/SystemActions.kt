@@ -31,6 +31,9 @@ interface SystemActions {
     fun view(link: LinkIntent): Boolean
     /** Opens the default maps app on [request]; returns the URI it opened, or null when none could. */
     fun navigate(request: NavigationRequest): String?
+
+    /** Asks the Clock app for [request]; false when no installed app handles it. */
+    fun clock(request: ClockRequest): Boolean
 }
 
 /** `info`, `disinstalla`, `impostazioni`. */

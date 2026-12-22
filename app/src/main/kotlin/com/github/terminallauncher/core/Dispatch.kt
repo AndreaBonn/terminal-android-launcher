@@ -57,6 +57,8 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Vpn -> VpnCommands.reply(command, apps(), opener, services.vpn)
         is Command.Search -> WebSearch.reply(command.query, system)
         is Command.Navigate -> Navigate.reply(command.place, system)
+        is Command.Timer -> AlarmCommands.timer(command.length, system)
+        is Command.Alarm -> AlarmCommands.alarm(command.time, system)
         Command.Voice -> VoiceCommands.reply(services.voice)
         Command.SysInfo -> services.systemInfo?.let { Reply.text(*formatSystemFacts(it.read()).toTypedArray()) }
             ?: Reply.error("informazioni di sistema non disponibili")

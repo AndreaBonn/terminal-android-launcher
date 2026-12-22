@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.UserHandle
 import android.provider.Settings
 import com.github.terminallauncher.core.AppEntry
+import com.github.terminallauncher.core.ClockRequest
 import java.util.logging.Level
 import java.util.logging.Logger
 import com.github.terminallauncher.core.LinkIntent
@@ -59,6 +60,8 @@ class SystemIntents(
         val uri = request.uriFor(handler.packageName)
         return uri.takeIf { start(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
     }
+
+    override fun clock(request: ClockRequest): Boolean = start(clockIntent(request))
 
     /**
      * The VPN app's automation action, restricted to its package with setPackage (docs/adr/004-vpn.md): only an

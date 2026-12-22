@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         val status = statusFlow(applicationContext)
         setContent {
             val snapshot by status.collectAsStateWithLifecycle(initialValue = null)
-            val line = snapshot?.let { StatusFormat.format(it.now, it.battery) }
+            val line = snapshot?.let { StatusFormat.format(it.now, it.battery, it.nextAlarm) }
             val icons = AppIcons(cached = launcherApp.icons::cached, load = launcherApp.icons::load)
             CompositionLocalProvider(LocalWidgetViews provides widgetHost::createView, LocalAppIcons provides icons) {
                 TerminalScreen(viewModel, areSystemAnimationsEnabled(this), status = line)

@@ -44,7 +44,7 @@ class StatusLineTest {
         val text = statusText()
         val after = LocalTime.now().format(HOUR)
         assertTrue(text, text.startsWith(before) || text.startsWith(after))
-        assertTrue(text, Regex("^\\d{2}:\\d{2}  .+  $LEVEL%\\+?$").matches(text))
+        assertTrue(text, Regex("^\\d{2}:\\d{2}  .+  $LEVEL%\\+?(  sv .+)?$").matches(text))
     }
 
     /** What the status line, the activity and the battery service looked like when the level did not show. */

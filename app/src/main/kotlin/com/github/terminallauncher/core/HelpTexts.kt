@@ -22,6 +22,8 @@ object HelpTexts {
         "  sysinfo           informazioni di sistema",
         "  cerca <testo>     cerca sul web",
         "  naviga <luogo>    apre le indicazioni stradali",
+        "  timer [10m|1h30m]  avvia un timer (max 24 h)",
+        "  sveglia [7:30]    imposta una sveglia",
         "  cronologia (history) [pulisci]  ultimi 30 comandi; pulisci li cancella anche dal telefono",
         "  pulisci (clear)   svuota lo schermo",
         "  profilo [lavoro pausa|riprendi]  stato o pausa del profilo di lavoro",

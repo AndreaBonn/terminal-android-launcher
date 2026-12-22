@@ -1,5 +1,6 @@
 package com.github.terminallauncher.core
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +33,21 @@ class HelpTest {
         val text = page("sc")
         assertTrue(text.contains("sc <app> <numero|nome>"))
         assertTrue(text.contains("https://wa.me/"))
+    }
+
+    @Test
+    fun generalHelp_listsEveryCommandWord() {
+        val lines = HelpTexts.GENERAL
+        (CommandNames.ALL - CommandNames.SYNONYMS.keys).forEach { name ->
+            assertTrue("no help line for $name", lines.any { it.contains(name) })
+        }
+    }
+
+    @Test
+    fun clockHelpLines_areAsShortAsTheirNeighbours() {
+        HelpTexts.GENERAL.filter { it.trimStart().startsWith("timer") || it.trimStart().startsWith("sveglia") }
+            .also { assertEquals(2, it.size) }
+            .forEach { assertTrue("${it.length}: $it", it.length <= 55) }
     }
 
     @Test
