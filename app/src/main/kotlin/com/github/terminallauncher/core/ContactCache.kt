@@ -35,13 +35,20 @@ class ContactCache(
         background.execute {
             queued.set(false)
             try {
-                load()
-            } catch (error: Exception) {
-                // A refused or broken provider must not end the worker thread: keep what we had, say only the type
-                LOG.log(Level.WARNING, "contacts reload failed: ${error.javaClass.simpleName}")
+                loadNow()
             } finally {
                 done?.let(onMain)
             }
+        }
+    }
+
+    /** Loads on the calling thread, which must not be the main one; a failure is logged, not thrown. */
+    override fun loadNow() {
+        try {
+            load()
+        } catch (error: Exception) {
+            // A refused or broken provider must not end the worker thread: keep what we had, say only the type
+            LOG.log(Level.WARNING, "contacts reload failed: ${error.javaClass.simpleName}")
         }
     }
 

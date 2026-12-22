@@ -15,6 +15,9 @@ interface CalendarDirectory {
     /** True when the last load failed and none has succeeded yet: "not yet" would be a lie, it may never come. */
     fun isUnreadable(): Boolean = false
 
+    /** Loads the events now, on the calling thread (never the main one); a no-op where there is nothing to load. */
+    fun loadNow() {}
+
     object None : CalendarDirectory {
         override fun state() = CalendarState.GRANTED
         override fun events(): List<CalendarEvent> = emptyList()

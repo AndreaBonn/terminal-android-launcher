@@ -12,6 +12,9 @@ interface ContactDirectory {
     /** False while the first load is still running: an empty [contacts] then means "not yet", not "nobody". */
     fun isLoaded(): Boolean = true
 
+    /** Loads the contacts now, on the calling thread (never the main one); a no-op where there is nothing to load. */
+    fun loadNow() {}
+
     object None : ContactDirectory {
         override fun state() = ContactsState.GRANTED
         override fun contacts(): List<Contact> = emptyList()
@@ -63,8 +66,15 @@ object ContactCommands {
         if (command.kind.work != null) return workApp(command.kind, env)
         if (command.kind.isPhoneKind && Contacts.isPhoneNumber(argument)) return byNumber(command.kind, argument.trim(), env)
         if (env.directory.state() == ContactsState.DENIED) return askPermission(command, env)
-        if (!env.directory.isLoaded()) return Reply.error("contatti in caricamento, riprova")
+        // Granted but never loaded: the permission came from outside the app (Settings, adb), so no refresh followed it
+        if (!env.directory.isLoaded()) return Reply(effect = UiEffect.Background { loadThenReach(command.kind, argument, env) })
         return byName(command.kind, argument, env)
+    }
+
+    private fun loadThenReach(kind: ContactKind, argument: String, env: ContactEnv): Reply {
+        env.directory.loadNow()
+        if (!env.directory.isLoaded()) return Reply.error("contatti in caricamento, riprova")
+        return byName(kind, argument, env)
     }
 
     private fun withoutArgument(kind: ContactKind, env: ContactEnv): Reply {

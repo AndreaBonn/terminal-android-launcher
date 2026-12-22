@@ -16,12 +16,14 @@ class ContactCommandTest {
     private var installed = listOf(app("WhatsApp", "com.whatsapp"))
     private val opened = mutableListOf<String>()
     private var loaded = true
+    private var loadedByNow: () -> Unit = {}
     private var smsPackage: String? = "com.android.messaging"
 
     private val directory = object : ContactDirectory {
         override fun state() = state
         override fun contacts() = if (state == ContactsState.GRANTED) contacts else emptyList()
         override fun isLoaded() = loaded
+        override fun loadNow() = loadedByNow()
     }
     private val actions = object : ContactActions {
         override fun dial(number: String) = calls.add("dial:$number")
@@ -235,10 +237,29 @@ class ContactCommandTest {
         assertEquals(DataRow(13, MessagingApp.TELEGRAM.mimetype), built.first().messaging[MessagingApp.TELEGRAM])
     }
 
-    @Test fun name_whileTheContactsAreStillLoading_saysSoInsteadOfNoContact() {
+    @Test fun name_grantedButNeverLoaded_loadsOnTheSpot_andAnswers() {
+        loaded = false
+        loadedByNow = { loaded = true }
+        val effect = reply("chiama kasia").effect as UiEffect.Background
+        assertEquals(listOf("chiama Kasia: 333 111 2222"), effect.work().lines.map { it.text })
+    }
+
+    @Test fun name_grantedFromOutsideTheApp_afterAStartWithoutPermission_loadsAndAnswers() {
+        // B6 twin: the first refresh ran while the permission was missing and left the cache unloaded
+        var permitted = false
+        val cache = ContactCache(granted = { permitted }, read = { listOf(RawContactRow(1, "Kasia", 10, Contacts.MIMETYPES.first(), "333")) },
+            background = { it.run() }, onMain = { it.run() })
+        cache.refresh()
+        permitted = true
+        val env = ContactEnv(cache, actions, { installed }, { TerminalLine("→ ${it.label}") })
+        val effect = ContactCommands.reply(Command.Reach(ContactKind.WHO, "kasia"), env).effect as UiEffect.Background
+        assertEquals(listOf("Kasia", "  tel    333"), effect.work().lines.map { it.text })
+    }
+
+    @Test fun name_whileTheLoadIsStillRunning_saysSoInsteadOfNoContact() {
         loaded = false
         listOf("chiama kasia", "sms kasia", "whatsapp kasia").forEach {
-            val line = reply(it).lines.single()
+            val line = (reply(it).effect as UiEffect.Background).work().lines.single()
             assertEquals("contatti in caricamento, riprova", line.text)
             assertEquals(LineKind.ERROR, line.kind)
         }

@@ -67,6 +67,11 @@ class CalendarSource(
 
     override fun isUnreadable(): Boolean = cache.isUnreadable()
 
+    override fun loadNow() {
+        if (permitted()) observe()
+        cache.loadNow()
+    }
+
     /** Loads or reloads the cache in the background; [done] runs on the main thread when it is up to date. */
     fun refresh(done: Runnable? = null) {
         if (permitted()) observe()

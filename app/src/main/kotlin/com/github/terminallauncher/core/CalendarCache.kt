@@ -38,14 +38,21 @@ class CalendarCache(
         background.execute {
             queued.set(false)
             try {
-                load()
-            } catch (error: Exception) {
-                // A refused or broken provider must not end the worker thread: keep what we had, say only the type
-                unreadable = !loaded
-                LOG.log(Level.WARNING, "calendar reload failed: ${error.javaClass.simpleName}")
+                loadNow()
             } finally {
                 done?.let(onMain)
             }
+        }
+    }
+
+    /** Loads on the calling thread, which must not be the main one; a failure is kept in [isUnreadable], not thrown. */
+    override fun loadNow() {
+        try {
+            load()
+        } catch (error: Exception) {
+            // A refused or broken provider must not end the worker thread: keep what we had, say only the type
+            unreadable = !loaded
+            LOG.log(Level.WARNING, "calendar reload failed: ${error.javaClass.simpleName}")
         }
     }
 

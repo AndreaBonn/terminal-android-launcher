@@ -10,6 +10,7 @@ class AgendaCommandTest {
     private var state = CalendarState.GRANTED
     private var loaded = true
     private var unreadable = false
+    private var loadedByNow: () -> Unit = {}
     private var events = listOf(
         LocalDateTime.of(2026, 12, 22, 15, 30).let { CalendarEvent("Dentista", it, it.plusHours(1), false) },
     )
@@ -18,6 +19,7 @@ class AgendaCommandTest {
         override fun events() = if (state == CalendarState.GRANTED) events else emptyList()
         override fun isLoaded() = loaded
         override fun isUnreadable() = unreadable
+        override fun loadNow() = loadedByNow()
     }
     private val dispatcher = Dispatcher(
         apps = { emptyList() },
@@ -61,9 +63,31 @@ class AgendaCommandTest {
         assertTrue(answer.effect == null)
     }
 
-    @Test fun agenda_beforeTheFirstLoad_saysItIsLoading_notThatNothingIsPlanned() {
+    @Test fun agenda_grantedButNeverLoaded_loadsOnTheSpot_andAnswersWithTheEvents() {
         loaded = false
-        val result = reply()
+        val effect = reply().effect as UiEffect.Background
+        loadedByNow = { loaded = true }
+        assertEquals(listOf("oggi", "  15:30  Dentista"), effect.work().lines.map { it.text })
+    }
+
+    @Test fun agenda_grantedFromOutsideTheApp_afterAStartWithoutPermission_showsTheEvents() {
+        // B6: the first refresh ran while the permission was missing and left the cache unloaded
+        var permitted = false
+        val cache = CalendarCache(
+            granted = { permitted },
+            read = { events },
+            background = { it.run() },
+            onMain = { it.run() },
+        )
+        cache.refresh()
+        permitted = true
+        val effect = AgendaCommands.reply(cache) { now }.effect as UiEffect.Background
+        assertEquals(listOf("oggi", "  15:30  Dentista"), effect.work().lines.map { it.text })
+    }
+
+    @Test fun agenda_loadStillRunning_saysItIsLoading_notThatNothingIsPlanned() {
+        loaded = false
+        val result = (reply().effect as UiEffect.Background).work()
         assertEquals("calendario in caricamento, riprova", result.lines.single().text)
         assertEquals(LineKind.ERROR, result.lines.single().kind)
     }

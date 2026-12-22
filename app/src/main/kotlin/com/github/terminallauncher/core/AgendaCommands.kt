@@ -9,9 +9,20 @@ object AgendaCommands {
     fun reply(directory: CalendarDirectory, now: () -> LocalDateTime): Reply {
         if (directory.state() == CalendarState.DENIED) return askPermission(directory, now)
         if (directory.isUnreadable()) return Reply.error("calendario non leggibile")
-        if (!directory.isLoaded()) return Reply.error("calendario in caricamento, riprova")
-        return Reply.text(*Agenda.list(directory.events(), now()).toTypedArray())
+        // Granted but never loaded: the permission came from outside the app (Settings, adb), so no refresh followed it
+        if (!directory.isLoaded()) return Reply(effect = UiEffect.Background { loadThenList(directory, now) })
+        return list(directory, now)
     }
+
+    private fun loadThenList(directory: CalendarDirectory, now: () -> LocalDateTime): Reply {
+        directory.loadNow()
+        if (directory.isUnreadable()) return Reply.error("calendario non leggibile")
+        if (!directory.isLoaded()) return Reply.error("calendario in caricamento, riprova")
+        return list(directory, now)
+    }
+
+    private fun list(directory: CalendarDirectory, now: () -> LocalDateTime): Reply =
+        Reply.text(*Agenda.list(directory.events(), now()).toTypedArray())
 
     /** Asks for READ_CALENDAR; the command runs again if it is granted. */
     private fun askPermission(directory: CalendarDirectory, now: () -> LocalDateTime): Reply =
