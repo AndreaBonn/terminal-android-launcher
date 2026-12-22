@@ -3,7 +3,8 @@ package com.github.terminallauncher.core
 /**
  * Decides whether a tapped row runs at once or only fills the prompt (decision D8). Wider than [QuickRun], which the
  * mic keeps: a tap is deliberate, a misheard word is not. Adds `widget aggiungi <x>` and `chiama|sms <nome> <n>`;
- * anything that changes or deletes still waits for Enter, and so does a new command, by default.
+ * and `notifiche <n>` (it opens what the notification opens); anything that changes or deletes still waits for
+ * Enter, and so does a new command, by default.
  */
 object TapRun {
     fun runsAtOnce(line: String): Boolean {
@@ -11,6 +12,7 @@ object TapRun {
         return when (val command = CommandParser.parse(line)) {
             is Command.Widget -> command.action is WidgetAction.Add
             is Command.Reach -> command.kind in CALL_KINDS && endsWithNumber(command.argument)
+            is Command.Notifications -> command.action is NotificationAction.Open
             else -> false
         }
     }

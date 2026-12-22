@@ -54,4 +54,11 @@ class TapRunTest {
         assertFalse(QuickRun.runsAtOnce("chiama mario 2"))
         assertEquals(VoiceAction.Fill("widget aggiungi 3"), VoiceGate.decide("widget aggiungi 3"))
     }
+
+    @Test
+    fun openingANotification_runsAtOnce_listingAndAccessWait() {
+        assertTrue(TapRun.runsAtOnce("notifiche 1"))
+        assertFalse(TapRun.runsAtOnce("notifiche accesso"))
+        assertFalse(TapRun.runsAtOnce("rm alert 1"))
+    }
 }
