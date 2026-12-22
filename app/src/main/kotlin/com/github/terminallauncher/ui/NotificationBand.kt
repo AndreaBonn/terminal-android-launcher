@@ -18,10 +18,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.terminallauncher.core.AppGlyphs
 import com.github.terminallauncher.core.NotificationRow
 import com.github.terminallauncher.core.NotificationRows
 import com.github.terminallauncher.core.OpenOutcome
@@ -29,6 +34,13 @@ import com.github.terminallauncher.core.OpenOutcome
 const val NOTIFICATION_BAND_TAG = "terminal-notifications"
 private val ROW_MIN_HEIGHT = 44.dp
 private const val OPEN_LABEL = "apri notifica"
+
+/** [text] with each app glyph drawn by the icon font and everything else by the terminal font. */
+internal fun withIcons(text: String): AnnotatedString = buildAnnotatedString {
+    text.forEach { char ->
+        if (AppGlyphs.isGlyph(char)) withStyle(SpanStyle(fontFamily = IconFont)) { append(char) } else append(char)
+    }
+}
 
 /** One touchable line per conversation under the status line; nothing, not even a gap, when there are none. */
 @Composable
@@ -51,7 +63,7 @@ fun NotificationBand(rows: List<NotificationRow>, onTap: (NotificationRow) -> Un
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(row.text, style = inputStyle(), maxLines = 1, overflow = TextOverflow.Clip)
+                Text(remember(row.display) { withIcons(row.display) }, style = inputStyle(), maxLines = 1, overflow = TextOverflow.Clip)
             }
         }
     }

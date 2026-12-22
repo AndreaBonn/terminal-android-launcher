@@ -35,6 +35,12 @@ val TerminalFont = FontFamily(
     Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
 )
 
+/**
+ * Six app glyphs from JetBrains Mono Nerd Font Mono (Font Awesome 6.5.1, CC BY 4.0), one text cell wide. Used only by
+ * the notification band, per glyph: a family does not fall back from one of its fonts to another.
+ */
+val IconFont = FontFamily(Font(R.font.nerd_icons_subset, FontWeight.Normal))
+
 @Composable
 fun inputStyle() = TextStyle(fontFamily = TerminalFont, fontSize = TERMINAL_FONT_SIZE, color = TerminalPalette.current.text)
 

@@ -19,8 +19,12 @@ data class NotificationFact(
     val isAllowlisted: Boolean = false,
 )
 
-/** One line of the band: [keys] are the notifications it stands for, empty for the `+N altre` line. */
-data class NotificationRow(val text: String, val keys: List<String>, val description: String = text)
+/**
+ * One line of the band: [keys] are the notifications it stands for, empty for the `+N altre` line. [text] is plain
+ * terminal text (two-letter code, used by `notifiche` and `rm alert`); [display] is what the band draws, with the app's
+ * glyph in a two-cell column in place of the code.
+ */
+data class NotificationRow(val text: String, val keys: List<String>, val description: String = text, val display: String = text)
 
 /**
  * Turns the active notifications into the lines of the band under the status line (A17, A18): conversations and
@@ -44,10 +48,10 @@ object NotificationRows {
     )
 
     private val EMOJI_TYPES = listOf(
-        Character.SURROGATE, Character.OTHER_SYMBOL, Character.NON_SPACING_MARK, Character.FORMAT, Character.ENCLOSING_MARK,
+        Character.SURROGATE, Character.OTHER_SYMBOL, Character.PRIVATE_USE, Character.NON_SPACING_MARK, Character.FORMAT, Character.ENCLOSING_MARK,
     ).map { it.toInt() }
 
-    private data class Group(val label: String, val name: String, val facts: List<NotificationFact>) {
+    private data class Group(val label: String, val glyph: Char?, val name: String, val facts: List<NotificationFact>) {
         /** Only the summary of an allowlisted app's mails: the title of a summary says nothing the count does not. */
         val summaryOnly get() = facts.all { it.isGroupSummary }
     }
@@ -62,7 +66,7 @@ object NotificationRows {
     fun build(facts: List<NotificationFact>, columns: Int, maxRows: Int = MAX_ROWS): List<NotificationRow> {
         val groups = shown(facts)
             .groupBy { Triple(it.packageName, conversationName(it), it.profile) }
-            .map { (_, members) -> Group(label(members.first()), conversationName(members.first()), members) }
+            .map { (_, members) -> Group(label(members.first()), glyph(members.first()), conversationName(members.first()), members) }
             .sortedByDescending { group -> group.facts.maxOf { it.postTime } }
         val rows = groups.take(maxRows).map { row(it, columns) }
         val hidden = groups.size - rows.size
@@ -88,7 +92,7 @@ object NotificationRows {
         return clean.ifEmpty { UNKNOWN_NAME }
     }
 
-    /** Symbols, surrogates and the invisible parts of an emoji sequence (variation selector, joiner, keycap). */
+    /** Symbols, surrogates, private use (the band's icons) and the invisible parts of an emoji sequence (variation selector, joiner, keycap). */
     private fun isSymbolOrSurrogate(char: Char) = Character.getType(char) in EMOJI_TYPES
 
     private fun label(fact: NotificationFact): String = when {
@@ -96,21 +100,28 @@ object NotificationRows {
         else -> APP_LABELS[fact.packageName] ?: asciiPrefix(fact.appLabel)
     }
 
+    /** Missed calls keep their `⚠`, which JetBrains Mono has; the other apps get the Nerd Font glyph when the table has one. */
+    private fun glyph(fact: NotificationFact): Char? = if (fact.category == MISSED_CALL) null else AppGlyphs.of(fact.packageName)
+
     private fun asciiPrefix(appLabel: String): String {
         val letters = java.text.Normalizer.normalize(appLabel, java.text.Normalizer.Form.NFD)
             .filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }
         return letters.take(LABEL_LENGTH).lowercase().ifEmpty { FALLBACK_LABEL }
     }
 
+    private fun fit(name: String, room: Int) = if (name.length > room && room > 1) name.take(room - 1) + ELLIPSIS else name
+
     private fun row(group: Group, columns: Int): NotificationRow {
         val count = group.facts.sumOf { maxOf(it.number, it.messageCount, 1) }
         val prefix = group.label + " "
         val suffix = if (count > 1) " ($count)" else ""
-        val room = columns - prefix.length - suffix.length
-        val name = if (group.name.length > room && room > 1) group.name.take(room - 1) + ELLIPSIS else group.name
-        val text = if (group.summaryOnly) group.label + suffix else prefix + name + suffix
+        val text = if (group.summaryOnly) group.label + suffix else prefix + fit(group.name, columns - prefix.length - suffix.length) + suffix
+        // A one-character icon is padded to the two cells of a code, so the names stay in one column
+        val icon = (group.glyph?.toString() ?: group.label).padEnd(LABEL_LENGTH)
+        val display = if (group.summaryOnly) (group.glyph?.toString() ?: group.label) + suffix
+        else "$icon " + fit(group.name, columns - (LABEL_LENGTH + 1) - suffix.length) + suffix
         val app = if (group.label == MISSED_CALL_LABEL) MISSED_CALL_NAME else group.facts.first().appLabel
         val newestFirst = group.facts.sortedByDescending { it.postTime }
-        return NotificationRow(text, newestFirst.map { it.key }, "$app ${group.name}$suffix")
+        return NotificationRow(text, newestFirst.map { it.key }, "$app ${group.name}$suffix", display)
     }
 }

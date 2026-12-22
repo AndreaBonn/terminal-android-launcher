@@ -29,6 +29,14 @@ class HelpTest {
     }
 
     @Test
+    fun licensesHelp_citesTheIconSetAndItsLicense() {
+        val text = page("licenze")
+        assertTrue(text.contains("Font Awesome 6.5.1"))
+        assertTrue(text.contains("CC BY 4.0"))
+        assertTrue(text.contains("NERD_FONTS_ICONS.txt"))
+    }
+
+    @Test
     fun shortcutHelp_explainsUsageAndLimits() {
         val text = page("sc")
         assertTrue(text.contains("sc <app> <numero|nome>"))

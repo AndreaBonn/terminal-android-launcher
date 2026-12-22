@@ -57,6 +57,9 @@ object HelpTexts {
         "font: JetBrains Mono 2.304, Copyright 2020 The JetBrains Mono Project Authors",
         "  distribuito con licenza SIL Open Font License 1.1",
         "  testo completo nell'APK: assets/licenses/OFL.txt",
+        "icone delle notifiche: sei glifi di Font Awesome 6.5.1 (CC BY 4.0), presi dalla release",
+        "  Nerd Fonts v3.5.1 di JetBrains Mono; il carattere resta sotto OFL (assets/licenses/OFL.txt)",
+        "  avviso completo nell'APK: assets/licenses/NERD_FONTS_ICONS.txt",
     )
 
     val SHORTCUTS = Messages.SHORTCUTS_USAGE + listOf(
