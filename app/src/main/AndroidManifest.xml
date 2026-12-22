@@ -16,6 +16,9 @@
     <!-- Calendar events for `agenda` and the next-event line: read-only, asked at the first `agenda` -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <!-- Lock-screen background for `sfondo blocco`: normal permission, granted at install, no dialog -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

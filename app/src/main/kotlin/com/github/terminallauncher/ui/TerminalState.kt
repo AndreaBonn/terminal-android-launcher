@@ -8,6 +8,8 @@ import com.github.terminallauncher.core.SystemScreen
 import com.github.terminallauncher.core.TerminalLine
 import com.github.terminallauncher.core.UsageBook
 import com.github.terminallauncher.core.WidgetSlot
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 /** Read-only sources the screen shows besides apps and settings: alias names for completion, panel widgets. */
 data class TerminalExtras(
@@ -22,6 +24,8 @@ data class TerminalExtras(
     val usage: UsageBook = UsageBook(),
     val settingsControl: SettingsControl? = null,
     val deviceName: () -> String? = { null },
+    /** Where the work of a [com.github.terminallauncher.core.UiEffect.Background] reply runs. */
+    val background: CoroutineDispatcher = Dispatchers.Default,
 )
 
 /**

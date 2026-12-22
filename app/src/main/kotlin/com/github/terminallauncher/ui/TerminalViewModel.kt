@@ -2,6 +2,7 @@ package com.github.terminallauncher.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.github.terminallauncher.core.AliasBook
 import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 class TerminalViewModel(
@@ -114,6 +117,7 @@ class TerminalViewModel(
                 pendingRequest = effect
                 state.update { it.copy(systemScreen = effect.screen) }
             }
+            is UiEffect.Background -> viewModelScope.launch { show(withContext(extras.background) { effect.work() }) }
             null -> Unit
         }
     }

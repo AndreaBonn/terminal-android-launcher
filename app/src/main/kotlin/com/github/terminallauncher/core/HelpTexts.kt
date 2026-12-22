@@ -30,6 +30,7 @@ object HelpTexts {
         "  gmail|protonmail|outlook <nome> [n]  apre la bozza di email al contatto, non la invia",
         "  slack|webex       apre l'app (non aprono chat per nome)",
         "  agenda            gli eventi delle prossime 48 ore; il prossimo sta sotto la riga di stato",
+        "  sfondo blocco     sfondo del blocco schermo in stile terminale; sfondo ripristina lo toglie",
         "  notifiche [n|accesso]  conversazioni in attesa; n apre la n-esima",
         "  rm alert [n|tutto]  toglie le notifiche della fascia, anche dalla tendina",
         "  timer [10m|1h30m]  avvia un timer (max 24 h)",

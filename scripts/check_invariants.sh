@@ -69,6 +69,10 @@ for path in root.rglob("*.kt"):
     ):
         print(f"invariant: ContactsContract outside permitted files: {relative}", file=sys.stderr)
         failed = True
+    wallpaper_file = "platform/LockWallpaper.kt"
+    if re.search(r"\bWallpaperManager\b", code) and relative != wallpaper_file and not relative.endswith("/" + wallpaper_file):
+        print(f"invariant: WallpaperManager outside {wallpaper_file}: {relative}", file=sys.stderr)
+        failed = True
     for name, permitted in allowed.items():
         pattern = r"\b" + name + (r"\b" if name == "startMainActivity" else r"\s*\(")
         for match in re.finditer(pattern, code):

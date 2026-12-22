@@ -11,3 +11,5 @@ com.android.alarm.permission.SET_ALARM
 android.permission.READ_CONTACTS
 # Calendar events for `agenda` and the next-event line: runtime permission asked at the first `agenda` (O17, read-only: no WRITE_CALENDAR)
 android.permission.READ_CALENDAR
+# Lock-screen wallpaper for `sfondo blocco` and `sfondo ripristina` (setBitmap/clear with FLAG_LOCK only); normal, granted at install
+android.permission.SET_WALLPAPER

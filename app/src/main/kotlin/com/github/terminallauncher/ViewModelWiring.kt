@@ -18,6 +18,7 @@ import com.github.terminallauncher.platform.AppLauncher
 import com.github.terminallauncher.platform.FileStore
 import com.github.terminallauncher.platform.HistoryRepository
 import com.github.terminallauncher.platform.LauncherShortcutSource
+import com.github.terminallauncher.platform.LockWallpaper
 import com.github.terminallauncher.platform.SettingsRepository
 import com.github.terminallauncher.platform.deviceName
 import com.github.terminallauncher.platform.SystemIntents
@@ -54,6 +55,7 @@ fun viewModelFactory(app: TerminalLauncherApp, systemIntents: SystemIntents): Te
         notifications = AndroidNotificationAccess(app, app.notificationOpener, app.notificationOpener, systemIntents),
         usage = usage,
         calendar = app.calendar,
+        lockWallpaper = LockWallpaper(app, settings, store, deviceName = { deviceName(app) }),
     )
     val extras = TerminalExtras(
         aliasNames = { aliases.book.entries.keys.toList() },

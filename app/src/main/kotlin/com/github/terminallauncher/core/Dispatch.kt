@@ -25,6 +25,7 @@ data class Services(
     val notificationList: NotificationList = NotificationList(),
     val usage: UsageBook = UsageBook(),
     val calendar: CalendarDirectory = CalendarDirectory.None,
+    val lockWallpaper: LockWallpaperControl = LockWallpaperControl.None,
     val clock: () -> LocalDateTime = LocalDateTime::now,
 )
 
@@ -81,6 +82,7 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         is Command.Remove -> NotificationCommands.remove(command.action, services.notifications, services.notificationList)
         Command.Voice -> VoiceCommands.reply(services.voice)
         Command.Agenda -> AgendaCommands.reply(services.calendar, services.clock)
+        is Command.Wallpaper -> WallpaperCommands.reply(command.action, services.lockWallpaper)
         Command.SysInfo -> services.systemInfo?.let { Reply.text(*formatSystemFacts(it.read()).toTypedArray()) }
             ?: Reply.error("informazioni di sistema non disponibili")
     }

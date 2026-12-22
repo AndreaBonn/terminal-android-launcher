@@ -83,6 +83,20 @@ done
 printf '\nfun probe() { FileStore(dir) }\n' > "$root/platform/Repository.kt"
 bash "$checker" "$root"
 rm "$root/platform/Repository.kt"
+# I5: WallpaperManager lives in platform/LockWallpaper.kt only (the lock-screen picture, never the Home wallpaper)
+for dir in ui core platform; do
+  mkdir -p "$root/$dir"
+  printf '\nfun probe() { WallpaperManager.getInstance(c) }\n' > "$root/$dir/Violation.kt"
+  expect_failure "WallpaperManager in $dir/"
+  rm "$root/$dir/Violation.kt"
+done
+mkdir -p "$root/platform"
+printf '\nfun probe() { WallpaperManager.getInstance(c) }\n' > "$root/platform/LockWallpaper.kt"
+bash "$checker" "$root"
+rm "$root/platform/LockWallpaper.kt"
+printf '\n// WallpaperManager\nval note = "WallpaperManager"\n' > "$root/ui/Comment.kt"
+bash "$checker" "$root"
+rm "$root/ui/Comment.kt"
 launcher="$root/com/github/terminallauncher/platform/AppLauncher.kt"
 # Source roots may include a package path before platform.
 sed -i 's/startMainActivity(/removedLaunch(/g' "$launcher"

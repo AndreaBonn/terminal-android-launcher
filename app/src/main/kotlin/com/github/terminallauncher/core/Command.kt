@@ -51,6 +51,12 @@ enum class ContactKind(val word: String, val app: MessagingApp? = null, val mail
     val isPhoneKind: Boolean get() = this == CALL || this == SMS
 }
 
+/**
+ * `sfondo blocco` draws the terminal picture on the lock screen (after a `conferma` when the lock screen shows a
+ * picture the person chose), `sfondo ripristina` takes it off.
+ */
+enum class WallpaperAction { LOCK, LOCK_CONFIRMED, RESTORE }
+
 /** A parsed input line. User-facing command names live in [CommandNames]. */
 sealed interface Command {
     data class Open(val query: String) : Command
@@ -102,6 +108,9 @@ sealed interface Command {
 
     /** `agenda`: the events of the next 48 hours. */
     data object Agenda : ToolCommand
+
+    /** `sfondo [blocco|ripristina]`: [action] is null for the bare word, which prints the usage. */
+    data class Wallpaper(val action: WallpaperAction?) : ToolCommand
     data object Empty : Command
 
     /** Commands that act on the phone or the launcher's settings; the dispatcher routes them as one group. */
@@ -145,6 +154,10 @@ object CommandNames {
     const val ALARM = "sveglia"
     const val VOICE = "voce"
     const val AGENDA = "agenda"
+    const val WALLPAPER = "sfondo"
+    const val WALLPAPER_LOCK = "blocco"
+    const val WALLPAPER_RESTORE = "ripristina"
+    const val WALLPAPER_CONFIRM = "conferma"
     const val CALL = "chiama"
     const val SMS = "sms"
     const val WHATSAPP = "whatsapp"
@@ -186,6 +199,6 @@ object CommandNames {
         OPEN, APPS, HELP, CLEAR, HISTORY, FAVORITES, INFO, UNINSTALL, SETTINGS, PROFILE, PRIVATE, THEME, PROMPT, USER, BOOT, ALIAS,
         UNALIAS, SHORTCUT, WIDGET, VPN, VOICE, CALC, SYSINFO, SEARCH, NAVIGATE, TIMER, ALARM,
         CALL, SMS, WHATSAPP, TELEGRAM, SIGNAL, WHO, GMAIL, PROTONMAIL, OUTLOOK, SLACK, WEBEX, NOTIFICATIONS,
-        REMOVE, AGENDA,
+        REMOVE, AGENDA, WALLPAPER,
     ) + SYNONYMS.keys
 }

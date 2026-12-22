@@ -27,6 +27,9 @@ sealed interface UiEffect {
     /** Forget the history: in memory, in the chips and in history.json. */
     data object ClearHistory : UiEffect
 
+    /** Slow work (drawing, writing a wallpaper): [work] runs off the main thread and its reply is printed when it ends. */
+    data class Background(val work: () -> Reply) : UiEffect
+
     /** Open [screen]; [onResult] continues the command with whether the user accepted. */
     data class SystemRequest(val screen: SystemScreen, val onResult: (Boolean) -> Reply) : UiEffect
 }

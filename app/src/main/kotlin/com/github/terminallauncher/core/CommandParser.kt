@@ -35,6 +35,7 @@ object CommandParser {
         CommandNames.ALARM to { args -> Command.Alarm(restOf(args)) },
         CommandNames.VOICE to { args -> Command.Voice.takeIf { args.isEmpty() } },
         CommandNames.AGENDA to { args -> Command.Agenda.takeIf { args.isEmpty() } },
+        CommandNames.WALLPAPER to ::parseWallpaper,
         CommandNames.NOTIFICATIONS to { args -> parseNotifications(args)?.let(Command::Notifications) },
         CommandNames.REMOVE to { args -> Command.Remove(parseAlert(args)) },
     ) + ContactKind.entries.associate { kind -> kind.word to { args: List<String> -> Command.Reach(kind, restOf(args)) } }
@@ -125,6 +126,16 @@ object CommandParser {
         args.size != 1 -> null
         args[0].lowercase() == CommandNames.NOTIFICATIONS_ACCESS -> NotificationAction.Access
         else -> args[0].toIntOrNull()?.takeIf { it > 0 }?.let(NotificationAction::Open)
+    }
+
+    private fun parseWallpaper(args: List<String>): Command? = when {
+        args.isEmpty() -> Command.Wallpaper(null)
+        args.size == 2 && args.map { it.lowercase() } == listOf(CommandNames.WALLPAPER_LOCK, CommandNames.WALLPAPER_CONFIRM) ->
+            Command.Wallpaper(WallpaperAction.LOCK_CONFIRMED)
+        args.size != 1 -> null
+        args[0].lowercase() == CommandNames.WALLPAPER_LOCK -> Command.Wallpaper(WallpaperAction.LOCK)
+        args[0].lowercase() == CommandNames.WALLPAPER_RESTORE -> Command.Wallpaper(WallpaperAction.RESTORE)
+        else -> null
     }
 
     private fun parseAlert(args: List<String>): AlertAction? {
