@@ -72,6 +72,8 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [?] A3 L'azione TalkBack "rimuovi widget" (ui/WidgetPane.kt:71, testata) non è in R11 (Q: aggiungerla a R11, toglierla, o lasciarla fuori spec?) | req: R11
 - [?] A5 `apri <n>`: un alias esatto vince sul numero (core/Dispatch.kt:95), R16 nomina solo l'app (Q: scrivere in R16 che alias e app esatti vincono, o far vincere solo l'app?) | req: R16
 
+- [?] L1 Licenza del repository: README e README.it hanno un segnaposto (Q: MIT, Apache-2.0, GPL-3.0 o nessuna licenza per ora?) | req: -
+
 ## Verifica sul telefono
 
 - [?] T160 Prova sul telefono: chip, liste toccabili, apri 3, pagina widget e pressione lunga (Q: la può fare solo l'utente, con la release installata) (Sera: default, voce [?] per la prova sul telefono) | req: R2, R4, R5, R11, R13 | dip: T156, T157, T132
