@@ -17,7 +17,10 @@ import android.util.SizeF
  * widget updates only between [startListening] and [stopListening], called from onStart and onStop.
  */
 class SystemWidgetHost(context: Context) {
-    private val host = AppWidgetHost(context.applicationContext, HOST_ID)
+    private val host = object : AppWidgetHost(context.applicationContext, HOST_ID) {
+        override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
+            LongPressWidgetHostView(context)
+    }
     private val manager = AppWidgetManager.getInstance(context.applicationContext)
 
     // Shared by every Activity instance: keep listening while at least one is started

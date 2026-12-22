@@ -103,7 +103,7 @@ private fun TerminalContent(
         Pages(
             viewModel, PagesView(ui.widgetsVisible, animationsEnabled),
             terminal = { TerminalPage(viewModel, ui, TerminalLook(prompt, animationsEnabled, status, agenda), notifications) },
-            widgets = { WidgetPane(ui.widgetSlots) },
+            widgets = { WidgetPane(ui.widgetSlots, WidgetPaneActions(viewModel::addWidgetFromPage, viewModel::removeWidgetFromPage)) },
         )
     }
 }

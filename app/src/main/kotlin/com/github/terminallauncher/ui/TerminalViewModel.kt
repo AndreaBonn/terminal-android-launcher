@@ -8,6 +8,7 @@ import com.github.terminallauncher.core.AppEntry
 import com.github.terminallauncher.core.BootSequence
 import com.github.terminallauncher.core.Chip
 import com.github.terminallauncher.core.CommandHandler
+import com.github.terminallauncher.core.CommandNames
 import com.github.terminallauncher.core.CommandMemory
 import com.github.terminallauncher.core.HostName
 import com.github.terminallauncher.core.LauncherSettings
@@ -166,6 +167,20 @@ class TerminalViewModel(
     fun pick(candidate: String) = assist.pick(candidate)
     fun tapChip(candidate: String) = assist.tapChip(candidate)
     fun tapRow(action: LineAction) = assist.tapRow(action)
+
+    /** `[+ aggiungi]` on the widget page: the terminal comes back and `widget aggiungi` runs, as if typed. */
+    fun addWidgetFromPage() {
+        showTerminal()
+        val command = "widget ${CommandNames.WIDGET_ADD}"
+        tapRow(LineAction(command, runsAtOnce = true, label = Messages.ADD_ROW))
+    }
+
+    /** `[rimuovi]` on the widget page: the terminal comes back with the command in the prompt, waiting for Enter (D4). */
+    fun removeWidgetFromPage(number: Int) {
+        showTerminal()
+        val command = "widget ${CommandNames.WIDGET_REMOVE} $number "
+        tapRow(LineAction(command, runsAtOnce = false, label = Messages.REMOVE_ROW))
+    }
     fun historyUp() = memory.up()?.let(::onInputChange)
     fun historyDown() = memory.down()?.let(::onInputChange)
 

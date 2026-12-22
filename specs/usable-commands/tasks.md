@@ -33,8 +33,8 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 ## Fase 4: pagina widget
 
 - [x] T130 Spike AVD: pressione lunga su contenitore Compose vs AppWidgetHostView intercettata, tocco breve al widget (Sera: D9 sì, se lo spike fallisce si fa T133) | req: R11 | par: ok | rollback: revert
-- [ ] T131 Riga [+ aggiungi] sempre presente sulla pagina widget, porta all'elenco | req: R10 | dip: T114, T115 | par: ok | rollback: revert
-- [ ] T132 Pressione lunga -> [rimuovi], tocco -> "widget rimuovi <n>" nel prompt, tocco breve al widget | req: R11 | dip: T130, T131 | par: seq | rollback: revert
+- [x] T131 Riga [+ aggiungi] sempre presente sulla pagina widget, porta all'elenco | req: R10 | dip: T114, T115 | par: ok | rollback: revert
+- [x] T132 Pressione lunga -> [rimuovi], tocco -> "widget rimuovi <n>" nel prompt, tocco breve al widget | req: R11 | dip: T130, T131 | par: seq | rollback: revert
 - [x] T133 Non necessaria: lo spike T130 e T132 hanno misurato che la pressione lunga funziona anche nel pannello scorrevole (Sera: D9 sì): riga "1  Meteo  [rimuovi]" sopra ogni widget | req: R11 | dip: T130 | par: seq | rollback: revert
 
 ## Fase 5: migrazione degli altri comandi

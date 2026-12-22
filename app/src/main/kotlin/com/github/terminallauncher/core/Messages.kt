@@ -160,6 +160,8 @@ object Messages {
 
     const val ADD_ROW = "[+ aggiungi]"
 
+    const val REMOVE_ROW = "[rimuovi]"
+
     fun menuGuide(command: String) = "tocca una riga o scrivi $command <azione>"
 
     const val WIDGETS_EMPTY = "nessun widget nel pannello (scrivi \"widget aggiungi\" per l'elenco)"
