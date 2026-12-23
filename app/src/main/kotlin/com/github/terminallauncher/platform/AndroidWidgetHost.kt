@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import com.github.terminallauncher.core.CellSpan
+import com.github.terminallauncher.core.GridSpec
 import com.github.terminallauncher.core.ResizeMode
 import com.github.terminallauncher.core.SizeLimits
 import com.github.terminallauncher.core.WidgetCells
@@ -18,13 +19,15 @@ class AndroidWidgetHost(private val context: Context, val system: SystemWidgetHo
     override fun providers(): List<WidgetProvider> {
         val density = context.resources.displayMetrics.density
         return system.providers().map { info ->
+            val span = defaultSpan(info, density)
             WidgetProvider(
                 label = info.loadLabel(context.packageManager),
                 component = info.provider.flattenToString(),
                 heightDp = (info.minHeight / density).toInt().coerceAtLeast(MIN_HEIGHT_DP),
                 appLabel = appLabel(info),
-                cells = defaultSpan(info, density).let { WidgetCells.label(it.w, it.h) },
+                cells = WidgetCells.label(span.w, span.h),
                 limits = limits(info, density),
+                defaultSpan = span,
             )
         }
     }
@@ -38,12 +41,20 @@ class AndroidWidgetHost(private val context: Context, val system: SystemWidgetHo
         return label.ifBlank { pkg }
     }
 
-    /** API 31+: targetCellWidth/Height when the provider declares them (0 otherwise); else [WidgetCells.fromDp]. */
+    /**
+     * API 31+: targetCellWidth/Height when the provider declares them (0 otherwise); else [WidgetCells.fromDp].
+     * Never larger than the grid, so a provider asking for 6 columns still fits a page.
+     */
     private fun defaultSpan(info: AppWidgetProviderInfo, density: Float): CellSpan {
+        val grid = GridSpec()
         val declared = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             info.targetCellWidth > 0 && info.targetCellHeight > 0
-        if (declared) return CellSpan(info.targetCellWidth, info.targetCellHeight)
-        return CellSpan(WidgetCells.fromDp(info.minWidth / density), WidgetCells.fromDp(info.minHeight / density))
+        val span = if (declared) {
+            CellSpan(info.targetCellWidth, info.targetCellHeight)
+        } else {
+            CellSpan(WidgetCells.fromDp(info.minWidth / density), WidgetCells.fromDp(info.minHeight / density))
+        }
+        return CellSpan(span.w.coerceIn(1, grid.columns), span.h.coerceIn(1, grid.rows))
     }
 
     /** minResize* (API 14) and maxResize* (API 31, 0 before it and when undeclared) with the resize axes. */

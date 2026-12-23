@@ -3,7 +3,8 @@ package com.github.terminallauncher.core
 /**
  * An installed widget provider: label to type, flattened component, default height, the label of the app that
  * ships it and its default size in launcher grid cells ("4x2"); [limits] holds what it
- * declares about resizing (null when unknown).
+ * declares about resizing (null when unknown). [defaultSpan] is the size the add flow saves: when a host does not
+ * declare one it is full width and as many rows as [heightDp] covers.
  */
 data class WidgetProvider(
     val label: String,
@@ -12,6 +13,9 @@ data class WidgetProvider(
     val appLabel: String = "",
     val cells: String = "",
     val limits: SizeLimits? = null,
+    val defaultSpan: CellSpan = GridSpec().let { grid ->
+        CellSpan(grid.columns, WidgetCells.fromDp(heightDp.toFloat()).coerceAtMost(grid.rows))
+    },
 )
 
 /** The AppWidget calls the add flow needs (platform/SystemWidgetHost through an adapter, fakes in tests). */
@@ -145,7 +149,7 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
 
     private fun commit(id: Int): WidgetStep {
         val entry = pending.remove(id) ?: return abandon(id, Messages.WIDGET_CANCELLED)
-        val saved = save(store.board.add(WidgetSlot(id, entry.provider.component, entry.provider.heightDp)))
+        val saved = save(store.board.add(WidgetSlot(id, entry.provider.component, entry.provider.heightDp, entry.provider.defaultSpan)))
         val line = Messages.widgetAdded(entry.fullName)
         return WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
     }
