@@ -6,8 +6,8 @@ import org.json.JSONObject
 
 /**
  * One hosted widget: its AppWidget id, the provider component (flattened), its size in grid cells and its
- * 0-based page. [heightDp] is the 1.0.0 height, still written so that an older build can read the file (I12);
- * the current UI uses it until the grid pane replaces it.
+ * 0-based page. [heightDp] is the 1.0.0 height, kept in step with [span] only so that an older build can read
+ * the file (I12); it seeds the default span of a new slot and nothing else reads it: the grid uses [span].
  */
 data class WidgetSlot(
     val appWidgetId: Int,
@@ -66,13 +66,17 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
         val slot = ordered.getOrNull(number - 1) ?: return WidgetMove.OutOfRange(number, ordered.size)
         val pages = ordered.mapTo(mutableSetOf()) { it.page }.size
         if (page !in 1..pages + 1) return WidgetMove.NoPage(slot, page, pages + 1)
-        if (page - 1 == slot.page) return WidgetMove.AlreadyThere(slot, page)
+        if (page - 1 == slot.page || soleOnLastPage(ordered, slot, page, pages)) return WidgetMove.AlreadyThere(slot, slot.page + 1)
         val target = ordered.filter { it.page == page - 1 }.map { it.span }
         if (!GridSpec().fits(target, slot.span)) return WidgetMove.Full(slot, page)
         val others = ordered.filterIndexed { index, _ -> index != number - 1 }
         val moved = WidgetBoard(others + slot.copy(page = page - 1)).compacted()
         return WidgetMove.Moved(moved, slot, moved.slots.last { it.appWidgetId == slot.appWidgetId }.page + 1)
     }
+
+    /** Moving the only widget of the last page to the page after it would just recreate that page. */
+    private fun soleOnLastPage(ordered: List<WidgetSlot>, slot: WidgetSlot, page: Int, pages: Int): Boolean =
+        page == pages + 1 && slot.page == pages - 1 && ordered.count { it.page == slot.page } == 1
 
     /**
      * Gives widget [number] (global, 1-based) the size [span]: it keeps its place when its page still has room,
@@ -81,7 +85,7 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
     fun resize(number: Int, span: CellSpan): WidgetResize {
         val ordered = compacted().slots
         val slot = ordered.getOrNull(number - 1) ?: return WidgetResize.OutOfRange(number, ordered.size)
-        val resized = slot.copy(span = span)
+        val resized = if (span == slot.span) slot else slot.copy(span = span, heightDp = WidgetCells.heightDpOf(span.h))
         val inPlace = ordered.map { if (it === slot) resized else it }
         val pageSpans = inPlace.filter { it.page == slot.page }.map { it.span }
         if (GridSpec().layout(pageSpans) != null) return WidgetResize.Resized(WidgetBoard(inPlace), resized, slot.page + 1, moved = false)
@@ -93,10 +97,37 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
         return WidgetResize.Resized(board, resized, target + 1, moved = true)
     }
 
-    /** Same widgets with pages renumbered 0..n-1 in order and the slots sorted by page (stable). */
+    /**
+     * Same widgets with pages renumbered 0..n-1 in order and the slots sorted by page (stable). Every page of the
+     * result passes [GridSpec.layout]: first-fit is not monotone (dropping a widget can make the rest stop
+     * fitting), so on a page that no longer packs the widgets that fit stay in order and the others go to the
+     * first page with room, as in [add].
+     */
     fun compacted(): WidgetBoard {
         val numbers = slots.map { it.page }.distinct().sorted().withIndex().associate { it.value to it.index }
-        return WidgetBoard(slots.sortedBy { it.page }.map { it.copy(page = numbers.getValue(it.page)) })
+        val renumbered = slots.sortedBy { it.page }.map { it.copy(page = numbers.getValue(it.page)) }
+        val grid = GridSpec()
+        val pages = renumbered.groupBy { it.page }.values
+        if (pages.all { page -> grid.layout(page.map { it.span }) != null }) return WidgetBoard(renumbered)
+        val kept = mutableListOf<List<WidgetSlot>>()
+        val overflow = mutableListOf<WidgetSlot>()
+        pages.forEach { page -> splitPackable(grid, page).let { kept += it.first; overflow += it.second } }
+        val repacked = overflow.fold(kept.filter { it.isNotEmpty() }) { acc, slot -> placeFirstFit(grid, acc, slot) }
+        return WidgetBoard(repacked.flatMapIndexed { index, page -> page.map { it.copy(page = index) } })
+    }
+
+    private fun splitPackable(grid: GridSpec, page: List<WidgetSlot>): Pair<List<WidgetSlot>, List<WidgetSlot>> {
+        val accepted = mutableListOf<WidgetSlot>()
+        val rejected = mutableListOf<WidgetSlot>()
+        for (slot in page) {
+            if (grid.fits(accepted.map { it.span }, slot.span)) accepted += slot else rejected += slot
+        }
+        return accepted to rejected
+    }
+
+    private fun placeFirstFit(grid: GridSpec, pages: List<List<WidgetSlot>>, slot: WidgetSlot): List<List<WidgetSlot>> {
+        val index = grid.firstPageWithRoom(pages.map { page -> page.map { it.span } }, slot.span)
+        return if (index == pages.size) pages + listOf(listOf(slot)) else pages.mapIndexed { i, page -> if (i == index) page + slot else page }
     }
 }
 
@@ -104,8 +135,6 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
 object WidgetCodec {
     const val FILE_NAME = "widgets.json"
     private const val VERSION = 2
-    private const val LEGACY_ROW_DP = 70
-    private const val LEGACY_ROW_OFFSET_DP = 30
     private const val SLOTS = "widgets"
     private const val ID = "id"
     private const val PROVIDER = "provider"
@@ -137,7 +166,7 @@ object WidgetCodec {
 
     private fun decodeV2(json: JSONObject): WidgetSlot {
         val span = CellSpan(json.getInt(WIDTH_CELLS).coerceIn(1, GridSpec().columns), json.getInt(HEIGHT_CELLS).coerceIn(1, GridSpec().rows))
-        val legacyHeight = LEGACY_ROW_DP * span.h - LEGACY_ROW_OFFSET_DP
+        val legacyHeight = WidgetCells.heightDpOf(span.h)
         return WidgetSlot(json.getInt(ID), json.getString(PROVIDER), json.optInt(HEIGHT, legacyHeight), span, json.getInt(PAGE))
     }
 

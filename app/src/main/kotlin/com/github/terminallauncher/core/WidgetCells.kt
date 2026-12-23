@@ -12,6 +12,9 @@ object WidgetCells {
 
     fun fromDp(dp: Float): Int = ((dp + CELL_OFFSET_DP) / CELL_SIZE_DP).toInt().coerceAtLeast(1)
 
+    /** Inverse of [fromDp]: the 1.0.0 height of [cells] rows, so that `fromDp(heightDpOf(n)) == n`. */
+    fun heightDpOf(cells: Int): Int = CELL_SIZE_DP * cells - CELL_OFFSET_DP
+
     /** "4x2": width by height, as the widget list shows it next to duplicate names. */
     fun label(width: Int, height: Int): String = "${width}x$height"
 }

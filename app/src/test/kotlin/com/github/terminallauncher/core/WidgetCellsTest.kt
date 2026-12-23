@@ -16,6 +16,12 @@ class WidgetCellsTest {
     }
 
     @Test
+    fun heightDpOf_isTheInverseOfFromDp() {
+        assertEquals(listOf(40, 110, 180, 250, 320), (1..5).map(WidgetCells::heightDpOf))
+        assertEquals(listOf(1, 2, 3, 4, 5), (1..5).map { WidgetCells.fromDp(WidgetCells.heightDpOf(it).toFloat()) })
+    }
+
+    @Test
     fun label_isWidthByHeight() {
         assertEquals("4x2", WidgetCells.label(width = 4, height = 2))
     }
