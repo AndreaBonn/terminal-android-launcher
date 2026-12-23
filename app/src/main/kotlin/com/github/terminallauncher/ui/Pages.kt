@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
@@ -33,55 +35,59 @@ import kotlinx.coroutines.flow.collectLatest
 const val PAGE_INDICATOR_TAG = "page-indicator"
 
 private const val INDICATOR_LINGER_MILLIS = 1_500L
-private const val PAGE_COUNT = 2
 private const val TERMINAL_PAGE = 0
-private const val WIDGET_PAGE = 1
 
 /** Space kept above the chips and prompt line; in sp, so it grows with the font scale like those lines do. */
 private const val INDICATOR_BOTTOM_SP = 72
 
-/** What [Pages] shows: the ViewModel's idea of the page, and whether moving between pages is animated. */
-data class PagesView(val widgetsVisible: Boolean, val animated: Boolean)
+/** What [Pages] shows: the widget page the ViewModel is on (null on the terminal), how many there are, and whether moving is animated. */
+data class PagesView(val widgetPage: Int?, val widgetPageCount: Int, val animated: Boolean)
 
 /**
- * The terminal and the widget page side by side, like the pages of the stock launcher: a swipe from the middle of
- * the screen drags one page over the other, a swipe from the edge stays the system's Back gesture.
- * [PagesView.widgetsVisible] is the ViewModel's idea of the page: a request from there (`widget`, Home, Back)
- * scrolls the pager, a swipe reports back through onPage. The terminal stays composed, so the scrollback keeps
- * its place; the widgets are composed only on the widget page or while it is coming, so the hosted views do not
- * stay alive under the terminal. Back on the terminal, the prompt is asked for focus once it is on screen.
+ * The terminal and the widget pages side by side, like the pages of the stock launcher: a swipe from the middle of
+ * the screen drags one page over the next, a swipe from the edge stays the system's Back gesture. The pager has
+ * `1 + widgetPageCount` screens. [PagesView.widgetPage] is the ViewModel's idea of the page: a request from there
+ * (`widget`, Home, Back, an added widget, a vanished page) scrolls the pager, a swipe reports back through onPage.
+ * The terminal stays composed, so the scrollback keeps its place; a widget page is composed only while it is shown or
+ * coming, so the hosted views do not stay alive under the terminal. Back on the terminal, the prompt is asked for
+ * focus once it is on screen.
  */
 @Composable
-fun Pages(viewModel: TerminalViewModel, view: PagesView, terminal: @Composable () -> Unit, widgets: @Composable () -> Unit) {
-    val pager = rememberPagerState { PAGE_COUNT }
+fun Pages(viewModel: TerminalViewModel, view: PagesView, terminal: @Composable () -> Unit, widgets: @Composable (index: Int) -> Unit) {
+    val pager = rememberPagerState { 1 + view.widgetPageCount }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var cameFromWidgets by remember { mutableStateOf(false) }
-    LaunchedEffect(view.widgetsVisible) {
-        val target = if (view.widgetsVisible) WIDGET_PAGE else TERMINAL_PAGE
-        if (view.widgetsVisible) cameFromWidgets = true
+    LaunchedEffect(view.widgetPage) {
+        if (view.widgetPage != null) cameFromWidgets = true
+        val target = view.widgetPage ?: TERMINAL_PAGE
         if (view.animated) pager.animateScrollToPage(target) else pager.scrollToPage(target)
         when {
-            // The prompt is off screen on the widget page: it gives up focus and the keyboard goes with it
-            view.widgetsVisible -> { focus.clearFocus(); keyboard?.hide() }
+            // The prompt is off screen on a widget page: it gives up focus and the keyboard goes with it
+            view.widgetPage != null -> { focus.clearFocus(); keyboard?.hide() }
             cameFromWidgets -> { cameFromWidgets = false; viewModel.requestFocus() }
         }
     }
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { viewModel.onPage(widgets = it == WIDGET_PAGE) } }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { viewModel.onPage(it) } }
     Box(Modifier.fillMaxSize()) {
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
-            // A drag toward the widgets has a positive offset: they are composed before the page is half way
-            if (page == TERMINAL_PAGE) terminal()
-            else if (pager.currentPage == WIDGET_PAGE || pager.targetPage == WIDGET_PAGE || pager.currentPageOffsetFraction > 0f) widgets()
+            if (page == TERMINAL_PAGE) terminal() else if (isShownOrComing(pager, page)) widgets(page - 1)
         }
         PageIndicator(pager, Modifier.align(Alignment.BottomCenter).padding(bottom = indicatorBottomPadding()))
     }
 }
 
+/** The page is the current one, the target of a scroll, or the next one a drag is bringing in (before it is half way). */
+private fun isShownOrComing(pager: PagerState, page: Int): Boolean {
+    val offset = pager.currentPageOffsetFraction
+    return page == pager.currentPage || page == pager.targetPage ||
+        (page == pager.currentPage + 1 && offset > 0f) || (page == pager.currentPage - 1 && offset < 0f)
+}
+
 @Composable
 private fun indicatorBottomPadding(): Dp = with(LocalDensity.current) { INDICATOR_BOTTOM_SP.sp.toDp() }
 
-/** `● ○` or `○ ●`, only while the pages move and for a moment after, so it costs the terminal no line. */
+/** One dot per page (`○ ● ○`), only while the pages move and for a moment after, so it costs the terminal no line. */
 @Composable
 private fun PageIndicator(pager: PagerState, modifier: Modifier) {
     var shown by remember { mutableStateOf(false) }
@@ -99,13 +105,15 @@ private fun PageIndicator(pager: PagerState, modifier: Modifier) {
         }
     }
     if (!shown) return
-    val page = pager.currentPage + 1
-    val dots = if (page == 1) "● ○" else "○ ●"
+    val count = pager.pageCount
+    val page = (pager.currentPage + 1).coerceAtMost(count)
+    val dots = List(count) { if (it + 1 == page) "●" else "○" }.joinToString(" ")
     // The dots mean nothing to a screen reader: it hears the page, announced politely when it changes
     Text(
         dots,
         modifier.clearAndSetSemantics {
-            contentDescription = "pagina $page di $PAGE_COUNT"
+            contentDescription = "pagina $page di $count"
+            text = AnnotatedString(dots)
             liveRegion = LiveRegionMode.Polite
             testTag = PAGE_INDICATOR_TAG
         },

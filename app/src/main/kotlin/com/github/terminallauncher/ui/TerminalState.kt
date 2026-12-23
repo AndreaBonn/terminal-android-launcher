@@ -44,9 +44,12 @@ data class TerminalUiState(
     val scrollRequest: Int = 0,
     val focusRequest: Int = 0,
     val booting: Boolean = false,
-    val widgetsVisible: Boolean = false,
+    /** The widget page shown (1-based), null on the terminal. */
+    val widgetPage: Int? = null,
     val widgetSlots: List<WidgetSlot> = emptyList(),
     val systemScreen: SystemScreen? = null,
     /** The rest of the name the completion would write, drawn dimmed after the cursor (empty when none). */
     val ghost: String = "",
-)
+) {
+    val widgetsVisible: Boolean get() = widgetPage != null
+}

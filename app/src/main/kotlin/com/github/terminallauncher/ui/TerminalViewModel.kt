@@ -101,11 +101,11 @@ class TerminalViewModel(
     private fun show(reply: Reply) {
         if (reply.chips.isNotEmpty()) state.update { it.copy(chips = reply.chips) }
         val slots = extras.widgetSlots()
-        val added = slots.size > state.value.widgetSlots.size
-        state.update { it.copy(lines = Scrollback.append(it.lines, reply.lines), scrollRequest = it.scrollRequest + 1, widgetSlots = slots) }
-        setPages(pages.afterReply(widgetAdded = added))
+        pages = pages.after(state.value.widgetSlots, slots)
+        // Slots and page change together: the pager never sees a page count that the current page is past
+        state.update { it.copy(lines = Scrollback.append(it.lines, reply.lines), scrollRequest = it.scrollRequest + 1, widgetSlots = slots, widgetPage = pages.page) }
         when (val effect = reply.effect) {
-            UiEffect.ShowWidgetPage -> setPages(pages.shown())
+            UiEffect.ShowWidgetPage -> setPages(pages.first())
             UiEffect.ClearHistory -> clearHistory()
             is UiEffect.SystemRequest -> {
                 // A request still waiting for its screen is cancelled, so its widget id is freed, not leaked
@@ -211,16 +211,16 @@ class TerminalViewModel(
     /** The prompt takes focus and opens the keyboard (asked by the terminal page once it is on screen again). */
     fun requestFocus() = state.update { it.copy(focusRequest = it.focusRequest + 1) }
 
-    /** The pager settled on a page (a swipe or a request from here). */
-    fun onPage(widgets: Boolean) = setPages(pages.settled(widgets))
+    /** The pager settled on a page, 0 being the terminal (a swipe or a request from here). */
+    fun onPage(index: Int) = setPages(pages.settledAt(index, WidgetPagesState.pageCount(state.value.widgetSlots)))
 
     private fun setPages(next: WidgetPagesState) {
         pages = next
-        state.update { it.copy(widgetsVisible = next.widgetsVisible) }
+        state.update { it.copy(widgetPage = next.page) }
     }
 
     /** Back: from the widget page to the terminal; on the terminal there is nowhere to go. */
-    fun showTerminal() = onPage(widgets = false)
+    fun showTerminal() = onPage(0)
 
     private fun homeState() {
         val fromWidgets = pages.widgetsVisible

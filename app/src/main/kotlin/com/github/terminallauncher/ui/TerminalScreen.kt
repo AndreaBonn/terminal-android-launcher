@@ -101,9 +101,9 @@ private fun TerminalContent(
     BackHandler(enabled = true, onBack = viewModel::showTerminal)
     Box(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(8.dp)) {
         Pages(
-            viewModel, PagesView(ui.widgetsVisible, animationsEnabled),
+            viewModel, PagesView(ui.widgetPage, WidgetPagesState.pageCount(ui.widgetSlots), animationsEnabled),
             terminal = { TerminalPage(viewModel, ui, TerminalLook(prompt, animationsEnabled, status, agenda), notifications) },
-            widgets = { WidgetPane(ui.widgetSlots, WidgetPaneActions(viewModel::addWidgetFromPage, viewModel::removeWidgetFromPage)) },
+            widgets = { index -> WidgetPane(ui.widgetSlots, index, WidgetPaneActions(viewModel::addWidgetFromPage, viewModel::removeWidgetFromPage)) },
         )
     }
 }

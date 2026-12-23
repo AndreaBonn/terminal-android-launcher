@@ -18,7 +18,13 @@ import com.github.terminallauncher.core.WidgetSlot
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The terminal screen with the `widget` command and one fake widget, for the tests of the two pages. */
-class PagerRig(private val compose: ComposeContentTestRule, private val activityOf: () -> ComponentActivity, lines: Int = 0) {
+class PagerRig(
+    private val compose: ComposeContentTestRule,
+    private val activityOf: () -> ComponentActivity,
+    lines: Int = 0,
+    /** What the board holds; change it, then [refresh] to let the screen read it as after a command. */
+    val slots: MutableList<WidgetSlot> = mutableListOf(WidgetSlot(appWidgetId = 1, provider = "p/.W", heightDp = 100)),
+) {
     val viewModel = TerminalViewModel(
         CommandHandler { line, _ ->
             when (line) {
@@ -29,11 +35,11 @@ class PagerRig(private val compose: ComposeContentTestRule, private val activity
         },
         apps = { emptyList() },
         settings = MutableStateFlow(LauncherSettings()),
-        extras = TerminalExtras(widgetSlots = { listOf(WidgetSlot(appWidgetId = 1, provider = "p/.W", heightDp = 100)) }),
+        extras = TerminalExtras(widgetSlots = { slots.toList() }),
     )
 
     fun show() = compose.setContent {
-        CompositionLocalProvider(LocalWidgetViews provides { context, _ -> TextView(context).apply { text = "w1" } }) {
+        CompositionLocalProvider(LocalWidgetViews provides { context, id -> TextView(context).apply { text = "w$id" } }) {
             TerminalScreen(viewModel, animationsEnabled = false)
         }
     }
@@ -48,6 +54,15 @@ class PagerRig(private val compose: ComposeContentTestRule, private val activity
         compose.runOnUiThread { activityOf().onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
     }
+
+    /** Any reply refreshes the slots without the prompt, which is off screen on a widget page. */
+    fun refresh() {
+        compose.runOnUiThread { viewModel.report(Reply()) }
+        compose.waitForIdle()
+    }
+
+    /** The widget page the pager is on, 1-based; null on the terminal. */
+    val widgetPage get() = viewModel.ui.value.widgetPage
 
     fun onHome() {
         compose.runOnUiThread { viewModel.onHome() }

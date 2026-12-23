@@ -68,13 +68,13 @@ private data class PaneEnv(
 private data class Numbered(val number: Int, val slot: WidgetSlot)
 
 /**
- * The widget pages: a 4x5 grid per page (decision D13) whose cell fills the screen width and, for the first page, the
- * height under the `[+ aggiungi]` row; pages follow one another, scrolling, each after a `pagina N` heading (an
- * intermediate state until the pager shows one page at a time). A long press on a widget overlays `[rimuovi]` on its
+ * One widget page of the pager, [pageIndex] counting from 0 over the pages the slots occupy: a 4x5 grid (decision D13)
+ * whose cell fills the screen width and the height under the `[+ aggiungi]` row. Widget numbers stay the global ones
+ * `widget` prints, whichever page this is. A long press on a widget overlays `[rimuovi]` on its
  * bottom edge. Empty, the pane says how to add one instead of showing a blank (ui-ux.md, Empty state).
  */
 @Composable
-fun WidgetPane(slots: List<WidgetSlot>, actions: WidgetPaneActions) {
+fun WidgetPane(slots: List<WidgetSlot>, pageIndex: Int, actions: WidgetPaneActions) {
     // The widget whose [rimuovi] is offered; an id no longer in the panel offers nothing
     val offered = remember { mutableStateOf<Int?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -84,10 +84,7 @@ fun WidgetPane(slots: List<WidgetSlot>, actions: WidgetPaneActions) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PANE_PADDING).testTag(WIDGET_PANE_TAG)) {
             ActionRow(Messages.ADD_ROW, actions.onAdd)
             if (slots.isEmpty()) Text(Messages.WIDGETS_EMPTY, style = lineStyle(LineKind.OUTPUT))
-            pagesOf(slots).forEachIndexed { index, page ->
-                if (index > 0) Text(Messages.widgetPageHeader(index + 1), style = lineStyle(LineKind.OUTPUT))
-                WidgetPage(page, env)
-            }
+            pagesOf(slots).getOrNull(pageIndex)?.let { WidgetPage(it, env) }
         }
     }
 }

@@ -50,10 +50,10 @@ class TerminalViewModelPageTest {
     @Test
     fun onPage_backToTheTerminal_leavesTheFocusToThePage() {
         val vm = viewModel()
-        vm.onPage(widgets = true)
+        vm.onPage(1)
         assertTrue(vm.ui.value.widgetsVisible)
         val focus = vm.ui.value.focusRequest
-        vm.onPage(widgets = false)
+        vm.onPage(0)
         assertFalse(vm.ui.value.widgetsVisible)
         assertEquals(focus, vm.ui.value.focusRequest)
     }
@@ -71,7 +71,7 @@ class TerminalViewModelPageTest {
     fun onPage_samePage_changesNothing() {
         val vm = viewModel()
         val before = vm.ui.value
-        vm.onPage(widgets = false)
+        vm.onPage(0)
         assertEquals(before, vm.ui.value)
     }
 
@@ -81,7 +81,7 @@ class TerminalViewModelPageTest {
         val untouched = vm.ui.value
         vm.showTerminal()
         assertEquals(untouched, vm.ui.value)
-        vm.onPage(widgets = true)
+        vm.onPage(1)
         val focus = vm.ui.value.focusRequest
         vm.showTerminal()
         assertFalse(vm.ui.value.widgetsVisible)
