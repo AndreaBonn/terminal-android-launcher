@@ -47,7 +47,7 @@ class TerminalViewModelChipsTest {
         val runs = mutableListOf<String>()
         val vm = viewModel(runs)
         vm.onInputChange("widget ")
-        assertEquals(listOf("aggiungi", "rimuovi", "pulisci"), vm.ui.value.suggestions)
+        assertEquals(listOf("aggiungi", "dimensione", "sposta", "rimuovi", "pulisci"), vm.ui.value.suggestions)
         vm.tapChip("aggiungi")
         assertEquals("widget aggiungi ", vm.ui.value.input)
         assertEquals(emptyList<String>(), runs)

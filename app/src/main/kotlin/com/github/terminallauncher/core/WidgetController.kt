@@ -154,6 +154,9 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
         return WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
     }
 
+    /** Saves a board computed outside the add flow (a moved widget); false when widgets.json could not be written. */
+    fun saveBoard(board: WidgetBoard): Boolean = save(board)
+
     /** Saves [board]; once one is written, the removals that could not be saved before are complete. */
     private fun save(board: WidgetBoard): Boolean {
         val saved = store.save(board)

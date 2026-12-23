@@ -21,10 +21,12 @@ class CommandTableTest {
     fun widgetSubcommands_comeFromTheTable() {
         val widget = CommandTable.spec(CommandNames.WIDGET)!!
         val words = widget.args.filterIsInstance<ArgNode.Word>()
-        assertEquals(listOf("aggiungi", "rimuovi", "pulisci"), words.map { it.word })
-        assertEquals(ArgNode.FreeText("[nome|n]"), words[0].next)
-        assertEquals(ArgNode.Number, words[1].next)
-        assertEquals(null, words[2].next)
+        assertEquals(listOf("aggiungi", "dimensione", "sposta", "rimuovi", "pulisci"), words.map { it.word })
+        assertEquals(ArgNode.FreeText("[nome|n] [LxA]"), words[0].next)
+        assertEquals(ArgNode.FreeText("<n> [LxA]"), words[1].next)
+        assertEquals(ArgNode.FreeText("<n> <pagina>"), words[2].next)
+        assertEquals(ArgNode.Number, words[3].next)
+        assertEquals(null, words[4].next)
         assertEquals(Command.Widget(WidgetAction.Add("meteo")), CommandParser.parse("widget aggiungi meteo"))
         assertEquals(Command.Widget(WidgetAction.Remove(2)), CommandParser.parse("WIDGET Rimuovi 2"))
         assertEquals(Command.Widget(WidgetAction.Purge), CommandParser.parse("widget pulisci"))
@@ -41,7 +43,7 @@ class CommandTableTest {
     fun everyTableSynopsis_parsesToAKnownCommand() {
         // A word added to the table but not to the parser would show in chips and help and answer Unknown
         val lines = CommandTable.specs.flatMap(CommandTable::synopsis)
-            .map { it.replace("<n>", "1").replace(Regex("\\[([^|\\]]+)[^\\]]*\\]"), "$1") }
+            .map { it.replace("<n>", "1").replace("<pagina>", "1").replace("[LxA]", "2x2").replace(Regex("\\[([^|\\]]+)[^\\]]*\\]"), "$1") }
         val unknown = lines.filter { CommandParser.parse(it) is Command.Unknown }
         assertEquals(emptyList<String>(), unknown)
     }

@@ -5,6 +5,7 @@ object CommandParser {
     private const val QUOTE = '"'
     private const val SINGLE_QUOTE = "'"
     private const val ALIAS_SEPARATOR = '='
+    private val CELL_SPAN = Regex("(\\d+)[xX](\\d+)")
 
     private val table: Map<String, (List<String>) -> Command?> = mapOf<String, (List<String>) -> Command?>(
         CommandNames.CALC to { args -> restOf(args)?.let(Command::Calculate) ?: Command.Open(CommandNames.CALC) },
@@ -35,11 +36,12 @@ object CommandParser {
     /** Every word the parser treats as a command. */
     internal val commandWords: Set<String> get() = entries.keys
 
-    fun parse(line: String): Command {
+    /** [widgetNames] are the catalog names, read only for a `widget aggiungi <x> LxA` line (see [withCatalogNames]). */
+    fun parse(line: String, widgetNames: () -> Collection<String> = { emptyList() }): Command {
         val tokens = tokenize(line)
         if (tokens.isEmpty()) return Command.Empty
         val handler = entries[tokens.first().lowercase()] ?: return Command.Open(tokens.joinToString(" "))
-        return handler(tokens.drop(1)) ?: Command.Unknown(line.trim())
+        return handler(tokens.drop(1))?.let { withCatalogNames(it, widgetNames) } ?: Command.Unknown(line.trim())
     }
 
     private fun restOf(args: List<String>): String? = args.joinToString(" ").ifEmpty { null }
@@ -98,13 +100,58 @@ object CommandParser {
 
     private fun parseWidget(spec: CommandSpec, args: List<String>): WidgetAction? {
         if (args.isEmpty()) return WidgetAction.Toggle
-        val rest = args.drop(1).joinToString(" ").ifEmpty { null }
+        val rest = args.drop(1)
+        val text = rest.joinToString(" ").ifEmpty { null }
         return when (CommandTable.subcommand(spec, args.first())?.word) {
-            CommandNames.WIDGET_ADD -> WidgetAction.Add(rest)
-            CommandNames.WIDGET_REMOVE -> if (rest == null) WidgetAction.Remove(null) else rest.toIntOrNull()?.let(WidgetAction::Remove)
-            CommandTable.WIDGET_PURGE -> WidgetAction.Purge.takeIf { rest == null }
+            CommandNames.WIDGET_ADD -> parseWidgetAdd(rest)
+            CommandNames.WIDGET_RESIZE -> parseWidgetResize(rest)
+            CommandNames.WIDGET_MOVE -> parseWidgetMove(rest)
+            CommandNames.WIDGET_REMOVE -> if (text == null) WidgetAction.Remove(null) else text.toIntOrNull()?.let(WidgetAction::Remove)
+            CommandTable.WIDGET_PURGE -> WidgetAction.Purge.takeIf { text == null }
             else -> null
         }
+    }
+
+    /** A trailing `LxA` is a size only when something else names the widget (R24); `widget aggiungi 4x1` is a name. */
+    private fun parseWidgetAdd(rest: List<String>): WidgetAction {
+        val size = rest.lastOrNull()?.takeIf { rest.size >= 2 }?.let(::parseCellSpan)
+        val name = (if (size == null) rest else rest.dropLast(1)).joinToString(" ").ifEmpty { null }
+        return WidgetAction.Add(name, size)
+    }
+
+    private fun parseWidgetResize(rest: List<String>): WidgetAction? {
+        if (rest.isEmpty()) return WidgetAction.Resize(null, null)
+        val number = rest.first().toIntOrNull() ?: return null
+        return when (rest.size) {
+            1 -> WidgetAction.Resize(number, null)
+            2 -> parseCellSpan(rest[1])?.let { WidgetAction.Resize(number, it) }
+            else -> null
+        }
+    }
+
+    private fun parseWidgetMove(rest: List<String>): WidgetAction? {
+        if (rest.size != 2) return null
+        val number = rest[0].toIntOrNull() ?: return null
+        return rest[1].toIntOrNull()?.let { WidgetAction.Move(number, it) }
+    }
+
+    /** `2x2` or `2X2` as cells; anything else, or a number too large for an Int, is not a size. */
+    private fun parseCellSpan(token: String): CellSpan? {
+        val match = CELL_SPAN.matchEntire(token) ?: return null
+        val (w, h) = match.destructured
+        return CellSpan(w.toIntOrNull() ?: return null, h.toIntOrNull() ?: return null)
+    }
+
+    /**
+     * `widget aggiungi ricerca 4x1` is read as the widget called `ricerca 4x1` when the catalog has one so named
+     * ([widgetNames], asked only then): the size is part of the name of two widgets of one app that share a label.
+     */
+    private fun withCatalogNames(command: Command, widgetNames: () -> Collection<String>): Command {
+        val add = (command as? Command.Widget)?.action as? WidgetAction.Add ?: return command
+        val size = add.size ?: return command
+        val sized = "${add.name} ${size.w}x${size.h}"
+        val named = widgetNames().any { AppNames.normalize(it) == AppNames.normalize(sized) }
+        return if (named) Command.Widget(WidgetAction.Add(sized)) else command
     }
 
     private fun parseNotifications(spec: CommandSpec, args: List<String>): NotificationAction? = when {

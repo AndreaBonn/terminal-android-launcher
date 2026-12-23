@@ -75,7 +75,7 @@ class HelpPagesTest {
             CommandTable.synopsis(spec).forEach { assertTrue("${spec.name}: no line '$it'", it in lines) }
             CommandTable.words(spec).forEach { word -> assertTrue("${spec.name}: no ${word.word}", lines.any { word.word in it }) }
         }
-        assertTrue(page("widget").contains("widget aggiungi [nome|n]"))
+        assertTrue(page("widget").contains("widget aggiungi [nome|n] [LxA]"))
     }
 
     @Test

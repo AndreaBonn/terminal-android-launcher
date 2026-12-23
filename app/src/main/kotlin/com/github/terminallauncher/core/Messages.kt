@@ -158,6 +158,22 @@ object Messages {
 
     const val WIDGETS_NONE = "nessun widget nel pannello"
 
+    // Pages, sizes and moves of the widget panel (revision 6)
+    fun widgetPageMissing(page: Int, last: Int) = "pagina $page non esiste (1-$last)"
+
+    fun widgetPageFull(page: Int, size: String) = "pagina $page piena per un $size"
+
+    fun widgetAlreadyOnPage(label: String, page: Int) = "$label è già a pagina $page"
+
+    fun widgetMoved(label: String, page: Int) = "$label: spostato a pagina $page"
+
+    fun widgetPageHeader(page: Int) = "pagina $page"
+
+    fun widgetSizePending(label: String) = "$label: la misura nell'aggiunta non è ancora disponibile, widget non aggiunto"
+
+    const val WIDGET_RESIZE_PENDING = "widget dimensione: non ancora disponibile"
+
+
     const val ADD_ROW = "[+ aggiungi]"
 
     const val REMOVE_ROW = "[rimuovi]"

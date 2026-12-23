@@ -20,7 +20,8 @@ class VoiceGateTest {
     @Test
     fun commandsThatChangeSomething_waitInThePrompt() {
         val lines = listOf(
-            "disinstalla chrome", "widget rimuovi 1", "widget pulisci", "widget aggiungi meteo", "alias x=chrome",
+            "disinstalla chrome", "widget rimuovi 1", "widget pulisci", "widget aggiungi meteo",
+            "widget aggiungi meteo 2x2", "widget dimensione 2 4x2", "widget sposta 3 2", "alias x=chrome",
             "togli-alias x", "profilo lavoro pausa", "privato chiudi", "vpn su", "tema ambra", "prompt ciao",
             "avvio no", "pulisci", "sc whatsapp kasia",
         )

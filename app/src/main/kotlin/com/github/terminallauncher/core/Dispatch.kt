@@ -44,7 +44,10 @@ class Dispatcher(private val apps: () -> List<AppEntry>, private val services: S
         return reply
     }
 
-    private fun dispatch(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line)) {
+    /** The widget names, read only when a `widget aggiungi <x> LxA` line needs to know whether the size is the name's. */
+    private fun widgetNames(): List<String> = services.widgets.catalog().entries.map { it.name }
+
+    private fun dispatch(line: String, history: List<String>): Reply = when (val command = CommandParser.parse(line, widgetNames = ::widgetNames)) {
         is Command.Calculate -> when (val result = Calculator.calculate(command.expression)) {
             is CalcResult.Value -> Reply.text("= ${result.formatted()}")
             is CalcResult.Error -> Reply.error(result.message)

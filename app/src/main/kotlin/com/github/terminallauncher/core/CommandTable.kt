@@ -28,7 +28,9 @@ internal object CommandTable {
         name = CommandNames.WIDGET,
         synonyms = emptyList(),
         args = listOf(
-            ArgNode.Word(CommandNames.WIDGET_ADD, next = ArgNode.FreeText("[nome|n]")),
+            ArgNode.Word(CommandNames.WIDGET_ADD, next = ArgNode.FreeText("[nome|n] [LxA]")),
+            ArgNode.Word(CommandNames.WIDGET_RESIZE, next = ArgNode.FreeText("<n> [LxA]")),
+            ArgNode.Word(CommandNames.WIDGET_MOVE, next = ArgNode.FreeText("<n> <pagina>")),
             ArgNode.Word(CommandNames.WIDGET_REMOVE, next = ArgNode.Number),
             ArgNode.Word(WIDGET_PURGE),
         ),
@@ -147,6 +149,8 @@ internal object CommandTable {
     private val ARGUMENT_SOURCES = mapOf(
         (CommandNames.WIDGET to CommandNames.WIDGET_ADD) to ValueSource.WIDGET_PROVIDERS,
         (CommandNames.WIDGET to CommandNames.WIDGET_REMOVE) to ValueSource.WIDGET_SLOTS,
+        (CommandNames.WIDGET to CommandNames.WIDGET_RESIZE) to ValueSource.WIDGET_SLOTS,
+        (CommandNames.WIDGET to CommandNames.WIDGET_MOVE) to ValueSource.WIDGET_SLOTS,
     )
 
     /** Where the argument of the subcommand [word] of [spec] comes from, null when it is typed freely. */

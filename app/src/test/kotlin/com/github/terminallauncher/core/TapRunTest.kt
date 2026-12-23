@@ -17,6 +17,7 @@ class TapRunTest {
     fun addingAWidget_runsAtOnceOnATap() {
         assertTrue(TapRun.runsAtOnce("widget aggiungi 3"))
         assertTrue(TapRun.runsAtOnce("widget aggiungi meteo"))
+        assertTrue(TapRun.runsAtOnce("widget aggiungi 3 2x2"))
     }
 
     @Test
@@ -35,7 +36,7 @@ class TapRunTest {
     @Test
     fun anythingThatChangesOrDeletes_waitsInThePrompt() {
         val lines = listOf(
-            "widget rimuovi 1", "widget pulisci", "disinstalla chrome", "alias x=chrome", "togli-alias x",
+            "widget rimuovi 1", "widget pulisci", "widget dimensione 2 4x2", "widget sposta 3 2", "disinstalla chrome", "alias x=chrome", "togli-alias x",
             "rm alert 2", "profilo lavoro pausa", "privato chiudi", "vpn su", "tema ambra", "prompt ciao",
             "avvio no", "pulisci", "sc whatsapp kasia", "cronologia pulisci", "sfondo blocco", "whatsapp mario 2",
             "gmail mario 2", "chiama 2",

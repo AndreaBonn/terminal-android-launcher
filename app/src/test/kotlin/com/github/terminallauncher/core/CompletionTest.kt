@@ -81,7 +81,7 @@ class CompletionTest {
     @Test
     fun complete_widgetSpace_offersSubcommands() {
         val result = Completer.complete("widget ", CompletionSources(apps))
-        assertEquals(listOf("aggiungi", "rimuovi", "pulisci"), result.candidates)
+        assertEquals(listOf("aggiungi", "dimensione", "sposta", "rimuovi", "pulisci"), result.candidates)
         assertEquals("widget ", result.text)
     }
 

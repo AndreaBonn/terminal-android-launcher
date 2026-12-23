@@ -27,8 +27,12 @@ class WidgetCommandTest {
 
     private val store = MemoryWidgets()
 
-    private fun run(line: String, host: WidgetHost): Reply =
-        WidgetCommands.reply((CommandParser.parse(line) as Command.Widget).action, WidgetController(host, store))
+    /** Parsed as the dispatcher does: a trailing size that is part of a catalog name stays in the name (R24). */
+    private fun run(line: String, host: WidgetHost): Reply {
+        val widgets = WidgetController(host, store)
+        val action = (CommandParser.parse(line) { widgets.catalog().entries.map { it.name } } as Command.Widget).action
+        return WidgetCommands.reply(action, widgets)
+    }
 
     private fun Reply.texts() = lines.map { it.text }
 

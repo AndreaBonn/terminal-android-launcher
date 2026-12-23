@@ -4,10 +4,18 @@ enum class ProfileAction { PAUSE, RESUME }
 
 enum class PrivateAction { OPEN, CLOSE }
 
-/** `widget` shows or hides the panel; `widget aggiungi [nome]`; `widget rimuovi <n>`; `widget pulisci`. */
+/**
+ * `widget` shows or hides the panel; `widget aggiungi [nome|n] [LxA]`; `widget dimensione <n> [LxA]`;
+ * `widget sposta <n> <pagina>`; `widget rimuovi <n>`; `widget pulisci`.
+ */
 sealed interface WidgetAction {
     data object Toggle : WidgetAction
-    data class Add(val name: String?) : WidgetAction
+    /** [size] is the cells asked for with a trailing `LxA`; null leaves the choice to the flow. */
+    data class Add(val name: String?, val size: CellSpan? = null) : WidgetAction
+    /** `widget dimensione`: [number] null lists the panel, [size] null lists the sizes the widget allows. */
+    data class Resize(val number: Int?, val size: CellSpan?) : WidgetAction
+    /** `widget sposta <n> <pagina>`: both 1-based, [number] is the global one. */
+    data class Move(val number: Int, val page: Int) : WidgetAction
     /** [number] null is `widget rimuovi` alone: it lists the panel instead of removing. */
     data class Remove(val number: Int?) : WidgetAction
     data object Purge : WidgetAction
@@ -146,6 +154,8 @@ object CommandNames {
     const val WIDGET = "widget"
     const val WIDGET_ADD = "aggiungi"
     const val WIDGET_REMOVE = "rimuovi"
+    const val WIDGET_RESIZE = "dimensione"
+    const val WIDGET_MOVE = "sposta"
     const val VPN = "vpn"
     const val SEARCH = "cerca"
     const val NAVIGATE = "naviga"

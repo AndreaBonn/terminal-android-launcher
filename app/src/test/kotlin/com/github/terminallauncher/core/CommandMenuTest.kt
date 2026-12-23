@@ -12,9 +12,11 @@ class CommandMenuTest {
         assertEquals(
             listOf(
                 "tocca una riga e conferma con Invio, o scrivi widget <scelta>",
-                "1  aggiungi [nome|n]",
-                "2  rimuovi <n>",
-                "3  pulisci",
+                "1  aggiungi [nome|n] [LxA]",
+                "2  dimensione <n> [LxA]",
+                "3  sposta <n> <pagina>",
+                "4  rimuovi <n>",
+                "5  pulisci",
             ),
             texts(lines),
         )
@@ -26,6 +28,8 @@ class CommandMenuTest {
         assertEquals(
             listOf(
                 LineAction("widget aggiungi ", false, "aggiungi"),
+                LineAction("widget dimensione ", false, "dimensione"),
+                LineAction("widget sposta ", false, "sposta"),
                 LineAction("widget rimuovi ", false, "rimuovi"),
                 LineAction("widget pulisci", false, "pulisci"),
             ),

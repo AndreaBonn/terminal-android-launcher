@@ -22,6 +22,16 @@ sealed interface WidgetRemoval {
     data object OutOfRange : WidgetRemoval
 }
 
+/** Outcome of [WidgetBoard.move]; [Moved.page] is 1-based and counts the pages as they are after the move. */
+sealed interface WidgetMove {
+    data class Moved(val board: WidgetBoard, val slot: WidgetSlot, val page: Int) : WidgetMove
+    data class AlreadyThere(val slot: WidgetSlot, val page: Int) : WidgetMove
+    /** [last] is the highest page that exists or can be created: the page count plus one. */
+    data class NoPage(val slot: WidgetSlot, val page: Int, val last: Int) : WidgetMove
+    data class Full(val slot: WidgetSlot, val page: Int) : WidgetMove
+    data class OutOfRange(val number: Int, val count: Int) : WidgetMove
+}
+
 /** The widgets of the panel, in global display order (page, then position in the page). Immutable. */
 data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
     /** Slots grouped by page; pages are consecutive from 0, an empty page does not exist. */
@@ -39,6 +49,23 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
         val ordered = compacted().slots
         val slot = ordered.getOrNull(number - 1) ?: return WidgetRemoval.OutOfRange
         return WidgetRemoval.Removed(WidgetBoard(ordered - slot).compacted(), slot)
+    }
+
+    /**
+     * Moves widget [number] (global, 1-based) to [page] (1-based): the first free position there, the page after
+     * the last creates one. A page left empty disappears and the next ones shift down.
+     */
+    fun move(number: Int, page: Int): WidgetMove {
+        val ordered = compacted().slots
+        val slot = ordered.getOrNull(number - 1) ?: return WidgetMove.OutOfRange(number, ordered.size)
+        val pages = ordered.mapTo(mutableSetOf()) { it.page }.size
+        if (page !in 1..pages + 1) return WidgetMove.NoPage(slot, page, pages + 1)
+        if (page - 1 == slot.page) return WidgetMove.AlreadyThere(slot, page)
+        val target = ordered.filter { it.page == page - 1 }.map { it.span }
+        if (!GridSpec().fits(target, slot.span)) return WidgetMove.Full(slot, page)
+        val others = ordered.filterIndexed { index, _ -> index != number - 1 }
+        val moved = WidgetBoard(others + slot.copy(page = page - 1)).compacted()
+        return WidgetMove.Moved(moved, slot, moved.slots.last { it.appWidgetId == slot.appWidgetId }.page + 1)
     }
 
     /** Same widgets with pages renumbered 0..n-1 in order and the slots sorted by page (stable). */
