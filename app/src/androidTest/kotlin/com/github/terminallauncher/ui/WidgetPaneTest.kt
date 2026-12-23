@@ -12,6 +12,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.github.terminallauncher.core.CommandHandler
+import com.github.terminallauncher.core.CellSpan
 import com.github.terminallauncher.core.LauncherSettings
 import com.github.terminallauncher.core.Messages
 import com.github.terminallauncher.core.Reply
@@ -36,7 +37,15 @@ class WidgetPaneTest {
     val compose = createComposeRule()
 
     private val created = mutableMapOf<Int, TextView>()
-    private val slots = (1..6).map { WidgetSlot(appWidgetId = it, provider = "p/.W$it", heightDp = 200) }.toMutableList()
+    // Page 0 holds two side by side 2x2 widgets (the long-press tests use them); then two pages of two 4x2 each
+    private val slots = listOf(
+        slot(1, CellSpan(2, 2), page = 0), slot(2, CellSpan(2, 2), page = 0),
+        slot(3, CellSpan(4, 2), page = 1), slot(4, CellSpan(4, 2), page = 1),
+        slot(5, CellSpan(4, 2), page = 2), slot(6, CellSpan(4, 2), page = 2),
+    ).toMutableList()
+
+    private fun slot(id: Int, span: CellSpan, page: Int) =
+        WidgetSlot(appWidgetId = id, provider = "p/.W$id", heightDp = 70 * span.h - 30, span = span, page = page)
 
     private lateinit var viewModel: TerminalViewModel
 
@@ -87,6 +96,45 @@ class WidgetPaneTest {
         assertTrue(!paneShown())
     }
 
+    private fun hostOf(id: Int) = created.getValue(id).parent as android.view.View
+
+    private fun bounds(id: Int): android.graphics.Rect {
+        val at = IntArray(2)
+        hostOf(id).getLocationOnScreen(at)
+        return android.graphics.Rect(at[0], at[1], at[0] + hostOf(id).width, at[1] + hostOf(id).height)
+    }
+
+    private fun widthDp(id: Int) = hostOf(id).width / hostOf(id).resources.displayMetrics.density
+
+    @Test
+    fun grid_twoSquareWidgetsShareARow_aWideOneSitsBelow() {
+        slots.clear()
+        slots += listOf(slot(1, CellSpan(2, 2), 0), slot(2, CellSpan(2, 2), 0), slot(3, CellSpan(4, 2), 0))
+        show()
+        run("widget")
+        compose.runOnUiThread {
+            assertEquals("same top", bounds(1).top, bounds(2).top)
+            assertTrue("second not to the right", bounds(2).left >= bounds(1).right)
+            assertEquals("half of the wide one", widthDp(3) / 2, widthDp(1), 1f)
+            assertEquals("the two squares are as wide", widthDp(1), widthDp(2), 1f)
+            assertTrue("wide widget not below", bounds(3).top >= bounds(1).bottom)
+            assertEquals("a 2x2 and a 4x2 are as tall", hostOf(3).height, hostOf(1).height)
+        }
+    }
+
+    @Test
+    fun pages_stackWithAHeader_firstPageFillsTheViewport() {
+        show()
+        run("widget")
+        assertTrue("no header for page 2", shown(Messages.widgetPageHeader(2)))
+        assertTrue("page 1 has a header", !shown(Messages.widgetPageHeader(1)))
+        val viewport = compose.onNodeWithTag(WIDGET_PANE_TAG).fetchSemanticsNode().boundsInWindow
+        compose.runOnUiThread {
+            assertTrue("page 2 starts inside the first screen", bounds(3).top >= viewport.bottom - 1)
+            assertTrue("page 1 pokes out of the viewport", bounds(1).bottom <= viewport.bottom + 1)
+        }
+    }
+
     private fun top(id: Int): Int {
         val at = IntArray(2)
         created.getValue(id).getLocationOnScreen(at)
@@ -98,9 +146,9 @@ class WidgetPaneTest {
         show()
         run("widget")
         val viewportBottom = compose.onNodeWithTag(WIDGET_PANE_TAG).fetchSemanticsNode().boundsInWindow.bottom
-        // Six widgets of 200 dp do not fit: the last one starts below the viewport until the page is scrolled
+        // Three pages of one viewport each do not fit: the last widget starts below the viewport until the page is scrolled
         compose.runOnUiThread { assertTrue("last widget already in view", top(6) >= viewportBottom) }
-        repeat(2) { compose.onNodeWithTag(WIDGET_PANE_TAG).performTouchInput { swipeUp() } }
+        repeat(SWIPES_TO_LAST_PAGE) { compose.onNodeWithTag(WIDGET_PANE_TAG).performTouchInput { swipeUp() } }
         compose.waitForIdle()
         compose.runOnUiThread { assertTrue("last widget not scrolled into view: ${top(6)} vs $viewportBottom", top(6) < viewportBottom) }
     }
@@ -189,11 +237,18 @@ class WidgetPaneTest {
     fun swipeStartingOnAWidget_stillScrollsThePage_andOffersNoRemove() {
         show()
         run("widget")
-        val viewportBottom = compose.onNodeWithTag(WIDGET_PANE_TAG).fetchSemanticsNode().boundsInWindow.bottom
-        compose.runOnUiThread { assertTrue("last widget already in view", top(6) >= viewportBottom) }
-        repeat(2) { compose.onNodeWithTag(widgetTag(2)).performTouchInput { swipeUp() } }
+        val before = IntArray(1)
+        compose.runOnUiThread { before[0] = top(6) }
+        // One swipe only: the widget it starts on scrolls away from under the finger, so a second one would miss it
+        compose.onNodeWithTag(widgetTag(2)).performTouchInput { swipeUp() }
         compose.waitForIdle()
-        compose.runOnUiThread { assertTrue("page did not scroll under a swipe on a widget: ${top(6)} vs $viewportBottom", top(6) < viewportBottom) }
+        compose.runOnUiThread { assertTrue("page did not scroll under a swipe on a widget: ${top(6)} vs ${before[0]}", top(6) < before[0] - MIN_SCROLL_PX) }
         assertTrue("a swipe offered remove", !shown(Messages.REMOVE_ROW))
+    }
+
+    private companion object {
+        // The three pages are about 2.4 viewports tall in all; each swipe moves less than one
+        const val SWIPES_TO_LAST_PAGE = 4
+        const val MIN_SCROLL_PX = 100
     }
 }
