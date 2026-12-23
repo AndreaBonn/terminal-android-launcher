@@ -60,7 +60,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Difetti trovati durante la notte
 
-- [?] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) (Q: non riprodotto in 4 varianti di stress: si cattura lo stack trace con più run della suite completa, o si chiude come non riproducibile?) | req: R5 | rollback: revert
+- [ ] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) (risposta Q1 A: suite strumentale completa più volte sull'AVD per catturare lo stack trace, poi fix con test di regressione) | req: R5 | rollback: revert
 
 ## Documentazione
 
@@ -68,11 +68,11 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Esito di /analyze (2026-12-23)
 
-- [?] A2 R14 chiede che nessuna parola di sottocomando resti in HelpTable, ma gli esempi d'aiuto le contengono (core/HelpTable.kt:131) (Q: restringere R14 alle sole sinossi, generare anche gli esempi dalla tabella, o dichiarare lo scarto?) | req: R14
-- [?] A3 L'azione TalkBack "rimuovi widget" (ui/WidgetPane.kt:71, testata) non è in R11 (Q: aggiungerla a R11, toglierla, o lasciarla fuori spec?) | req: R11
-- [?] A5 `apri <n>`: un alias esatto vince sul numero (core/Dispatch.kt:95), R16 nomina solo l'app (Q: scrivere in R16 che alias e app esatti vincono, o far vincere solo l'app?) | req: R16
+- [x] A2 R14 ristretto alle sinossi, gli esempi d'aiuto restano scritti a mano (risposta Q3 A) | req: R14
+- [x] A3 Azione TalkBack "rimuovi widget" aggiunta a R11 (risposta Q4 A) | req: R11
+- [x] A5 R16 dice che alias e app esatti vincono sul numero (risposta Q5 A) | req: R16
 
-- [?] L1 Licenza del repository: README e README.it hanno un segnaposto (Q: MIT, Apache-2.0, GPL-3.0 o nessuna licenza per ora?) | req: -
+- [ ] L1 Licenza Apache-2.0 (risposta Q2 B): controllo licenze delle dipendenze, file LICENSE, sezione Licenza di README e README.it | req: -
 
 ## Verifica sul telefono
 
