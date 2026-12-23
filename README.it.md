@@ -110,5 +110,4 @@ Terminal Launcher non dichiara il permesso INTERNET. Per segnalare una vulnerabi
 
 ## Licenza
 
-<!-- TODO: aggiungere un file LICENSE. Nessuna licenza è stata scelta: finché non c'è, tutti i diritti sono riservati per impostazione predefinita. -->
-[DATO REALE: licenza non ancora scelta]
+Distribuito con licenza [Apache 2.0](LICENSE). Le librerie incluse nell'app (AndroidX, Jetpack Compose, kotlinx.coroutines) hanno la stessa licenza.

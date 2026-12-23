@@ -72,7 +72,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 - [x] A3 Azione TalkBack "rimuovi widget" aggiunta a R11 (risposta Q4 A) | req: R11
 - [x] A5 R16 dice che alias e app esatti vincono sul numero (risposta Q5 A) | req: R16
 
-- [ ] L1 Licenza Apache-2.0 (risposta Q2 B): controllo licenze delle dipendenze, file LICENSE, sezione Licenza di README e README.it | req: -
+- [x] L1 Licenza Apache-2.0 (risposta Q2 B): dipendenze distribuite tutte Apache-2.0 (POM letti), file LICENSE, sezione Licenza di README e README.it | req: -
 
 ## Verifica sul telefono
 

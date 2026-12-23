@@ -110,5 +110,4 @@ Terminal Launcher declares no INTERNET permission. To report a vulnerability, se
 
 ## License
 
-<!-- TODO: add a LICENSE file. No license has been chosen yet: until one is added, all rights are reserved by default. -->
-[DATO REALE: license not chosen yet]
+Released under the [Apache License 2.0](LICENSE). The libraries the app ships with (AndroidX, Jetpack Compose, kotlinx.coroutines) use the same license.
