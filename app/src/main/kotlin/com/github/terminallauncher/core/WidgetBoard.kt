@@ -32,6 +32,12 @@ sealed interface WidgetMove {
     data class OutOfRange(val number: Int, val count: Int) : WidgetMove
 }
 
+/** Outcome of [WidgetBoard.resize]; [Resized.page] is 1-based and [Resized.moved] says the widget left its page. */
+sealed interface WidgetResize {
+    data class Resized(val board: WidgetBoard, val slot: WidgetSlot, val page: Int, val moved: Boolean) : WidgetResize
+    data class OutOfRange(val number: Int, val count: Int) : WidgetResize
+}
+
 /** The widgets of the panel, in global display order (page, then position in the page). Immutable. */
 data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
     /** Slots grouped by page; pages are consecutive from 0, an empty page does not exist. */
@@ -66,6 +72,25 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
         val others = ordered.filterIndexed { index, _ -> index != number - 1 }
         val moved = WidgetBoard(others + slot.copy(page = page - 1)).compacted()
         return WidgetMove.Moved(moved, slot, moved.slots.last { it.appWidgetId == slot.appWidgetId }.page + 1)
+    }
+
+    /**
+     * Gives widget [number] (global, 1-based) the size [span]: it keeps its place when its page still has room,
+     * otherwise it goes to the first other page with room, or to a new one. [span] is checked by the caller.
+     */
+    fun resize(number: Int, span: CellSpan): WidgetResize {
+        val ordered = compacted().slots
+        val slot = ordered.getOrNull(number - 1) ?: return WidgetResize.OutOfRange(number, ordered.size)
+        val resized = slot.copy(span = span)
+        val inPlace = ordered.map { if (it === slot) resized else it }
+        val pageSpans = inPlace.filter { it.page == slot.page }.map { it.span }
+        if (GridSpec().layout(pageSpans) != null) return WidgetResize.Resized(WidgetBoard(inPlace), resized, slot.page + 1, moved = false)
+        val others = ordered.filter { it !== slot }
+        val pages = ordered.map { it.page }.distinct().sorted()
+        val target = pages.firstOrNull { page -> page != slot.page && GridSpec().fits(others.filter { it.page == page }.map { it.span }, span) }
+            ?: pages.size
+        val board = WidgetBoard(others + resized.copy(page = target)).compacted()
+        return WidgetResize.Resized(board, resized, target + 1, moved = true)
     }
 
     /** Same widgets with pages renumbered 0..n-1 in order and the slots sorted by page (stable). */

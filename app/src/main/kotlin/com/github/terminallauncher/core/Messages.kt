@@ -146,7 +146,7 @@ object Messages {
 
     fun widgetAdded(label: String) = "widget aggiunto: $label"
 
-    fun widgetRemoved(number: Int) = "widget $number tolto"
+    fun widgetRemoved(label: String) = "$label: tolto"
 
     fun widgetOutOfRange(number: Int, count: Int) = "nessun widget numero $number (ce ne sono $count)"
 
@@ -169,9 +169,17 @@ object Messages {
 
     fun widgetPageHeader(page: Int) = "pagina $page"
 
-    fun widgetSizePending(label: String) = "$label: la misura nell'aggiunta non è ancora disponibile, widget non aggiunto"
+    fun widgetSizeTitle(label: String) = "dimensione di $label:"
 
-    const val WIDGET_RESIZE_PENDING = "widget dimensione: non ancora disponibile"
+    fun widgetSizeNotAllowed(size: String, label: String) = "dimensione $size non ammessa per $label"
+
+    const val WIDGET_SIZE_DEFAULT = " (predefinita)"
+
+    fun widgetResized(label: String, size: String) = "$label: $size"
+
+    fun widgetResizedToPage(label: String, size: String, page: Int) = "$label: $size, spostato a pagina $page"
+
+    const val WIDGETS_RESIZE_GUIDE = "scegli un widget, poi la dimensione: widget dimensione <n> <LxA>"
 
 
     const val ADD_ROW = "[+ aggiungi]"

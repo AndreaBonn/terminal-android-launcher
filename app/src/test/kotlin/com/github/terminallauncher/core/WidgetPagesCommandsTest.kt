@@ -212,20 +212,22 @@ class WidgetPagesCommandsTest {
     }
 
     @Test
-    fun addWithASize_isNotAddedAndAllocatesNothing() {
+    fun addWithASizeThePlatformDoesNotAllow_isNotAddedAndAllocatesNothing() {
         val host = Host(names.mapIndexed { i, n -> WidgetProvider(n, "p${i + 1}.app/.W", 100) })
         val store = Memory(WidgetBoard())
         val reply = run("widget aggiungi uno 2x2", WidgetController(host, store))
         assertEquals(LineKind.ERROR, reply.lines.first().kind)
-        assertTrue(reply.texts().first().startsWith("uno:"))
+        assertEquals("dimensione 2x2 non ammessa per Uno", reply.texts().first())
         assertTrue(host.allocated.isEmpty())
         assertTrue(store.board.slots.isEmpty())
     }
 
     @Test
-    fun resize_answersInsteadOfDoingNothing() {
-        val reply = run("widget dimensione 2 4x2", controller(twoPages))
-        assertEquals(listOf(Messages.WIDGET_RESIZE_PENDING), reply.texts())
+    fun resize_ofANumberThatIsNotThere_isAnErrorAndSavesNothing() {
+        val store = Memory(twoPages)
+        val reply = run("widget dimensione 9 4x2", WidgetController(Host(emptyList()), store))
+        assertEquals(listOf("nessun widget numero 9 (1-4)"), reply.texts())
         assertNull(reply.effect)
+        assertEquals(twoPages, store.board)
     }
 }

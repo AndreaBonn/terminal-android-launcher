@@ -89,7 +89,7 @@ class WidgetAddTest {
         widgets.add("orologio")
         store.writable = false
         val step = widgets.remove(1)
-        assertEquals(WidgetStep.Done("${Messages.widgetRemoved(1)}; ${Messages.NOT_SAVED}"), step)
+        assertEquals(WidgetStep.Done("${Messages.widgetRemoved("Orologio")}; ${Messages.NOT_SAVED}"), step)
         assertEquals(setOf(1), host.live)
     }
 

@@ -48,12 +48,24 @@ sealed interface WidgetStep {
     data class AskConfigure(val appWidgetId: Int) : WidgetStep
 }
 
+/** An add in flight: the entry chosen and the size its slot will have. */
+private data class PendingAdd(val entry: CatalogEntry, val span: CellSpan)
+
+/** What a typed widget name or number resolves to: one entry, or the failure to print. */
+sealed interface EntryLookup {
+    data class Found(val entry: CatalogEntry) : EntryLookup
+    data class Missing(val failure: WidgetStep.Failed) : EntryLookup
+}
+
+/** Every size the add and resize flows may offer for this provider; the default alone when it declares no limits. */
+fun WidgetProvider.allowedSizes(): List<CellSpan> = limits?.let { WidgetSizes.allowed(it) } ?: listOf(defaultSpan)
+
 /**
  * `widget aggiungi` as a small state machine: allocate an id, bind it (asking the user if needed), configure it
  * if the provider wants, then add it to the board. Any refusal or cancel deletes the id, so none is leaked.
  */
 class WidgetController(private val host: WidgetHost, private val store: WidgetStore) {
-    private val pending = mutableMapOf<Int, CatalogEntry>()
+    private val pending = mutableMapOf<Int, PendingAdd>()
     private var reportedOrphans = emptySet<Int>()
 
     // Ids of removed slots whose board could not be saved: widgets.json still uses them, so they are no orphans
@@ -78,22 +90,34 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
         get() = store.board
 
     /** Adds the widget typed as [name]; a name that matches none or several fails with the entries to pick from. */
-    fun add(name: String): WidgetStep {
+    fun add(name: String): WidgetStep = when (val found = resolve(name)) {
+        is EntryLookup.Found -> addEntry(found.entry)
+        is EntryLookup.Missing -> found.failure
+    }
+
+    /** The entry [name] designates, by label; a name that matches none or several is a failure with the entries to pick from. */
+    fun resolve(name: String): EntryLookup {
         val entries = catalog().entries
         val asApps = entries.map { AppEntry(it.name, it.provider.component, it.provider.component, 0) }
         val matches = AppMatcher.match(name, asApps)
         val chosen = matches.filter { it.rank == MatchRank.EXACT }.singleOrNull() ?: matches.singleOrNull()
-        if (chosen != null) return addEntry(entries[asApps.indexOf(chosen.entry)])
-        if (matches.isEmpty()) return WidgetStep.Failed(Messages.widgetNotFound(name), entries)
+        if (chosen != null) return EntryLookup.Found(entries[asApps.indexOf(chosen.entry)])
+        if (matches.isEmpty()) return EntryLookup.Missing(WidgetStep.Failed(Messages.widgetNotFound(name), entries))
         val candidates = matches.map { entries[asApps.indexOf(it.entry)] }.sortedBy { it.number }
-        return WidgetStep.Failed(Messages.widgetAmbiguous(name), candidates)
+        return EntryLookup.Missing(WidgetStep.Failed(Messages.widgetAmbiguous(name), candidates))
     }
 
-    /** Starts the add flow for [entry], taken from [catalog] just now. */
-    fun addEntry(entry: CatalogEntry): WidgetStep {
+    /** Starts the add flow for [entry], taken from [catalog] just now; the slot gets [span] once it is committed. */
+    fun addEntry(entry: CatalogEntry, span: CellSpan = entry.provider.defaultSpan): WidgetStep {
         val id = host.allocate()
-        pending[id] = entry
+        pending[id] = PendingAdd(entry, span)
         return if (host.bindIfAllowed(id, entry.provider.component)) afterBind(id) else WidgetStep.AskBind(id, entry.provider.component)
+    }
+
+    /** The sizes widget [number] may take (its provider's, or its current one when the app is gone); null when out of range. */
+    fun sizesOf(number: Int): List<CellSpan>? {
+        val slot = board.compacted().slots.getOrNull(number - 1) ?: return null
+        return host.providers().firstOrNull { it.component == slot.provider }?.allowedSizes() ?: listOf(slot.span)
     }
 
     fun onBindResult(appWidgetId: Int, granted: Boolean): WidgetStep =
@@ -133,23 +157,26 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
     private fun orphans(kept: List<WidgetSlot>): Set<Int> =
         host.hostedIds() - kept.map { it.appWidgetId }.toSet() - pending.keys - unsavedRemovals
 
-    fun remove(number: Int): WidgetStep = when (val removal = store.board.remove(number)) {
-        WidgetRemoval.OutOfRange -> WidgetStep.Failed(Messages.widgetOutOfRange(number, store.board.slots.size))
-        is WidgetRemoval.Removed -> {
-            // As in prune: the id goes only once the board without it is saved, or the slot comes back dead
-            val saved = save(removal.board)
-            val id = removal.slot.appWidgetId
-            if (saved || id !in savedIds) host.delete(id) else unsavedRemovals += id
-            val line = Messages.widgetRemoved(number)
-            WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
+    fun remove(number: Int): WidgetStep {
+        val label = slotLabels().getOrNull(number - 1).orEmpty()
+        return when (val removal = store.board.remove(number)) {
+            WidgetRemoval.OutOfRange -> WidgetStep.Failed(Messages.widgetOutOfRange(number, store.board.slots.size))
+            is WidgetRemoval.Removed -> {
+                // As in prune: the id goes only once the board without it is saved, or the slot comes back dead
+                val saved = save(removal.board)
+                val id = removal.slot.appWidgetId
+                if (saved || id !in savedIds) host.delete(id) else unsavedRemovals += id
+                val line = Messages.widgetRemoved(label)
+                WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
+            }
         }
     }
 
     private fun afterBind(id: Int): WidgetStep = if (host.needsConfigure(id)) WidgetStep.AskConfigure(id) else commit(id)
 
     private fun commit(id: Int): WidgetStep {
-        val entry = pending.remove(id) ?: return abandon(id, Messages.WIDGET_CANCELLED)
-        val saved = save(store.board.add(WidgetSlot(id, entry.provider.component, entry.provider.heightDp, entry.provider.defaultSpan)))
+        val (entry, span) = pending.remove(id) ?: return abandon(id, Messages.WIDGET_CANCELLED)
+        val saved = save(store.board.add(WidgetSlot(id, entry.provider.component, entry.provider.heightDp, span)))
         val line = Messages.widgetAdded(entry.fullName)
         return WidgetStep.Done(if (saved) line else "$line; ${Messages.NOT_SAVED}")
     }

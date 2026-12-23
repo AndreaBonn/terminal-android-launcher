@@ -119,7 +119,7 @@ class WidgetCommandTest {
 
         val reply = run("widget rimuovi 1", host)
 
-        assertEquals(listOf("widget 1 tolto"), reply.texts())
+        assertEquals(listOf("Orologio: tolto"), reply.texts())
         assertEquals(emptyList<WidgetSlot>(), store.board.slots)
     }
 
