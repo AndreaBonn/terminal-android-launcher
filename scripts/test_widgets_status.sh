@@ -23,7 +23,7 @@ printf '%s' '{"version":2,"widgets":[{"id":1,"provider":"a/.W","w":4,"h":5,"page
 expect '3 widget, 2 pagine, formato 2' "$scratch/pages.json"
 
 printf '%s' '{"version":2,"widgets":[]}' > "$scratch/empty.json"
-expect '0 widget, 0 pagine, formato 2' "$scratch/empty.json"
+expect 'nessun widget salvato' "$scratch/empty.json"
 
 expect 'nessun widget salvato' "$scratch/missing.json"
 

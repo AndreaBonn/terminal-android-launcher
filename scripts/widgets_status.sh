@@ -31,6 +31,11 @@ if [ -z "$json" ]; then
 fi
 
 widgets=$({ printf '%s' "$json" | grep -o '"id":' || true; } | wc -l)
+# Same line as `widget stato` in the app: a saved board with no widget is reported as none saved
+if [ "$widgets" -eq 0 ]; then
+  echo "nessun widget salvato"
+  exit 0
+fi
 if printf '%s' "$json" | grep -q '"version":[ ]*2'; then
   format=2
   pages=$(printf '%s' "$json" | count '"page":[ ]*[0-9]*')

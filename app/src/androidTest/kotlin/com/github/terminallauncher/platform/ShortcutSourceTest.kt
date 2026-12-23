@@ -28,8 +28,12 @@ class ShortcutSourceTest {
      */
     private fun publishChromeShortcuts() {
         if ("com.android.chrome" !in shell("pm list packages com.android.chrome")) return
-        shell("pm disable-user --user 0 com.android.chrome")
-        shell("pm enable --user 0 com.android.chrome")
+        // Re-enabled in finally: a run that dies between the two must not leave Chrome disabled on the emulator
+        try {
+            shell("pm disable-user --user 0 com.android.chrome")
+        } finally {
+            shell("pm enable --user 0 com.android.chrome")
+        }
         waitFor(TIMEOUT_MS) { shell("cmd shortcut get-shortcuts --user 0 --flags 15 com.android.chrome").contains("ShortcutInfo") }
     }
 
