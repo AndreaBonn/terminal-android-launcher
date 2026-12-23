@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
@@ -221,14 +223,16 @@ private fun InputField(line: PromptLine, viewModel: TerminalViewModel, charWidth
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val measurer = rememberTextMeasurer()
     val cursorVisible = rememberCursorVisible(line.blinking, restartKey = line.text)
+    var edited by remember { mutableStateOf(TextFieldValue()) }
+    val field = fieldFor(line.text, edited)
     LaunchedEffect(line.focusRequest) {
         focus.requestFocus()
         keyboard?.show()
     }
     BasicTextField(
-        value = line.text,
+        value = field,
         // Wrapping needs a multi-line field: a newline (Enter on a keyboard that inserts it, a pasted line) runs
-        onValueChange = { text -> onTyped(text, viewModel) },
+        onValueChange = { value -> edited = value; onTyped(value.text, viewModel) },
         singleLine = false,
         textStyle = inputStyle(),
         // The thin system caret is hidden; blockCursor draws the terminal block instead
@@ -239,11 +243,19 @@ private fun InputField(line: PromptLine, viewModel: TerminalViewModel, charWidth
         modifier = modifier.focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
             // Clipped before both drawings: neither cursor nor ghost may paint over [↑], [→] and the mic button
             .clipToBounds()
-            .blockCursor(BlockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible))
+            .blockCursor(BlockCursor(layout, field.selection.end, charWidth, colors.accent, cursorVisible))
             .ghostText(GhostText(layout, line.ghost, inputStyle().copy(color = colors.hint), measurer))
             .testTag(INPUT_TAG),
     )
 }
+
+/**
+ * The field keeps the caret the user placed while the text is the one they typed. Text set from outside (a
+ * recalled command, a completion, a tapped chip, the line cleared after Enter) starts with the caret at its end,
+ * as in a shell.
+ */
+private fun fieldFor(text: String, edited: TextFieldValue): TextFieldValue =
+    if (edited.text == text) edited else TextFieldValue(text, TextRange(text.length))
 
 private fun onTyped(text: String, viewModel: TerminalViewModel) {
     if ('\n' !in text) return viewModel.onInputChange(text)

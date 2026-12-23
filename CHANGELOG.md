@@ -3,6 +3,13 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-23
+
+### Fixed
+
+- The block cursor is drawn where the caret is, so you can tap inside the command and edit it in the middle; before it always sat at the end of the line.
+- A command brought back with `[↑]`, a completion or a chip puts the caret at the end, like a shell.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added
@@ -42,5 +49,6 @@ First public release.
 - The buttons next to the command line no longer cover the typed text; long input wraps under the prompt.
 - Notification ranking fields that need Android 12 are no longer read on older versions.
 
+[1.1.1]: https://github.com/AndreaBonn/terminal-android-launcher/releases/tag/v1.1.1
 [1.1.0]: https://github.com/AndreaBonn/terminal-android-launcher/releases/tag/v1.1.0
 [1.0.0]: https://github.com/AndreaBonn/terminal-android-launcher/releases/tag/v1.0.0
