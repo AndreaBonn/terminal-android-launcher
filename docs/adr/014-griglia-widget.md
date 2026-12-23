@@ -68,3 +68,20 @@ Letture che orientano il codice, tutte sulle 31 voci misurate:
 - La cella reale è più grande del minimo del provider (`73n - 16` dp su un Pixel): il widget viene sempre ridimensionato con
   `updateAppWidgetSize` al layout (`SystemWidgetHost.createView`), quindi i widget responsive scelgono il layout giusto.
 - Nessuna libreria e nessun permesso nuovo.
+
+## Rotazione (R29)
+
+BASIS: measured. `WidgetRotationTest` (androidTest) ruota l'AVD con `UiAutomation.setRotation` (la stessa chiamata di
+`UiDevice.setOrientationLeft`, senza la libreria uiautomator che il progetto non ha) con 2 pagine (2x2, 2x2, 4x2 / 4x4): la
+pagina, l'ordine di lettura dei widget e la pagina 2 restano uguali, e i rettangoli non si sovrappongono né in verticale né
+in orizzontale. La griglia conta celle, non dp, quindi in orizzontale le 5 righe si dividono l'altezza ridotta: i widget
+risultano bassi (compromesso accettato, nessun riflusso delle pagine). L'indicatore delle pagine resta in basso e in
+orizzontale cade sopra l'ultimo widget.
+
+Verticale:
+
+![Pagina 1 in verticale](img/014-widget-verticale.png)
+
+Orizzontale:
+
+![Pagina 1 in orizzontale](img/014-widget-orizzontale.png)
