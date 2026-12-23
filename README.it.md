@@ -111,3 +111,13 @@ Terminal Launcher non dichiara il permesso INTERNET. Per segnalare una vulnerabi
 ## Licenza
 
 Distribuito con licenza [Apache 2.0](LICENSE). Le librerie incluse nell'app (AndroidX, Jetpack Compose, kotlinx.coroutines) hanno la stessa licenza.
+
+## Sostieni il progetto
+
+Terminal Launcher è gratuito. Se ti è utile e vuoi contribuire, puoi lasciare un'offerta tramite PayPal. L'importo lo scegli tu ed è del tutto facoltativo.
+
+<div align="center">
+
+[![Dona con PayPal](https://img.shields.io/badge/Dona-PayPal-00457C?logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/AndreaBonacci19)
+
+</div>
