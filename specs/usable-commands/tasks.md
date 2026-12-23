@@ -60,7 +60,7 @@ Dettaglio, file e `verify` di ogni task in `plan.md` § Sub-task. Ogni verify an
 
 ## Difetti trovati durante la notte
 
-- [ ] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) (risposta Q1 A: suite strumentale completa più volte sull'AVD per catturare lo stack trace, poi fix con test di regressione) | req: R5 | rollback: revert
+- [?] B1 Lo scrollToItem dello scrollback (ui/TerminalScreen.kt:131) a volte fa cadere i test con "performMeasureAndLayout called during measure layout" (visto in WidgetPaneTest e WidgetListScreenTest) (Q: due tentativi di cattura falliti per crash dell'emulatore sotto carico: rilancio a macchina scarica o chiudo come non riproducibile?) | req: R5 | rollback: revert
 
 ## Documentazione
 
