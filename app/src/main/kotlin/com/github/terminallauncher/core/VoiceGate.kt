@@ -35,7 +35,7 @@ object QuickRun {
     fun runsAtOnce(line: String): Boolean = when (val command = CommandParser.parse(line)) {
         is Command.Open, is Command.Settings, is Command.Help, is Command.Info -> true
         is Command.ListApps, Command.History, Command.Favorites, Command.Voice -> true
-        is Command.Widget -> command.action == WidgetAction.Toggle
+        is Command.Widget -> command.action == WidgetAction.Toggle || command.action == WidgetAction.Status
         else -> false
     }
 }

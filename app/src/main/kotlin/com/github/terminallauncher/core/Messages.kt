@@ -152,6 +152,10 @@ object Messages {
 
     fun widgetOrphans(count: Int) = "widget fuori dal pannello: $count (scrivi \"widget pulisci\" per eliminarli)"
 
+    const val WIDGETS_NONE_SAVED = "nessun widget salvato"
+
+    fun widgetsStatus(widgets: Int, pages: Int, format: Int) = "$widgets widget, $pages pagine, formato $format"
+
     fun widgetsPurged(count: Int) = "widget eliminati: $count"
 
     const val WIDGETS_REMOVE_GUIDE = "tocca un widget per toglierlo"

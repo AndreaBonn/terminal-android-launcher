@@ -18,6 +18,20 @@ class WidgetRepositoryTest {
         assertEquals(listOf(slot), WidgetRepository(FileStore(folder.root)).board.slots)
     }
     @Test
+    fun release100File_reportsFormat1_untilASaveRewritesIt() {
+        java.io.File(folder.root, "widgets.json").writeText("""{"widgets":[{"id":5,"provider":"com.deskclock/.Digital","heightDp":100}]}""")
+        val repository = WidgetRepository(FileStore(folder.root))
+        assertEquals(1, repository.format)
+        repository.save(repository.board)
+        assertEquals(2, repository.format)
+    }
+
+    @Test
+    fun noFile_reportsTheCurrentFormat() {
+        assertEquals(2, WidgetRepository(FileStore(folder.root)).format)
+    }
+
+    @Test
     fun save_newValue_updatesMemory() {
         val repository = WidgetRepository(FileStore(folder.root))
         val value = com.github.terminallauncher.core.WidgetBoard(listOf(WidgetSlot(5, "com.deskclock/.Digital", 100)))

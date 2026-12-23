@@ -11,19 +11,20 @@ class CommandMenuTest {
         val lines = CommandMenu.lines(CommandTable.widget)
         assertEquals(
             listOf(
-                "tocca una riga e conferma con Invio, o scrivi widget <scelta>",
+                "tocca una riga o scrivi widget <scelta>",
                 "1  aggiungi [nome|n] [LxA]",
                 "2  dimensione <n> [LxA]",
                 "3  sposta <n> <pagina>",
                 "4  rimuovi <n>",
                 "5  pulisci",
+                "6  stato",
             ),
             texts(lines),
         )
     }
 
     @Test
-    fun widgetEntry_everyRowFillsThePromptAndNoneRunsAtOnce() {
+    fun widgetEntry_everyRowFillsThePrompt_onlyTheReadOnlyStatusRunsAtOnce() {
         val actions = CommandMenu.lines(CommandTable.widget).drop(1).map { it.action }
         assertEquals(
             listOf(
@@ -32,6 +33,7 @@ class CommandMenuTest {
                 LineAction("widget sposta ", false, "sposta"),
                 LineAction("widget rimuovi ", false, "rimuovi"),
                 LineAction("widget pulisci", false, "pulisci"),
+                LineAction("widget stato", true, "stato"),
             ),
             actions,
         )

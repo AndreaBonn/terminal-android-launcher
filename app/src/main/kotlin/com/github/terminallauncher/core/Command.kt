@@ -6,7 +6,7 @@ enum class PrivateAction { OPEN, CLOSE }
 
 /**
  * `widget` shows or hides the panel; `widget aggiungi [nome|n] [LxA]`; `widget dimensione <n> [LxA]`;
- * `widget sposta <n> <pagina>`; `widget rimuovi <n>`; `widget pulisci`.
+ * `widget sposta <n> <pagina>`; `widget rimuovi <n>`; `widget pulisci`; `widget stato`.
  */
 sealed interface WidgetAction {
     data object Toggle : WidgetAction
@@ -19,6 +19,8 @@ sealed interface WidgetAction {
     /** [number] null is `widget rimuovi` alone: it lists the panel instead of removing. */
     data class Remove(val number: Int?) : WidgetAction
     data object Purge : WidgetAction
+    /** `widget stato`: prints the migration signal, one line, read-only. */
+    data object Status : WidgetAction
 }
 
 /** `notifiche` lists the band's rows, `notifiche <n>` opens one, `notifiche accesso` opens the system page. */

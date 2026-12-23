@@ -35,6 +35,9 @@ interface WidgetHost {
 
 interface WidgetStore {
     val board: WidgetBoard
+
+    /** The format of widgets.json as it is on the phone: the one read at start until a save rewrites it as the current one. */
+    val format: Int get() = WidgetCodec.CURRENT_FORMAT
     fun save(board: WidgetBoard): Boolean
 }
 
@@ -144,6 +147,17 @@ class WidgetController(private val host: WidgetHost, private val store: WidgetSt
         reportedOrphans = orphans
         val goneLines = gone.map { if (saved) Messages.widgetGone(it.provider) else "${Messages.widgetGone(it.provider)}; ${Messages.NOT_SAVED}" }
         return goneLines + listOfNotNull(report?.let { Messages.widgetOrphans(it.size) })
+    }
+
+    /**
+     * `widget stato`, the migration signal of assets/plan.md (same text as scripts/widgets_status.sh, no provider
+     * names). A 1.0.0 file has no page numbers: it counts as one page, as the script does.
+     */
+    fun statusLine(): String {
+        val count = store.board.slots.size
+        if (count == 0) return Messages.WIDGETS_NONE_SAVED
+        val pages = if (store.format >= WidgetCodec.CURRENT_FORMAT) store.board.pages().size else 1
+        return Messages.widgetsStatus(count, pages, store.format)
     }
 
     /** `widget pulisci`: deletes the ids that show a widget no slot uses. */

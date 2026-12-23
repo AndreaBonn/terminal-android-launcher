@@ -125,6 +125,7 @@ class CommandParseGoldenTest {
         "widget rimuovi" to Command.Widget(WidgetAction.Remove(null)),
         "widget rimuovi 1" to Command.Widget(WidgetAction.Remove(1)),
         "widget pulisci" to Command.Widget(WidgetAction.Purge),
+        "widget stato" to Command.Widget(WidgetAction.Status),
         "vpn su" to Command.Vpn(VpnAction.UP),
         "vpn giu" to Command.Vpn(VpnAction.DOWN),
         "vpn giù" to Command.Vpn(VpnAction.DOWN),

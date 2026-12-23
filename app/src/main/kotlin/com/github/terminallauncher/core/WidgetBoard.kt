@@ -134,7 +134,8 @@ data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
 /** JSON codec of the board; invalid JSON throws IllegalArgumentException (FileStore sets the file aside). */
 object WidgetCodec {
     const val FILE_NAME = "widgets.json"
-    private const val VERSION = 2
+    const val CURRENT_FORMAT = 2
+    private const val VERSION = CURRENT_FORMAT
     private const val SLOTS = "widgets"
     private const val ID = "id"
     private const val PROVIDER = "provider"
@@ -154,6 +155,13 @@ object WidgetCodec {
         .put(ID, slot.appWidgetId).put(PROVIDER, slot.provider)
         .put(WIDTH_CELLS, slot.span.w).put(HEIGHT_CELLS, slot.span.h).put(PAGE, slot.page)
         .put(HEIGHT, slot.heightDp)
+
+    /** The format a saved file is in: 1 for a 1.0.0 file, which has no version key. */
+    fun formatOf(text: String): Int = try {
+        JSONObject(text).optInt(VERSION_KEY, 1)
+    } catch (error: JSONException) {
+        throw IllegalArgumentException("widgets are not valid JSON", error)
+    }
 
     fun decode(text: String): WidgetBoard = try {
         val root = JSONObject(text)

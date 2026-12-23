@@ -108,6 +108,7 @@ object CommandParser {
             CommandNames.WIDGET_MOVE -> parseWidgetMove(rest)
             CommandNames.WIDGET_REMOVE -> if (text == null) WidgetAction.Remove(null) else text.toIntOrNull()?.let(WidgetAction::Remove)
             CommandTable.WIDGET_PURGE -> WidgetAction.Purge.takeIf { text == null }
+            CommandTable.WIDGET_STATUS -> WidgetAction.Status.takeIf { text == null }
             else -> null
         }
     }

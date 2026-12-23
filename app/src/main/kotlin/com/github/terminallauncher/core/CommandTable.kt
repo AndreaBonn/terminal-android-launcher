@@ -4,6 +4,7 @@ package com.github.terminallauncher.core
 internal object CommandTable {
     /** The words the table owns: subcommands and the values of their choices. */
     const val WIDGET_PURGE = "pulisci"
+    const val WIDGET_STATUS = "stato"
     const val VPN_UP = "su"
     const val VPN_DOWN = "giu"
     const val VPN_DOWN_ACCENTED = "giù"
@@ -33,6 +34,7 @@ internal object CommandTable {
             ArgNode.Word(CommandNames.WIDGET_MOVE, next = ArgNode.FreeText("<n> <pagina>")),
             ArgNode.Word(CommandNames.WIDGET_REMOVE, next = ArgNode.Number),
             ArgNode.Word(WIDGET_PURGE),
+            ArgNode.Word(WIDGET_STATUS),
         ),
         help = "mostra o nasconde il pannello",
     )

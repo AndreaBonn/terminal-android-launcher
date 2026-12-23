@@ -21,7 +21,7 @@ class CommandTableTest {
     fun widgetSubcommands_comeFromTheTable() {
         val widget = CommandTable.spec(CommandNames.WIDGET)!!
         val words = widget.args.filterIsInstance<ArgNode.Word>()
-        assertEquals(listOf("aggiungi", "dimensione", "sposta", "rimuovi", "pulisci"), words.map { it.word })
+        assertEquals(listOf("aggiungi", "dimensione", "sposta", "rimuovi", "pulisci", "stato"), words.map { it.word })
         assertEquals(ArgNode.FreeText("[nome|n] [LxA]"), words[0].next)
         assertEquals(ArgNode.FreeText("<n> [LxA]"), words[1].next)
         assertEquals(ArgNode.FreeText("<n> <pagina>"), words[2].next)

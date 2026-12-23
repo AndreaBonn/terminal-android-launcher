@@ -127,7 +127,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
     ),
     help(
         CommandNames.WIDGET,
-        tableUsage(CommandTable.widget, bare(CommandTable.widget), "aggiunge un widget (con misura)", "cambia la misura del widget n", "sposta il widget n in una pagina", "toglie il widget numero n", "toglie i widget rimasti orfani"),
+        tableUsage(CommandTable.widget, bare(CommandTable.widget), "aggiunge un widget (con misura)", "cambia la misura del widget n", "sposta il widget n in una pagina", "toglie il widget numero n", "toglie i widget rimasti orfani", "widget, pagine e formato del file"),
         "widget",
         "widget aggiungi meteo",
         "widget aggiungi meteo 2x2",
@@ -138,6 +138,7 @@ internal val HELP_TABLE: List<CommandHelp> = listOf(
         "widget sposta 2 1",
         "widget rimuovi 1",
         "widget pulisci",
+        "widget stato",
     ),
     help(
         CommandNames.VPN,

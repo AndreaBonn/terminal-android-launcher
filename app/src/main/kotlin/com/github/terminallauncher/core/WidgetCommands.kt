@@ -1,6 +1,6 @@
 package com.github.terminallauncher.core
 
-/** `widget`, `widget aggiungi [nome] [LxA]`, `widget dimensione [n [LxA]]`, `widget sposta <n> <pagina>`, `widget rimuovi [n]`, `widget pulisci`. */
+/** `widget`, `widget aggiungi [nome] [LxA]`, `widget dimensione [n [LxA]]`, `widget sposta <n> <pagina>`, `widget rimuovi [n]`, `widget pulisci`, `widget stato`. */
 object WidgetCommands {
     fun reply(action: WidgetAction, widgets: WidgetController): Reply = when (action) {
         // An empty pane draws nothing: without the line, `widget` would look like it did nothing
@@ -14,6 +14,7 @@ object WidgetCommands {
         is WidgetAction.Remove -> action.number?.let { replyOf(widgets.remove(it), widgets) }
             ?: panelMenu(widgets, CommandNames.WIDGET_REMOVE, Messages.WIDGETS_REMOVE_GUIDE)
         WidgetAction.Purge -> replyOf(widgets.purgeOrphans(), widgets)
+        WidgetAction.Status -> Reply.text(widgets.statusLine())
     }
 
     /** `widget sposta <n> <pagina>`: every reply names the widget, as the numbers of the others shift. */
