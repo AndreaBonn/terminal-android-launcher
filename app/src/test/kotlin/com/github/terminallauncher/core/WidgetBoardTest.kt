@@ -48,4 +48,32 @@ class WidgetBoardTest {
     fun decode_slotWithoutHeight_isACorruptFile() {
         WidgetCodec.decode("""{"slots":[{"id":1,"provider":"clock/.Digital"}]}""")
     }
+
+    private fun fixture(): String =
+        checkNotNull(javaClass.getResource("/widgets-1.0.0.json")) { "fixture missing" }.readText()
+
+    @Test
+    fun decode_release100File_keepsTheThreeWidgetsInOrder() {
+        val slots = WidgetCodec.decode(fixture()).slots
+        assertEquals(listOf(7, 9, 12), slots.map { it.appWidgetId })
+        assertEquals(
+            listOf("com.deskclock/.Digital", "com.maps/.Search", "com.weather/.Forecast"),
+            slots.map { it.provider },
+        )
+    }
+
+    @Test
+    fun fixture_isWhatTheCurrentEncoderWrites() {
+        val board = WidgetCodec.decode(fixture())
+        assertEquals(board, WidgetCodec.decode(WidgetCodec.encode(board)))
+        assertEquals(
+            listOf(LegacyWidget(7, "com.deskclock/.Digital", 120), LegacyWidget(9, "com.maps/.Search", 80), LegacyWidget(12, "com.weather/.Forecast", 200)),
+            WidgetLegacyDecoder.decode(WidgetCodec.encode(board)),
+        )
+    }
+
+    @Test
+    fun legacyDecoder_readsTheRelease100Fixture() {
+        assertEquals(listOf(7, 9, 12), WidgetLegacyDecoder.decode(fixture()).map { it.id })
+    }
 }
