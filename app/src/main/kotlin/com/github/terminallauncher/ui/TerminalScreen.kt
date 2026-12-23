@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -128,6 +129,11 @@ private fun TerminalPage(viewModel: TerminalViewModel, ui: TerminalUiState, look
 private fun Scrollback(lines: List<TerminalLine>, scrollRequest: Int, onTap: (LineAction) -> Unit, modifier: Modifier) {
     val listState = rememberLazyListState()
     LaunchedEffect(scrollRequest, lines.size) {
+        // scrollToItem forces a remeasure of the list. This effect can be started while the pager is measuring (it
+        // subcomposes the terminal page inside its measure pass) and, where the dispatcher resumes inline as the
+        // instrumented-test one does, the remeasure then lands inside that measure: "performMeasureAndLayout called
+        // during measure layout". Waiting for the frame moves the scroll out of any measure pass.
+        withFrameNanos { }
         if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
     }
     KeepNewestInView(listState)
