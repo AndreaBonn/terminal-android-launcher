@@ -230,7 +230,7 @@ private fun InputField(line: PromptLine, viewModel: TerminalViewModel, charWidth
         keyboardOptions = TERMINAL_KEYBOARD,
         keyboardActions = KeyboardActions(onGo = { viewModel.submit() }),
         modifier = modifier.focusRequester(focus).onPreviewKeyEvent(terminalKeys(viewModel))
-            // Clipped before both drawings: neither cursor nor ghost may paint over [→] and [mic]
+            // Clipped before both drawings: neither cursor nor ghost may paint over [→] and the mic button
             .clipToBounds()
             .blockCursor(BlockCursor(layout, line.text.length, charWidth, colors.accent, cursorVisible))
             .ghostText(GhostText(layout, line.ghost, inputStyle().copy(color = colors.hint), measurer))

@@ -1,8 +1,9 @@
-Icons of the notification band (res/font/nerd_icons_subset.ttf)
+Icons of the notification band and of the voice button (res/font/nerd_icons_subset.ttf)
 
 Six glyphs (WhatsApp, Telegram, Slack, Google, Microsoft, SMS comment) taken from
 JetBrainsMonoNerdFontMono-Regular.ttf, release v3.5.1 of Nerd Fonts
-(https://github.com/ryanoasis/nerd-fonts), and subset with fonttools (pyftsubset): glyphs kept as they are, all
+(https://github.com/ryanoasis/nerd-fonts), and the microphone glyph from the same file of release v3.4.0, in
+which the six glyphs above are identical, and subset with fonttools (pyftsubset): glyphs kept as they are, all
 others, hinting and layout features removed. The result is a modified subset and its font family
 name is changed to "TerminalLauncherIcons".
 

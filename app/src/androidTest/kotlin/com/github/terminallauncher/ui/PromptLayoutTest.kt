@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The input line on a phone: a long prompt and a long command must not end up under [→] and [mic]. */
+/** The input line on a phone: a long prompt and a long command must not end up under [→] and the mic button. */
 class PromptLayoutTest {
     @get:Rule
     val compose = createComposeRule()

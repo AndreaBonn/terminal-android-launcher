@@ -36,8 +36,8 @@ val TerminalFont = FontFamily(
 )
 
 /**
- * Six app glyphs from JetBrains Mono Nerd Font Mono (Font Awesome 6.5.1, CC BY 4.0), one text cell wide. Used only by
- * the notification band, per glyph: a family does not fall back from one of its fonts to another.
+ * Six app glyphs and the microphone from JetBrains Mono Nerd Font Mono (Font Awesome 6.5.1, CC BY 4.0), one text cell
+ * wide. Used per glyph (notification band, voice button): a family does not fall back from one of its fonts to another.
  */
 val IconFont = FontFamily(Font(R.font.nerd_icons_subset, FontWeight.Normal))
 

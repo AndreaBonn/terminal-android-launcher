@@ -24,19 +24,20 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.terminallauncher.core.AppGlyphs
 import com.github.terminallauncher.core.VoicePhase
 
 const val MIC_TAG = "terminal-mic"
 private val MIC_MIN_SIZE = 48.dp
 
 /**
- * What the button reads in each phase, all five characters wide so the prompt never moves while listening
+ * What the button reads in each phase (the microphone icon when idle), all five characters wide so the prompt never moves while listening
  * (decision N2). [REC] is what Messages.VOICE_TOO_SHORT tells the user to wait for.
  */
 fun micLabel(phase: VoicePhase): String = when (phase) {
     VoicePhase.LISTENING -> "[REC]"
     VoicePhase.STARTING, VoicePhase.RECOGNIZING -> "[...]"
-    VoicePhase.IDLE, VoicePhase.ASKING_PERMISSION -> "[mic]"
+    VoicePhase.IDLE, VoicePhase.ASKING_PERMISSION -> "[ ${AppGlyphs.MICROPHONE} ]"
 }
 
 /**
@@ -63,7 +64,7 @@ fun MicButton(voice: VoiceController) {
             }
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, style = inputStyle()) }
+    ) { Text(withIcons(label), style = inputStyle()) }
 }
 
 /**
