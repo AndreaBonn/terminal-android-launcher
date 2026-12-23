@@ -4,48 +4,95 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** One hosted widget: its AppWidget id, the provider component (flattened) and the height it gets. */
-data class WidgetSlot(val appWidgetId: Int, val provider: String, val heightDp: Int)
+/**
+ * One hosted widget: its AppWidget id, the provider component (flattened), its size in grid cells and its
+ * 0-based page. [heightDp] is the 1.0.0 height, still written so that an older build can read the file (I12);
+ * the current UI uses it until the grid pane replaces it.
+ */
+data class WidgetSlot(
+    val appWidgetId: Int,
+    val provider: String,
+    val heightDp: Int,
+    val span: CellSpan = CellSpan(GridSpec().columns, WidgetCells.fromDp(heightDp.toFloat()).coerceAtMost(GridSpec().rows)),
+    val page: Int = 0,
+)
 
 sealed interface WidgetRemoval {
     data class Removed(val board: WidgetBoard, val slot: WidgetSlot) : WidgetRemoval
     data object OutOfRange : WidgetRemoval
 }
 
-/** The widgets of the panel, in display order. Immutable. */
+/** The widgets of the panel, in global display order (page, then position in the page). Immutable. */
 data class WidgetBoard(val slots: List<WidgetSlot> = emptyList()) {
-    fun add(slot: WidgetSlot) = copy(slots = slots + slot)
+    /** Slots grouped by page; pages are consecutive from 0, an empty page does not exist. */
+    fun pages(): List<List<WidgetSlot>> = slots.groupBy { it.page }.toSortedMap().values.toList()
 
-    /** [number] is 1-based, as printed by `widget`. */
+    /** Puts [slot] at the end of the first page with room for its span, or on a new page. */
+    fun add(slot: WidgetSlot): WidgetBoard {
+        val grouped = compacted().pages()
+        val page = GridSpec().firstPageWithRoom(grouped.map { page -> page.map { it.span } }, slot.span)
+        return WidgetBoard(grouped.flatten() + slot.copy(page = page)).compacted()
+    }
+
+    /** [number] is 1-based and global, as printed by `widget`. */
     fun remove(number: Int): WidgetRemoval {
-        val slot = slots.getOrNull(number - 1) ?: return WidgetRemoval.OutOfRange
-        return WidgetRemoval.Removed(copy(slots = slots - slot), slot)
+        val ordered = compacted().slots
+        val slot = ordered.getOrNull(number - 1) ?: return WidgetRemoval.OutOfRange
+        return WidgetRemoval.Removed(WidgetBoard(ordered - slot).compacted(), slot)
+    }
+
+    /** Same widgets with pages renumbered 0..n-1 in order and the slots sorted by page (stable). */
+    fun compacted(): WidgetBoard {
+        val numbers = slots.map { it.page }.distinct().sorted().withIndex().associate { it.value to it.index }
+        return WidgetBoard(slots.sortedBy { it.page }.map { it.copy(page = numbers.getValue(it.page)) })
     }
 }
 
 /** JSON codec of the board; invalid JSON throws IllegalArgumentException (FileStore sets the file aside). */
 object WidgetCodec {
     const val FILE_NAME = "widgets.json"
+    private const val VERSION = 2
+    private const val LEGACY_ROW_DP = 70
+    private const val LEGACY_ROW_OFFSET_DP = 30
     private const val SLOTS = "widgets"
     private const val ID = "id"
     private const val PROVIDER = "provider"
     private const val HEIGHT = "heightDp"
+    private const val VERSION_KEY = "version"
+    private const val WIDTH_CELLS = "w"
+    private const val HEIGHT_CELLS = "h"
+    private const val PAGE = "page"
 
     fun encode(board: WidgetBoard): String {
         val list = JSONArray()
-        board.slots.forEach { list.put(JSONObject().put(ID, it.appWidgetId).put(PROVIDER, it.provider).put(HEIGHT, it.heightDp)) }
-        return JSONObject().put(SLOTS, list).toString()
+        board.slots.forEach { list.put(encodeSlot(it)) }
+        return JSONObject().put(VERSION_KEY, VERSION).put(SLOTS, list).toString()
     }
 
+    private fun encodeSlot(slot: WidgetSlot): JSONObject = JSONObject()
+        .put(ID, slot.appWidgetId).put(PROVIDER, slot.provider)
+        .put(WIDTH_CELLS, slot.span.w).put(HEIGHT_CELLS, slot.span.h).put(PAGE, slot.page)
+        .put(HEIGHT, slot.heightDp)
+
     fun decode(text: String): WidgetBoard = try {
-        val list = JSONObject(text).getJSONArray(SLOTS)
-        WidgetBoard(
-            (0 until list.length()).map { index ->
-                val json = list.getJSONObject(index)
-                WidgetSlot(json.getInt(ID), json.getString(PROVIDER), json.getInt(HEIGHT))
-            },
-        )
+        val root = JSONObject(text)
+        val list = root.getJSONArray(SLOTS)
+        val items = (0 until list.length()).map { list.getJSONObject(it) }
+        if (root.optInt(VERSION_KEY, 1) >= VERSION) WidgetBoard(items.map(::decodeV2)).compacted() else decodeV1(items)
     } catch (error: JSONException) {
         throw IllegalArgumentException("widgets are not valid JSON", error)
     }
+
+    private fun decodeV2(json: JSONObject): WidgetSlot {
+        val span = CellSpan(json.getInt(WIDTH_CELLS).coerceIn(1, GridSpec().columns), json.getInt(HEIGHT_CELLS).coerceIn(1, GridSpec().rows))
+        val legacyHeight = LEGACY_ROW_DP * span.h - LEGACY_ROW_OFFSET_DP
+        return WidgetSlot(json.getInt(ID), json.getString(PROVIDER), json.optInt(HEIGHT, legacyHeight), span, json.getInt(PAGE))
+    }
+
+    /** 1.0.0 file: full width, `fromDp(heightDp)` rows, pages assigned by packing in file order. */
+    private fun decodeV1(items: List<JSONObject>): WidgetBoard =
+        items.fold(WidgetBoard()) { board, json ->
+            val height = json.getInt(HEIGHT)
+            board.add(WidgetSlot(json.getInt(ID), json.getString(PROVIDER), height))
+        }
 }

@@ -76,4 +76,108 @@ class WidgetBoardTest {
     fun legacyDecoder_readsTheRelease100Fixture() {
         assertEquals(listOf(7, 9, 12), WidgetLegacyDecoder.decode(fixture()).map { it.id })
     }
+
+    private fun slot(id: Int, w: Int, h: Int, page: Int) =
+        WidgetSlot(appWidgetId = id, provider = "p/.W$id", heightDp = 70 * h - 30, span = CellSpan(w, h), page = page)
+
+    @Test
+    fun decode_release100File_getsFullWidthSpansAndPackedPages() {
+        val slots = WidgetCodec.decode(fixture()).slots
+        assertEquals(listOf(CellSpan(4, 2), CellSpan(4, 1), CellSpan(4, 3)), slots.map { it.span })
+        assertEquals(listOf(0, 0, 1), slots.map { it.page })
+        assertEquals(listOf(listOf(7, 9), listOf(12)), WidgetCodec.decode(fixture()).pages().map { p -> p.map { it.appWidgetId } })
+    }
+
+    @Test
+    fun decode_release100File_clampsAnOversizedHeightToTheGrid() {
+        val text = """{"widgets":[{"id":1,"provider":"a/.W","heightDp":2000}]}"""
+        assertEquals(CellSpan(4, 5), WidgetCodec.decode(text).slots.single().span)
+    }
+
+    @Test
+    fun codec_version2_roundTripKeepsSpansAndPages() {
+        val board = WidgetBoard(listOf(slot(1, 2, 2, 0), slot(2, 2, 2, 0), slot(3, 4, 5, 1)))
+        assertEquals(board, WidgetCodec.decode(WidgetCodec.encode(board)))
+    }
+
+    @Test
+    fun encode_writesVersion2KeysAndStillTheLegacyHeight() {
+        val written = org.json.JSONObject(WidgetCodec.encode(WidgetBoard(listOf(slot(1, 2, 3, 0)))))
+        assertEquals(2, written.getInt("version"))
+        val item = written.getJSONArray("widgets").getJSONObject(0)
+        assertEquals(listOf(2, 3, 0, 180), listOf(item.getInt("w"), item.getInt("h"), item.getInt("page"), item.getInt("heightDp")))
+    }
+
+    @Test
+    fun encode_outputIsReadableByTheRelease100Decoder() {
+        val board = WidgetBoard(listOf(slot(1, 2, 2, 0), slot(3, 4, 5, 1)))
+        val legacy = WidgetLegacyDecoder.decode(WidgetCodec.encode(board))
+        assertEquals(listOf(1, 3), legacy.map { it.id })
+        assertEquals(listOf("p/.W1", "p/.W3"), legacy.map { it.provider })
+    }
+
+    @Test
+    fun migratedFile_writtenBackIsReadableByTheRelease100Decoder() {
+        val legacy = WidgetLegacyDecoder.decode(WidgetCodec.encode(WidgetCodec.decode(fixture())))
+        assertEquals(listOf(7, 9, 12), legacy.map { it.id })
+        assertEquals(listOf("com.deskclock/.Digital", "com.maps/.Search", "com.weather/.Forecast"), legacy.map { it.provider })
+    }
+
+    @Test
+    fun decode_version2WithGapsInPages_isCompactedFromZero() {
+        val text = """{"version":2,"widgets":[
+            {"id":1,"provider":"a/.W","w":4,"h":1,"page":7,"heightDp":40}]}"""
+        assertEquals(listOf(0), WidgetCodec.decode(text).slots.map { it.page })
+        val gaps = """{"version":2,"widgets":[
+            {"id":1,"provider":"a/.W","w":4,"h":1,"page":7,"heightDp":40},
+            {"id":2,"provider":"a/.W","w":4,"h":1,"page":0,"heightDp":40},
+            {"id":3,"provider":"a/.W","w":4,"h":1,"page":3,"heightDp":40}]}"""
+        val board = WidgetCodec.decode(gaps)
+        assertEquals(listOf(2, 3, 1), board.slots.map { it.appWidgetId })
+        assertEquals(listOf(0, 1, 2), board.slots.map { it.page })
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun decode_version2SlotWithoutSpan_isACorruptFile() {
+        WidgetCodec.decode("""{"version":2,"widgets":[{"id":1,"provider":"a/.W","page":0,"heightDp":40}]}""")
+    }
+
+    @Test
+    fun add_goesToTheFirstPageWithRoom() {
+        val full = WidgetBoard(listOf(slot(1, 4, 5, 0), slot(2, 4, 2, 1)))
+        val added = full.add(slot(3, 4, 3, 0))
+        assertEquals(listOf(listOf(1), listOf(2, 3)), added.pages().map { p -> p.map { it.appWidgetId } })
+        assertEquals(listOf(1, 2, 3), added.slots.map { it.appWidgetId })
+    }
+
+    @Test
+    fun add_whenNoPageHasRoom_opensANewPage() {
+        val added = WidgetBoard(listOf(slot(1, 4, 5, 0))).add(slot(2, 1, 1, 0))
+        assertEquals(listOf(0, 1), added.slots.map { it.page })
+    }
+
+    @Test
+    fun add_ignoresThePageTheCallerPutOnTheSlot() {
+        val added = WidgetBoard().add(slot(1, 2, 2, 9))
+        assertEquals(listOf(0), added.slots.map { it.page })
+    }
+
+    @Test
+    fun remove_lastWidgetOfAPage_makesLaterPagesScaleDown() {
+        val board = WidgetBoard(listOf(slot(1, 4, 5, 0), slot(2, 4, 5, 1), slot(3, 4, 5, 2)))
+        val removed = (board.remove(2) as WidgetRemoval.Removed).board
+        assertEquals(listOf(1, 3), removed.slots.map { it.appWidgetId })
+        assertEquals(listOf(0, 1), removed.slots.map { it.page })
+    }
+
+    @Test
+    fun remove_numbersAreGlobalInPageThenOrder() {
+        val board = WidgetBoard(listOf(slot(1, 4, 5, 0), slot(2, 2, 2, 1), slot(3, 2, 2, 1)))
+        assertEquals(3, (board.remove(3) as WidgetRemoval.Removed).slot.appWidgetId)
+    }
+
+    @Test
+    fun pages_ofAnEmptyBoard_isEmpty() {
+        assertEquals(emptyList<List<WidgetSlot>>(), WidgetBoard().pages())
+    }
 }
