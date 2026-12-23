@@ -71,6 +71,7 @@ class WidgetListScreenTest {
         val offending = texts().filter { classLike.containsMatchIn(it) }
         assertTrue("rows with a class name: $offending", offending.isEmpty())
         compose.onAllNodes(hasText(PLAIN_ROW, substring = true))[0].performClick()
+        pickDefaultSizeIfListed()
         // The Activity was away for the configuration screen and may be a new instance: poll until its hierarchy is back
         assertTrue("the widget was not added, top: ${shell("dumpsys activity activities").lineSequence().firstOrNull { "topResumedActivity" in it }}; ${runCatching { texts() }}", settled { shown("widget aggiunto") })
         val saved = java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, WidgetCodec.FILE_NAME)
@@ -80,12 +81,28 @@ class WidgetListScreenTest {
         assertEquals(1, compose.onAllNodes(hasTestTagStartingWith("terminal-widget-")).fetchSemanticsNodes().size)
     }
 
+    /** A widget with several sizes lists them before adding (R22): tap the default row, the first. */
+    private val anySizeRow = SemanticsMatcher("size row like 4x2") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { SIZE_ROW.containsMatchIn(it.text) }
+    }
+
+    private fun pickDefaultSizeIfListed() {
+        val defaultRow = hasText(DEFAULT_SIZE_MARK, substring = true)
+        val listed = runCatching { compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(anySizeRow).fetchSemanticsNodes().isNotEmpty() } }.isSuccess
+        if (!listed) return
+        // The default is the first row, above the visible tail of the list: scroll to it like a finger would
+        compose.onNodeWithTag(SCROLLBACK_TAG).performScrollToNode(defaultRow)
+        compose.onAllNodes(defaultRow)[0].performClick()
+    }
+
     private fun hasTestTagStartingWith(prefix: String) = SemanticsMatcher("tag $prefix*") {
         it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
     }
 
     private companion object {
         const val PLAIN_ROW = "Your screen time"
+        const val DEFAULT_SIZE_MARK = "(predefinita)"
+        val SIZE_ROW = Regex("^\\s*\\d+\\s+\\d+x\\d+")
         const val PLAIN_PROVIDER = "ScreenTimeWidgetProviderReceiver"
         const val TIMEOUT_MS = 15_000L
         const val POLL_TIMEOUT_MS = 500L

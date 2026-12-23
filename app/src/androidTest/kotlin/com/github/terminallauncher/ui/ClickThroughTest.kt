@@ -63,6 +63,17 @@ class ClickThroughTest {
         compose.waitForIdle()
     }
 
+    /** A widget with several sizes lists them before adding (R22): tap the default row, the first. */
+    private val anySizeRow = SemanticsMatcher("size row like 4x2") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { SIZE_ROW.containsMatchIn(it.text) }
+    }
+
+    private fun pickDefaultSizeIfListed() {
+        val defaultRow = isActionRow and hasText(DEFAULT_SIZE_MARK, substring = true)
+        val listed = runCatching { compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(anySizeRow).fetchSemanticsNodes().isNotEmpty() } }.isSuccess
+        if (listed) tapFirstRow(defaultRow)
+    }
+
     private fun topActivity() = shell("dumpsys activity activities").lineSequence().firstOrNull { "topResumedActivity" in it }.orEmpty()
 
     private fun promptKeepsFocus() = compose.onNodeWithTag(INPUT_TAG).assertIsFocused()
@@ -110,6 +121,7 @@ class ClickThroughTest {
         shell("appwidget grantbind --package ${InstrumentationRegistry.getInstrumentation().targetContext.packageName} --user 0")
         run("widget aggiungi")
         tapFirstRow(isActionRow and hasText(PLAIN_ROW, substring = true))
+        pickDefaultSizeIfListed()
         assertTrue("the widget was not added", waitFor(TIMEOUT_MS) {
             runCatching { compose.waitUntil(POLL_TIMEOUT_MS) { compose.onAllNodes(hasText("widget aggiunto", substring = true)).fetchSemanticsNodes().isNotEmpty() } }.isSuccess
         })
@@ -145,6 +157,8 @@ class ClickThroughTest {
         const val TAG = "ClickThrough"
         const val CHANGING = "widget rimuovi 9"
         const val PLAIN_ROW = "Your screen time"
+        const val DEFAULT_SIZE_MARK = "(predefinita)"
+        val SIZE_ROW = Regex("^\\s*\\d+\\s+\\d+x\\d+")
         const val TIMEOUT_MS = 15_000L
         const val POLL_TIMEOUT_MS = 500L
     }
