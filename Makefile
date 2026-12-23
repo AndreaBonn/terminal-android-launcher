@@ -4,7 +4,7 @@ GRADLE := ./gradlew --console=plain
 ADB ?= adb
 PACKAGE := com.github.terminallauncher
 
-.PHONY: release setup test lint limits perms crashes install uninstall home home-status apk-size notif-allow notif-deny notif-status
+.PHONY: release setup test lint limits perms crashes install uninstall home home-status apk-size notif-allow notif-deny notif-status widgets-status
 
 setup:
 	$(GRADLE) assembleDebug
@@ -76,3 +76,7 @@ release:
 	$(APKSIGNER) verify --print-certs $(RELEASE_APK)
 	mkdir -p dist
 	cp $(RELEASE_APK) dist/terminal-launcher-$(VERSION_NAME).apk
+
+# SIGNAL (assets/plan.md): widgets saved on the device, "N widget, P pagine, formato 1|2", no provider names
+widgets-status:
+	@scripts/widgets_status.sh
