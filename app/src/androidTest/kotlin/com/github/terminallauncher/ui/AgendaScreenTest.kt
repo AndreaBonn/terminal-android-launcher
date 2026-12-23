@@ -61,7 +61,8 @@ class AgendaScreenTest {
         input.performTextClearance()
         input.performTextInput("agenda")
         input.performImeAction()
-        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(hasText("  ${startText.format(DateTimeFormatter.ofPattern("HH:mm"))}  Dentista")).fetchSemanticsNodes().isNotEmpty() }
+        // Since T155 each row carries its number in front (`  1  HH:mm  Dentista`), which depends on the other events
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodes(hasText("  ${startText.format(DateTimeFormatter.ofPattern("HH:mm"))}  Dentista", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

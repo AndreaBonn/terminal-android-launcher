@@ -21,8 +21,22 @@ class ShortcutSourceTest {
         setHomeHolder(originalHome)
     }
 
+    /**
+     * After a cold boot of the AVD the shortcut service holds no record of Chrome's manifest shortcuts for user 0
+     * (`dumpsys shortcut` lists no `com.android.chrome` package there) until the package changes; a disable/enable
+     * round trip makes it publish them, as on a device whose shortcut state was built over time.
+     */
+    private fun publishChromeShortcuts() {
+        if ("com.android.chrome" !in shell("pm list packages com.android.chrome")) return
+        shell("pm disable-user --user 0 com.android.chrome")
+        shell("pm enable --user 0 com.android.chrome")
+        waitFor(TIMEOUT_MS) { shell("cmd shortcut get-shortcuts --user 0 --flags 15 com.android.chrome").contains("ShortcutInfo") }
+    }
+
     @Test
     fun asHome_chromeOrSettingsPublishShortcuts() {
+        publishChromeShortcuts()
+        catalog.refresh()
         shell("cmd role add-role-holder android.app.role.HOME $PACKAGE 0")
         assertTrue(waitFor(TIMEOUT_MS) { source.isHome() })
         val apps = catalog.apps.value.filter {
