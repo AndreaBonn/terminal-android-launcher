@@ -4,6 +4,7 @@ package com.github.terminallauncher.core
 enum class ValueSource {
     WIDGET_PROVIDERS,
     WIDGET_SLOTS,
+    WIDGET_SIZES,
     APPS,
     CONTACTS,
     THEMES,

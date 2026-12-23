@@ -16,6 +16,7 @@ data class CompletionSources(
 /** Completes the first word against commands and apps, or the argument of a command that takes an app. */
 object Completer {
     const val MAX_CANDIDATES = 5
+    private val SIZE_WORD = Regex("\\d+x\\d+")
 
     /** Kept so the callers that pass the pieces one by one still compile; the sources are the one real entry. */
     fun complete(line: String, apps: List<AppEntry>, aliasNames: List<String> = emptyList(), contacts: List<Contact> = emptyList()): Completion =
@@ -51,6 +52,8 @@ object Completer {
             if (CommandTable.takesApp(spec)) return "$head $candidate"
             // Only the last word is replaced: `profilo lavoro pa` keeps `lavoro`
             val typed = line.substring(firstSpace + 1).trimStart().split(' ')
+            // A size chip goes after the widget number already typed: `widget dimensione 1 4` + `4x2`
+            if (typed.size >= 3 && typed[1].toIntOrNull() != null && SIZE_WORD.matches(candidate)) return "$head ${typed[0]} ${typed[1]} $candidate"
             // A subcommand taking widgets owns everything after it: the name being typed may be several words
             val source = typed.takeIf { it.size > 1 }?.let { CommandTable.subcommand(spec, it[0]) }?.let { CommandTable.argumentSource(spec, it.word) }
             if (source != null) return "$head ${typed[0]} ${WidgetChips.textOf(source, candidate)}"
@@ -65,6 +68,7 @@ object Completer {
         val tokens = typed.split(' ')
         val done = tokens.dropLast(1)
         val partial = CommandTable.fold(tokens.last())
+        sizeArgument(tokens, spec, sources)?.let { (word, sizes) -> return completeSizes(head, word, tokens, sizes) }
         sourcedArgument(tokens, spec)?.let { (word, source) -> return completeSourced(head, word, tokens.drop(1).joinToString(" "), source, sources) }
         val values = CommandTable.levelAfter(spec, done).flatMap { valuesOf(head, it, sources) }.filter { it.startsWith(partial) }
         if (values.isEmpty()) return Completion("$head $typed", emptyList())
@@ -76,6 +80,33 @@ object Completer {
         if (tokens.size < 2) return null
         val word = CommandTable.subcommand(spec, tokens[0]) ?: return null
         return CommandTable.argumentSource(spec, word.word)?.let { word.word to it }
+    }
+
+    /** The subcommand and the sizes of the widget numbered `n` in `widget aggiungi n ` / `widget dimensione n `, null otherwise. */
+    private fun sizeArgument(tokens: List<String>, spec: CommandSpec, sources: CompletionSources): Pair<String, List<String>>? {
+        if (tokens.size < 3) return null
+        val word = CommandTable.subcommand(spec, tokens[0])?.word ?: return null
+        if (CommandTable.sizeSource(spec, word) != ValueSource.WIDGET_SIZES) return null
+        val number = tokens[1].toIntOrNull() ?: return null
+        val spans = if (word == CommandNames.WIDGET_ADD) catalogSizes(number, sources) else slotSizes(number, sources)
+        return spans?.let { word to it.map { span -> "${span.w}x${span.h}" } }
+    }
+
+    private fun catalogSizes(number: Int, sources: CompletionSources): List<CellSpan>? =
+        WidgetCatalog(sources.widgetProviders).byNumber(number)?.provider?.allowedSizes()
+
+    private fun slotSizes(number: Int, sources: CompletionSources): List<CellSpan>? {
+        val slot = sources.widgetSlots.getOrNull(number - 1) ?: return null
+        return sources.widgetProviders.firstOrNull { it.component == slot.provider }?.allowedSizes() ?: listOf(slot.span)
+    }
+
+    /** The sizes starting with the word being typed; the line is kept unless one size is the whole answer. */
+    private fun completeSizes(head: String, word: String, tokens: List<String>, sizes: List<String>): Completion {
+        val partial = tokens.drop(2).joinToString(" ").lowercase()
+        val chips = sizes.filter { it.startsWith(partial) }
+        val line = "$head $word ${tokens[1]} ${tokens.drop(2).joinToString(" ")}"
+        val text = chips.singleOrNull()?.let { "$head $word ${tokens[1]} $it" } ?: line
+        return Completion(text, chips.take(MAX_CANDIDATES))
     }
 
     /** Chips for the widgets to add, or the panel slots to remove; the line is kept unless one chip is the whole answer. */

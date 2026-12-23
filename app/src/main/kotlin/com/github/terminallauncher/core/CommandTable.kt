@@ -153,6 +153,15 @@ internal object CommandTable {
         (CommandNames.WIDGET to CommandNames.WIDGET_MOVE) to ValueSource.WIDGET_SLOTS,
     )
 
+    /** Subcommands that take a size after the widget number, and where the sizes come from. */
+    private val SIZE_SOURCES = mapOf(
+        (CommandNames.WIDGET to CommandNames.WIDGET_ADD) to ValueSource.WIDGET_SIZES,
+        (CommandNames.WIDGET to CommandNames.WIDGET_RESIZE) to ValueSource.WIDGET_SIZES,
+    )
+
+    /** [ValueSource.WIDGET_SIZES] when the subcommand [word] of [spec] takes a size after a number, else null. */
+    fun sizeSource(spec: CommandSpec, word: String): ValueSource? = SIZE_SOURCES[spec.name to word]
+
     /** Where the argument of the subcommand [word] of [spec] comes from, null when it is typed freely. */
     fun argumentSource(spec: CommandSpec, word: String): ValueSource? = ARGUMENT_SOURCES[spec.name to word]
 

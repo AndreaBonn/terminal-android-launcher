@@ -42,7 +42,7 @@ class CommandSpecTest {
     fun valueSource_listsEveryDynamicSourceOfTheTable() {
         val names = ValueSource.entries.map { it.name }
         assertEquals(
-            listOf("WIDGET_PROVIDERS", "WIDGET_SLOTS", "APPS", "CONTACTS", "THEMES", "SETTINGS_PAGES", "COMMANDS", "NOTIFICATIONS"),
+            listOf("WIDGET_PROVIDERS", "WIDGET_SLOTS", "WIDGET_SIZES", "APPS", "CONTACTS", "THEMES", "SETTINGS_PAGES", "COMMANDS", "NOTIFICATIONS"),
             names,
         )
     }

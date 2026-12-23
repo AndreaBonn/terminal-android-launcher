@@ -91,6 +91,18 @@ class HelpPagesTest {
     }
 
     @Test
+    fun widgetPage_showsAddResizeAndMoveByNumber() {
+        listOf("widget aggiungi 3 2x2", "widget dimensione 1 4x2", "widget sposta 2 1").forEach {
+            assertTrue("no example $it", page("widget").contains("  $it"))
+        }
+    }
+
+    @Test
+    fun helpPage_describesThePreviousCommandButton() {
+        assertTrue(page("aiuto").any { it.contains("[↑]") && it.contains("comando precedente") })
+    }
+
+    @Test
     fun theExamplesTheUserAskedFor_arePresent() {
         assertTrue(page("alias").contains("  alias wa=whatsapp"))
         assertTrue(page("alias").any { it.startsWith("  alias kasia='https://wa.me/") })
