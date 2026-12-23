@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.terminallauncher.core.CellSpan
+import com.github.terminallauncher.core.CommandNames
 import com.github.terminallauncher.core.GridSpec
 import com.github.terminallauncher.core.LineKind
 import com.github.terminallauncher.core.Messages
@@ -53,15 +54,22 @@ private val PANE_PADDING = 4.dp
 /** Creates the live view of a bound widget id; provided by MainActivity from its AppWidgetHost. */
 val LocalWidgetViews = staticCompositionLocalOf<(Context, Int) -> View?> { { _, _ -> null } }
 
-/** What the page asks of the terminal: `[+ aggiungi]` runs `widget aggiungi`, `[rimuovi]` fills `widget rimuovi <n> `. */
-data class WidgetPaneActions(val onAdd: () -> Unit, val onRemove: (number: Int) -> Unit)
+/** What a widget offers on a long press and to TalkBack: each fills the prompt with `widget <subcommand> <n> `, never runs it. */
+enum class WidgetFill(val subcommand: String, val row: String, val talkBackLabel: String) {
+    RESIZE(CommandNames.WIDGET_RESIZE, Messages.RESIZE_ROW, "dimensione widget"),
+    MOVE(CommandNames.WIDGET_MOVE, Messages.MOVE_ROW, "sposta widget"),
+    REMOVE(CommandNames.WIDGET_REMOVE, Messages.REMOVE_ROW, "rimuovi widget"),
+}
+
+/** What the page asks of the terminal: `[+ aggiungi]` runs `widget aggiungi`, a [WidgetFill] fills the prompt with the global number. */
+data class WidgetPaneActions(val onAdd: () -> Unit, val onFill: (fill: WidgetFill, number: Int) -> Unit)
 
 /** What every widget of the pane shares: the size of one grid cell, the view factory and the remove offer. */
 private data class PaneEnv(
     val cell: DpSize,
     val createView: (Context, Int) -> View?,
     val offered: MutableState<Int?>,
-    val onRemove: (number: Int) -> Unit,
+    val onFill: (fill: WidgetFill, number: Int) -> Unit,
 )
 
 /** A widget with its 1-based number in the whole panel, the one `widget rimuovi` takes. */
@@ -80,7 +88,7 @@ fun WidgetPane(slots: List<WidgetSlot>, pageIndex: Int, actions: WidgetPaneActio
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val grid = GridSpec()
         val cell = DpSize((maxWidth - PANE_PADDING * 2) / grid.columns, (maxHeight - PANE_PADDING * 2 - ROW_MIN_HEIGHT) / grid.rows)
-        val env = PaneEnv(cell, LocalWidgetViews.current, offered, actions.onRemove)
+        val env = PaneEnv(cell, LocalWidgetViews.current, offered, actions.onFill)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PANE_PADDING).testTag(WIDGET_PANE_TAG)) {
             ActionRow(Messages.ADD_ROW, actions.onAdd)
             if (slots.isEmpty()) Text(Messages.WIDGETS_EMPTY, style = lineStyle(LineKind.OUTPUT))
@@ -120,20 +128,25 @@ private fun HostedWidget(entry: Numbered, at: Placement, env: PaneEnv) {
         AndroidView(
             factory = { context -> env.createView(context, id) ?: View(context) },
             modifier = Modifier.fillMaxSize().testTag(widgetTag(id))
-                // TalkBack cannot long-press a hosted widget: the same removal as an accessibility action
-                .semantics { customActions = listOf(CustomAccessibilityAction(REMOVE_ACTION) { env.onRemove(entry.number); true }) },
+                // TalkBack cannot long-press a hosted widget: the same actions as accessibility actions
+                .semantics {
+                    customActions = WidgetFill.entries.map { fill ->
+                        CustomAccessibilityAction(fill.talkBackLabel) { env.onFill(fill, entry.number); true }
+                    }
+                },
             update = { view -> (view as? LongPressWidgetHostView)?.onLongPress = { env.offered.value = id } },
         )
-        // Over the widget, not under it: a row below would push the grid apart. The room for more actions is this Column
+        // Over the widget, not under it: a row below would push the grid apart. Scrolls when a one-cell widget is shorter than the rows
         if (env.offered.value == id) {
-            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(TerminalPalette.current.background)) {
-                ActionRow(Messages.REMOVE_ROW) { env.offered.value = null; env.onRemove(entry.number) }
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().background(TerminalPalette.current.background)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                WidgetFill.entries.forEach { fill -> ActionRow(fill.row) { env.offered.value = null; env.onFill(fill, entry.number) } }
             }
         }
     }
 }
-
-private const val REMOVE_ACTION = "rimuovi widget"
 
 @Composable
 private fun ActionRow(label: String, onTap: () -> Unit) {

@@ -170,11 +170,10 @@ class TerminalViewModel(
         tapRow(LineAction(command, runsAtOnce = true, label = Messages.ADD_ROW))
     }
 
-    /** `[rimuovi]` on the widget page: the terminal comes back with the command in the prompt, waiting for Enter (D4). */
-    fun removeWidgetFromPage(number: Int) {
+    /** `[rimuovi]`, `[dimensione]`, `[sposta]` on the widget page: the terminal comes back with the command in the prompt, waiting for Enter (D4). */
+    fun fillWidgetFromPage(fill: WidgetFill, number: Int) {
         showTerminal()
-        val command = "widget ${CommandNames.WIDGET_REMOVE} $number "
-        tapRow(LineAction(command, runsAtOnce = false, label = Messages.REMOVE_ROW))
+        tapRow(LineAction("widget ${fill.subcommand} $number ", runsAtOnce = false, label = fill.row))
     }
     fun historyUp() = memory.up()?.let(::onInputChange)
     fun historyDown() = memory.down()?.let(::onInputChange)

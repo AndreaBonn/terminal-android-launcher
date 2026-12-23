@@ -39,7 +39,7 @@ class WidgetPaneSizeTest {
         val slot = WidgetSlot(appWidgetId, CLOCK.flattenToString(), heightDp = 110, span = CellSpan(2, 2))
         compose.setContent {
             CompositionLocalProvider(LocalWidgetViews provides host::createView) {
-                WidgetPane(listOf(slot), 0, WidgetPaneActions(onAdd = {}, onRemove = {}))
+                WidgetPane(listOf(slot), 0, WidgetPaneActions(onAdd = {}, onFill = { _, _ -> }))
             }
         }
         val manager = AppWidgetManager.getInstance(context)
