@@ -1,3 +1,14 @@
+<div align="center">
+
+[![CI](https://github.com/AndreaBonn/terminal-android-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/AndreaBonn/terminal-android-launcher/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/AndreaBonn/terminal-android-launcher/main/badges/test-badge.json)](https://github.com/AndreaBonn/terminal-android-launcher/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/AndreaBonn/terminal-android-launcher/main/badges/coverage-badge.json)](https://github.com/AndreaBonn/terminal-android-launcher/actions/workflows/ci.yml)
+[![Android Lint](https://img.shields.io/badge/lint-Android%20Lint-3DDC84?logo=android&logoColor=white)](https://github.com/AndreaBonn/terminal-android-launcher/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Security policy](https://img.shields.io/badge/security-policy-brightgreen.svg)](./SECURITY.md)
+
+</div>
+
 **English** | [Italiano](./README.it.md)
 
 # Terminal Launcher
