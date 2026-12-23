@@ -46,6 +46,7 @@ class TerminalViewModel(
     private val nameQuestion = NameQuestionController(extras.settingsControl, extras.aliasNames, settings.value.userAsked)
     private var pendingRequest: UiEffect.SystemRequest? = null
     val voice = VoiceController(extras.voice, ::onVoiceStep)
+    private var pages = WidgetPagesState()
 
     fun onInputChange(text: String) {
         if (state.value.booting) finishBoot()
@@ -99,18 +100,12 @@ class TerminalViewModel(
 
     private fun show(reply: Reply) {
         if (reply.chips.isNotEmpty()) state.update { it.copy(chips = reply.chips) }
-        state.update {
-            val slots = extras.widgetSlots()
-            it.copy(
-                lines = Scrollback.append(it.lines, reply.lines),
-                scrollRequest = it.scrollRequest + 1,
-                widgetSlots = slots,
-                // assets/plan.md: an added widget is shown in the panel, not left behind a hidden one
-                widgetsVisible = it.widgetsVisible || slots.size > it.widgetSlots.size,
-            )
-        }
+        val slots = extras.widgetSlots()
+        val added = slots.size > state.value.widgetSlots.size
+        state.update { it.copy(lines = Scrollback.append(it.lines, reply.lines), scrollRequest = it.scrollRequest + 1, widgetSlots = slots) }
+        setPages(pages.afterReply(widgetAdded = added))
         when (val effect = reply.effect) {
-            UiEffect.ShowWidgetPage -> state.update { it.copy(widgetsVisible = true) }
+            UiEffect.ShowWidgetPage -> setPages(pages.shown())
             UiEffect.ClearHistory -> clearHistory()
             is UiEffect.SystemRequest -> {
                 // A request still waiting for its screen is cancelled, so its widget id is freed, not leaked
@@ -217,26 +212,21 @@ class TerminalViewModel(
     fun requestFocus() = state.update { it.copy(focusRequest = it.focusRequest + 1) }
 
     /** The pager settled on a page (a swipe or a request from here). */
-    fun onPage(widgets: Boolean) = state.update {
-        when {
-            it.widgetsVisible == widgets -> it
-            widgets -> it.copy(widgetsVisible = true)
-            else -> it.copy(widgetsVisible = false)
-        }
+    fun onPage(widgets: Boolean) = setPages(pages.settled(widgets))
+
+    private fun setPages(next: WidgetPagesState) {
+        pages = next
+        state.update { it.copy(widgetsVisible = next.widgetsVisible) }
     }
 
     /** Back: from the widget page to the terminal; on the terminal there is nowhere to go. */
     fun showTerminal() = onPage(widgets = false)
 
-    private fun homeState() = state.update {
-        it.copy(
-            widgetsVisible = false,
-            input = "",
-            suggestions = assist.suggestionsFor(""),
-            scrollRequest = it.scrollRequest + 1,
-            // From the widget page the prompt is off screen: Pages asks for focus once the terminal has arrived
-            focusRequest = if (it.widgetsVisible) it.focusRequest else it.focusRequest + 1,
-        )
+    private fun homeState() {
+        val fromWidgets = pages.widgetsVisible
+        setPages(pages.home())
+        // From the widget page the prompt is off screen: Pages asks for focus once the terminal has arrived
+        state.update { it.copy(input = "", suggestions = assist.suggestionsFor(""), scrollRequest = it.scrollRequest + 1, focusRequest = if (fromWidgets) it.focusRequest else it.focusRequest + 1) }
     }
 
     /** The prompt as drawn now: the `prompt` setting with {utente} and {ora} filled in. */
@@ -252,5 +242,4 @@ class TerminalViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             TerminalViewModel(handler, apps, settings, extras) as T
     }
-
 }
